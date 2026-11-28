@@ -4,6 +4,7 @@ namespace App\Services\Search;
 
 use App\Models\Artwork;
 use App\Models\User;
+use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantRagContext;
 use Illuminate\Support\Collection;
 
@@ -11,13 +12,14 @@ class AssistantSavedSources
 {
     public function __construct(private AssistantArtworkSearch $search, private AssistantRagContext $context) {}
 
-    public static function reference(Artwork $artwork, array $snapshot, string $fact): array
+    public static function reference(Artwork $artwork, array $snapshot, string $fact, ?string $match = null): array
     {
         return [
             'artwork_id' => $artwork->id,
             'fact_ref' => $fact,
             'revision_hash' => $snapshot['revision'],
             'fact_sha256' => hash('sha256', $snapshot['facts'][$fact]['value']),
+            ...($match === null ? [] : ['match' => $match]),
         ];
     }
 
@@ -47,14 +49,14 @@ class AssistantSavedSources
             $fact = $snapshot['facts'][$ref['fact_ref']] ?? null;
             if ($fact !== null && hash_equals($snapshot['revision'], $ref['revision_hash'])
                 && hash_equals(hash('sha256', $fact['value']), $ref['fact_sha256'])) {
-                $resolved[$this->key($ref)] = ['reference' => self::reference($artwork, $snapshot, $ref['fact_ref']), 'artwork' => $artwork, 'fact' => $fact];
+                $resolved[$this->key($ref)] = ['reference' => self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null), 'artwork' => $artwork, 'fact' => $fact];
             }
         }
 
         return $resolved;
     }
 
-    public function restore(array $references, array $resolved): array
+    public function restore(array $references, array $resolved, string $query = ''): array
     {
         $answer = [];
         $sources = [];
@@ -64,11 +66,13 @@ class AssistantSavedSources
                 continue;
             }
             $id = $ref['artwork_id'];
+            $match = $ref['match'] ?? null;
             $sources[$id] ??= ['source_ref' => 's'.(count($sources) + 1), ...AssistantArtworkSearch::card($entry['artwork'])];
             $answer[] = [
                 'source_ref' => $sources[$id]['source_ref'],
                 'fact_ref' => $ref['fact_ref'],
-                'text' => $this->context->render($ref['fact_ref'], $entry['fact']['value']),
+                'text' => $this->context->render($ref['fact_ref'], $entry['fact']['value'], $match, $query),
+                ...($match === null ? [] : ['match' => $match]),
             ];
         }
 
@@ -127,7 +131,9 @@ class AssistantSavedSources
         if (! is_array($ref) || ! is_int($ref['artwork_id'] ?? null) || $ref['artwork_id'] < 1
             || ! is_string($ref['fact_ref'] ?? null) || ! preg_match(AssistantRagContext::FACT_REF_PATTERN, $ref['fact_ref'])
             || ! is_string($ref['revision_hash'] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['revision_hash'])
-            || ! is_string($ref['fact_sha256'] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['fact_sha256'])) {
+            || ! is_string($ref['fact_sha256'] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['fact_sha256'])
+            || (array_key_exists('match', $ref) && (! in_array($ref['match'], AssistantAnswerComposer::MATCHES, true)
+                || in_array($ref['fact_ref'], ['f7', 'f8'], true)))) {
             return null;
         }
 

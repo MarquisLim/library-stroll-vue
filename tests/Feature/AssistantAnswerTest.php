@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Artwork;
 use App\Models\User;
 use App\Services\AiService\AssistantRagContext;
+use App\Services\AiService\AssistantRagEvidence;
 use App\Services\AiService\ArtworkIndexingService;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\HybridSearchService;
@@ -130,6 +131,59 @@ class AssistantAnswerTest extends TestCase
         $this->postJson(self::URL, ['query' => self::QUERY, 'limit' => 1])
             ->assertOk()->assertJsonCount(1, 'sources');
         $this->assertSame([['s1', 's2', 's3', 's4', 's5'], ['s1']], $sent);
+    }
+
+    public function test_evidence_mode_keeps_multiple_cited_sources_and_downgrades_missing_or_conflicting_background(): void
+    {
+        config(['ai.assistant_rag_evidence_enabled' => true]);
+        $explicit = $this->image(['title' => 'Bird', 'description' => 'A bird on a yellow background.']);
+        $palette = $this->image(['title' => 'Another bird', 'description' => 'A bird, with yellow among palette colors.']);
+        $conflict = $this->image(['title' => 'Bird study', 'description' => 'A bird on a yellow background.']);
+        $this->aiFor($conflict, ['vision_model' => 'qwen3-vl:4b-instruct', 'summary' => 'A bird on a red background.']);
+        $query = 'Find a bird on a yellow background';
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect([$explicit, $palette, $conflict]), 'total' => 3]);
+        $plan = $this->plan(['s3', 'f2'], ['s2', 'f2'], ['s1', 'f2']);
+        $plan['selections'] = array_map(fn ($selection) => $selection + ['match' => 'supported'], $plan['selections']);
+        Http::fake([self::COMPOSE => Http::response($plan)]);
+
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => $query])->assertOk()
+            ->assertJsonPath('status', 'ok')->assertJsonCount(3, 'sources')->assertJsonPath('sources.0.artwork_id', $explicit->id)
+            ->assertJsonPath('answer.0.match', 'partial')->assertJsonPath('answer.1.match', 'partial')
+            ->assertJsonPath('answer.2.match', 'supported')->assertJsonPath('answer.2.text', 'The artwork description says: “A bird on a yellow background.”.');
+        Http::assertSent(fn ($request) => $request['packing'] === 'balanced_evidence' && $request['composition'] === 'evidence'
+            && AssistantRagContext::inputBytes($query, $request['facts'], $request['packing']) <= AssistantRagContext::INPUT_BYTES);
+    }
+
+    public function test_evidence_abstention_does_not_emit_candidates_and_invalid_plan_keeps_search_cards(): void
+    {
+        config(['ai.assistant_rag_evidence_enabled' => true]);
+        $work = $this->image(['title' => 'Study', 'description' => 'Study']);
+        $this->mockCandidates([$work], 3);
+        $reply = fn ($plan) => ['action' => 'compose', 'selections' => $plan];
+        $selection = fn ($source, $fact) => ['source_ref' => $source, 'fact_ref' => $fact, 'match' => 'supported'];
+        Http::fake([self::COMPOSE => Http::sequence()->push(['action' => 'insufficient_evidence', 'selections' => []])
+            ->push($reply([$selection('s1', 'f1'), $selection('s1', 'f2')]))->push($reply([$selection('s2', 'f1')]))]);
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => self::QUERY])->assertOk()
+            ->assertExactJson(['status' => 'insufficient_evidence', 'answer' => [], 'sources' => []]);
+        foreach (range(1, 2) as $_) {
+            $this->postJson(self::URL, ['query' => self::QUERY])->assertOk()
+                ->assertExactJson(['status' => 'search_fallback', 'answer' => [], 'sources' => [$this->card($work, 's1')]]);
+        }
+    }
+
+    public function test_evidence_qualification_does_not_certify_unstated_or_negated_conditions(): void
+    {
+        $cases = [
+            ['A musician behind a drum', 'Portrait of a musician', 'f1'],
+            ['A yellow background', 'The catalog does not show a yellow background.', 'f2'],
+            ['A violin without a bow', 'A violin. A bow is visible.', 'f3'],
+        ];
+        foreach ($cases as [$query, $value, $ref]) {
+            $fact = ['source_ref' => 's1', 'fact_ref' => $ref];
+            $plan = AssistantRagEvidence::qualify($query, [$fact + ['match' => 'supported']], [$fact + ['value' => $value]], []);
+            $this->assertSame('partial', $plan[0]['match']);
+        }
     }
 
     public function test_visual_packing_represents_each_source_and_uses_verified_visual_facts(): void

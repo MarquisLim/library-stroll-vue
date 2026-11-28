@@ -1,3 +1,4 @@
+from collections import defaultdict
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -49,7 +50,8 @@ class AssistantComposeRequest(BaseModel):
 
     query: AssistantQuery
     facts: list[AssistantFact] = Field(min_length=1, max_length=35)
-    packing: Literal["legacy", "visual_priority"] = "legacy"
+    packing: Literal["legacy", "visual_priority", "balanced_evidence"] = "legacy"
+    composition: Literal["legacy", "evidence"] = "legacy"
 
     @model_validator(mode="after")
     def check_unique_facts(self):
@@ -59,7 +61,7 @@ class AssistantComposeRequest(BaseModel):
 
     def prompt_data(self) -> dict:
         if self.packing == "legacy":
-            return self.model_dump(exclude={"packing"})
+            return self.model_dump(exclude={"packing", "composition"})
 
         # This compact layout must match AssistantRagContext::inputBytes in Laravel.
         sources: dict[str, dict[str, str]] = {}
@@ -82,6 +84,27 @@ class AssistantComposePlan(BaseModel):
         if len({selection.pair() for selection in self.selections}) != len(self.selections):
             raise ValueError("Duplicate selections")
         return self
+
+
+class AssistantEvidenceSelection(AssistantFactRef):
+    match: Literal["supported", "partial"]
+
+
+class AssistantEvidencePlan(AssistantComposePlan):
+    selections: list[AssistantEvidenceSelection] = Field(max_length=5)
+
+    def check_evidence(self, facts: list[AssistantFact]) -> None:
+        values = {fact.pair(): fact.value.casefold() for fact in facts}
+        by_source: dict[str, list[AssistantEvidenceSelection]] = defaultdict(list)
+        for selection in self.selections:
+            if selection.pair() not in values:
+                raise ValueError("Unknown assistant fact")
+            by_source[selection.source_ref].append(selection)
+        for selections in by_source.values():
+            if (len(selections) > 2 or len({s.match for s in selections}) != 1
+                    or any(s.fact_ref in {"f7", "f8"} for s in selections)
+                    or len({values[s.pair()] for s in selections}) != len(selections)):
+                raise ValueError("Unsupported or repeated evidence")
 
 
 class AssistantFollowupRequest(BaseModel):

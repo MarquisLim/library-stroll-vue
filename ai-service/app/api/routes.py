@@ -10,11 +10,12 @@ from fastapi.responses import JSONResponse
 
 from app.api.dependencies import require_api_key, verify_api_key
 from app.clients.artwork_visibility import VisibilityUnavailable
-from app.clients.ollama import AssistantComposeBudgetError
+from app.clients.ollama import AssistantComposeBudgetError, AssistantInvalidEvidencePlan
 from app.config import settings
 from app.schemas.assistant import (
     AssistantComposePlan,
     AssistantComposeRequest,
+    AssistantEvidencePlan,
     AssistantFollowupPlan,
     AssistantFollowupRequest,
     AssistantIntentPlan,
@@ -92,7 +93,7 @@ async def normalize_assistant_query(
 
 @router.post(
     "/api/v1/assistant/compose",
-    response_model=AssistantComposePlan,
+    response_model=AssistantEvidencePlan | AssistantComposePlan,
     dependencies=[Depends(require_api_key)],
 )
 async def compose_assistant_answer(
@@ -100,20 +101,32 @@ async def compose_assistant_answer(
     svc: Annotated[ArtworkService, Depends(get_artwork_service)],
     request: Request,
     response: Response,
-) -> AssistantComposePlan:
+) -> AssistantEvidencePlan | AssistantComposePlan:
     if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled):
         raise HTTPException(status_code=404, detail="assistant_composition_disabled")
     usage = {"model_calls": 0} if request.headers.get("X-Assistant-Debug") == "1" else None
     try:
         plan = await svc.ollama.compose_assistant_answer(body, usage)
+        if body.composition == "evidence" and not isinstance(plan, AssistantEvidencePlan):
+            raise AssistantInvalidEvidencePlan("Expected evidence plan")
         allowed = {fact.pair() for fact in body.facts}
         if any(selection.pair() not in allowed for selection in plan.selections):
+            if isinstance(plan, AssistantEvidencePlan):
+                raise AssistantInvalidEvidencePlan("Unknown assistant fact")
             raise ValueError("Unknown assistant fact")
+        if isinstance(plan, AssistantEvidencePlan):
+            try:
+                plan.check_evidence(body.facts)
+            except ValueError as exc:
+                raise AssistantInvalidEvidencePlan("Invalid evidence selections") from exc
         record_assistant_model(request, response)
         response.headers.update(assistant_usage_headers(usage))
         return plan
     except AssistantComposeBudgetError:
         raise HTTPException(status_code=422, detail="assistant_context_too_large",
+                            headers=assistant_usage_headers(usage)) from None
+    except AssistantInvalidEvidencePlan:
+        raise HTTPException(status_code=502, detail="assistant_invalid_evidence_plan",
                             headers=assistant_usage_headers(usage)) from None
     except (TimeoutError, httpx.TimeoutException):
         logger.warning("Assistant composition timed out")

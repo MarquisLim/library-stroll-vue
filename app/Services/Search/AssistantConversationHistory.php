@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
 use App\Models\User;
+use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantRagContext;
 use Closure;
 use Illuminate\Support\Collection;
@@ -103,11 +104,12 @@ class AssistantConversationHistory
             'result_status' => ['required', Rule::in(AssistantTurn::RESULT_STATUSES)],
             'requested_limit' => ['required', 'integer:strict', 'between:1,20'],
             'source_references' => ['present', 'array', 'list', 'max:5'],
-            'source_references.*' => ['required', 'array:artwork_id,fact_ref,revision_hash,fact_sha256'],
+            'source_references.*' => ['required', 'array:artwork_id,fact_ref,revision_hash,fact_sha256,match'],
             'source_references.*.artwork_id' => ['required', 'integer:strict', 'min:1'],
             'source_references.*.fact_ref' => ['required', 'string', 'regex:'.AssistantRagContext::FACT_REF_PATTERN],
             'source_references.*.revision_hash' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
             'source_references.*.fact_sha256' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
+            'source_references.*.match' => ['sometimes', 'required', 'string', Rule::in(AssistantAnswerComposer::MATCHES)],
         ])->validate();
 
         if (strlen(json_encode($data['source_references'], JSON_THROW_ON_ERROR)) > config('ai.assistant_history.max_reference_bytes')) {

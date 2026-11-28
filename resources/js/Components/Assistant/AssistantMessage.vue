@@ -12,18 +12,19 @@ const plural = new Intl.PluralRules('ru')
 const candidates = computed(() => new Map(reply.diagnostics?.candidates.map(row => [row.artwork_id, row])))
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {
+    if (reply.message && ['ok', 'no_results', 'insufficient_evidence', 'search_fallback'].includes(reply.status)) return reply.message
     switch (reply.status) {
         case 'success': {
             const count = reply.results.length
             return `${plural.select(count) === 'one' ? 'Найдена' : 'Найдено'} ${count} ${noun[plural.select(count)]} по вашему запросу.`
         }
         case 'pending': return reply.message ?? 'Ищем подходящие работы…'
-        case 'no_results':
+        case 'no_results': return 'Поиск не вернул доступных изображений. Попробуйте переформулировать запрос.'
         case 'empty': return 'Подходящих работ не найдено. Попробуйте другие слова или более общий запрос.'
         case 'search_fallback': return reply.sourceStatus === 'none'
             ? 'Этот ход завершился поиском. Карточки поисковой выдачи в истории не сохраняются.'
-            : 'Не удалось подготовить ответ. Вот доступные результаты поиска.'
-        case 'insufficient_evidence': return 'Недостаточно подтверждённых сведений для ответа.'
+            : 'Не удалось подготовить ответ со ссылками. Показаны результаты поиска без проверки соответствия.'
+        case 'insufficient_evidence': return 'Сведений о найденных работах недостаточно для ответа. Попробуйте уточнить визуальную деталь.'
         case 'ok': return reply.fragments.length ? '' : 'Подтверждённых фрагментов сейчас нет.'
         case 'cancelled': return 'Ожидание отменено.'
         default: return reply.message

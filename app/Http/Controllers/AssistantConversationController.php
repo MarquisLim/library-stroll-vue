@@ -68,7 +68,7 @@ class AssistantConversationController extends Controller
                     'requested_limit' => $turn->requested_limit,
                     'created_at' => $turn->created_at->toISOString(),
                     'updated_at' => $turn->updated_at->toISOString(),
-                    ...$sources->restore($turn->citations(), $resolved),
+                    ...$sources->restore($turn->citations(), $resolved, $turn->user_query),
                     ...$turn->replyPayload(),
                     ...($debug ? $this->debugHistory($turn, $diagnostics[$turn->id] ?? null) : []),
                 ])->all(),

@@ -36,7 +36,7 @@ export function isArtworkCard(card) {
         && (card.title === null || typeof card.title === 'string') && card.url === `/artworks/${card.artwork_id}`
 }
 
-export function ragReply(data, fromHistory = false) {
+export function ragReply(data, fromHistory = false, query = data.user_query ?? '') {
     const sourceStatus = fromHistory ? data.source_status : null
     const status = fromHistory ? data.result_status : data.status
     const informational = status === 'informational'
@@ -60,7 +60,8 @@ export function ragReply(data, fromHistory = false) {
             const source = references.get(fragment?.source_ref)
             if (!source || typeof fragment.text !== 'string' || !fragment.text.trim()
                 || typeof fragment.fact_ref !== 'string' || !/^f(?:[1-9]|1[01])$/.test(fragment.fact_ref)) continue
-            fragments.push({ text: fragment.text, source })
+            fragments.push({ text: fragment.text, source,
+                ...(['supported', 'partial'].includes(fragment.match) ? { match: fragment.match } : {}) })
         }
     }
 
@@ -71,6 +72,22 @@ export function ragReply(data, fromHistory = false) {
         message = valid && typeof text === 'string' && text.trim() ? text : 'Ответ недоступен.'
     } else if (status === 'clarification_required') {
         message = clarification(data.clarification_code)
+    }
+
+    const english = /[a-z]/i.test(query) && !/\p{Script=Cyrillic}/u.test(query)
+    const rated = fragments.filter(fragment => fragment.match)
+    if (rated.length) {
+        const supported = rated.some(fragment => fragment.match === 'supported')
+        message = english
+            ? (supported ? 'The cited metadata describes why these results may match.' : 'Only partial matches are supported by the available metadata.')
+            : (supported ? 'В источниках ниже указано, чем найденные работы подходят запросу.' : 'По доступным метаданным удалось подтвердить только частичные совпадения.')
+    } else if (english && status === 'no_results') {
+        message = 'Search returned no accessible images. Try rephrasing your query.'
+    } else if (english && status === 'insufficient_evidence') {
+        message = 'The available results lack enough evidence to answer. Try adding or changing a visual detail.'
+    } else if (english && status === 'search_fallback') {
+        message = sourceStatus === 'none' ? 'No search cards are available in this saved turn.'
+            : 'I could not prepare a cited answer. These are unverified search results.'
     }
 
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,

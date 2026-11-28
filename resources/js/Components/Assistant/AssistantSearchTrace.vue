@@ -13,7 +13,7 @@ const stages = {
 }
 const actions = { new_search: 'Новый поиск', use_previous: 'Источники предыдущих ответов', clarify: 'Уточнение', informational: 'Информационный ответ' }
 const methods = { rule: 'Локальное правило', llm: 'LLM', fallback: 'Резервное правило' }
-const packing = { legacy: 'Стандартная', visual_priority: 'Приоритет визуальных фактов' }
+const packing = { legacy: 'Стандартная', visual_priority: 'Приоритет визуальных фактов', balanced_evidence: 'Сбалансированные факты' }
 const number = value => Number.isFinite(value) ? value.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) : '—'
 const execution = value => value === true ? 'Запущен' : value === false ? 'Пропущен' : '—'
 const executed = computed(() => Object.entries(trace?.stages ?? {}).filter(([, details]) => details != null))
@@ -61,6 +61,11 @@ const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.l
                     <dt>Упаковка RAG</dt><dd>{{ packing[trace.rag.strategy] ?? trace.rag.strategy }}</dd>
                     <dt>Контекст RAG</dt><dd>{{ number(trace.rag.context_bytes) }} / {{ number(trace.rag.context_limit_bytes) }} байт</dd>
                     <dt>Токены composer</dt><dd>{{ number(trace.rag.composer_usage?.prompt_tokens) }} вход, {{ number(trace.rag.composer_usage?.output_tokens) }} выход</dd>
+                    <template v-if="trace.rag.composer_strategy">
+                        <dt>Стратегия composer</dt><dd>{{ trace.rag.composer_strategy }}</dd>
+                        <dt>Достаточность данных</dt><dd>{{ trace.rag.evidence_status ?? '—' }}</dd>
+                        <dt>Причина fallback RAG</dt><dd>{{ trace.rag.fallback_reason ?? '—' }}</dd>
+                    </template>
                 </template>
             </dl>
             <details v-if="trace.query_understanding">
@@ -185,6 +190,7 @@ const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.l
                     </li>
                 </ul>
                 <p>Выбор composer {{ trace.rag.selected.map(fact => `#${fact.artwork_id} · ${fact.fact_ref}`).join(', ') || '—' }}</p>
+                <p v-if="trace.rag.confirmed_claims?.length">Перепроверенные ссылки ответа {{ trace.rag.confirmed_claims.map(fact => `#${fact.artwork_id} · ${fact.fact_ref}${fact.match ? ` · ${fact.match}` : ''}`).join(', ') }}</p>
             </template>
             <ul v-if="trace.errors.length" class="space-y-1 text-warning">
                 <li v-for="(error, index) in trace.errors" :key="index">

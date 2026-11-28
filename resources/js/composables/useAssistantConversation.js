@@ -179,7 +179,7 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             const data = await client.send(operation.id, operation.query, operation.controller.signal, debug.value)
             if (!current()) return
             if (!validId(data.turn_id) || !Number.isSafeInteger(data.sequence)) throw new Error('Unconfirmed turn')
-            rows.value = sortTurns(mergeById(rows.value, [{ id: data.turn_id, sequence: data.sequence, query: operation.query, reply: ragReply(data) }]))
+            rows.value = sortTurns(mergeById(rows.value, [{ id: data.turn_id, sequence: data.sequence, query: operation.query, reply: ragReply(data, false, operation.query) }]))
             if (historyMore.value) {
                 // POST shifted offset-based pages. Re-read the current boundary on the next pagination request.
                 historyPage.value = Math.max(0, historyPage.value - 1)

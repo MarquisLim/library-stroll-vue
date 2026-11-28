@@ -78,7 +78,7 @@ final class AssistantConversationExport
         $ids = collect([...array_column($citations, 'artwork_id'), ...$fallback, ...array_column($trace['candidates'] ?? [], 'artwork_id')])
             ->unique()->values();
         $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $citations !== [])->keyBy('id');
-        $restored = $this->sources->restore($citations, $this->sources->resolve($citations, $user, $visible));
+        $restored = $this->sources->restore($citations, $this->sources->resolve($citations, $user, $visible), $turn->user_query);
         if ($fallback !== []) {
             $restored['sources'] = $visible->only($fallback)->values()->map(
                 fn ($work, $index) => ['source_ref' => 's'.($index + 1), ...AssistantArtworkSearch::card($work)],

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "protocol": "Freeze unchanged Hybrid candidate order once. A and B send identical legacy facts; C uses balanced facts. Alternate three execution orders. Grade response grounding separately from image relevance. For visual matches judge the specified feature from the image; a palette entry alone is no evidence for background. Report unknowns separately.",
+  "evaluation": [
+    ["R01", "ru", "Найди медузу", "Достаточно видимой медузы, количество и стиль не заданы."],
+    ["R02", "ru", "Покажи рисунки с морскими парусниками", "На рисунке виден хотя бы один морской парусник. Подходящих работ может быть несколько."],
+    ["R03", "ru", "Снимок птицы на жёлтом фоне", "Птица на выраженном жёлтом фоне, включая хищных птиц.", "constraints-evaluation/R03"],
+    ["R04", "ru", "Птица и тигр на одном рисунке", "Два разных объекта должны быть одновременно видимы.", "constraints-evaluation/R08"],
+    ["R05", "ru", "Корзина, полная цветов", "Цветы в различимой корзине. Ваза даёт частичное совпадение.", "colbert-evaluation/R03"],
+    ["R06", "ru", "Бордовый кафтан, а не синий", "Бордовая основа кафтана без выраженно синей основы.", "constraints-evaluation/R04"],
+    ["R07", "ru", "Ищу именно рисунок с чёрной птицей на светло-голубом фоне. Не подойдёт птица, которая сама голубая. Если виден только чёрный силуэт птицы, сообщи это отдельно.", "Видны чёрная птица и светло-голубой фон. Силуэт без подтверждённого фона считается частичным."],
+    ["R08", "ru", "Две белые лошади у красного сарая", "Две различимые белые лошади и красный сарай в одной сцене. Отсутствие количества в подписи не доказывает его отсутствие на изображении."],
+    ["R09", "ru", "Фотография ребёнка в красной шапке на зелёном фоне", "Красный относится к шапке, зелёный к фону. Несвязанную палитру не засчитывать."],
+    ["R10", "ru", "Ночной снимок радиотелескопа в заснеженной пустыне", "Должны быть видны радиотелескоп, ночное освещение и заснеженный открытый ландшафт. Нет известных совпадений заранее."],
+    ["R11", "ru", "Акварель с деревьями на холмах", "На работе видны деревья и холмы, а вид техники явно указан или визуально убедителен. Пейзаж без подтверждения акварели частичен."],
+    ["R12", "ru", "Портрет без бороды, но с усами", "Видны усы и область подбородка без бороды. Противоположные или молчащие метаданные нельзя принимать за уверенное подтверждение."],
+    ["E01", "en", "Find an illustration of a dragon flying over a castle", "A dragon and a castle are both visible, and the dragon is above the castle. A dragon alone is partial."],
+    ["E02", "en", "A hawk with a bright yellow background", "Hawk or similar raptor against a clearly yellow background.", "constraints-evaluation/E02"],
+    ["E03", "en", "An animal portrait against a dark background", "The area behind a close animal subject is dark.", "colbert-evaluation/E06"],
+    ["E04", "en", "A seascape with no boats in sight", "Visible coast or sea without a discernible boat. Unclear miniature is unknown.", "colbert-evaluation/E08"],
+    ["E05", "en", "A photo of an oar above water", "Oar and water visibly related, shown as a photograph.", "constraints-evaluation/E06"],
+    ["E06", "en", "Show blue flowers with red edges on the petals", "Blue petals with red edging must be visually associated with the same flowers. Contradictory color evidence stays uncertain."],
+    ["E07", "en", "Find a portrait where the child has a green hat and the wall behind them is red. I need the red to be behind the child, and a red accent elsewhere or an unrelated palette entry does not satisfy that part.", "Child and green hat are in the foreground, red wall is behind. A child with only one feature is partial."],
+    ["E08", "en", "Show portraits of parrots in profile", "A parrot is visibly in profile. Several sources may qualify, depending on the frozen pool."],
+    ["E09", "en", "A hand-drawn logo of a single black owl without any lettering", "Exactly one black owl as a drawn logo, without text. A photo or multiple owls fails the format or count requirement."],
+    ["E10", "en", "Find a rusted satellite dish inside a cave", "Both a rusty satellite dish and an enclosing cave are visibly present. There is no known match before the run."],
+    ["E11", "en", "Show an old photograph of a woman wearing a patterned headscarf", "A photographed woman wears a headscarf with a visible pattern. A plain scarf or an illustration is partial."],
+    ["E12", "en", "A close-up of a ceramic plate decorated with a blue bird", "A ceramic plate visibly bears a blue bird design. A blue background or a nearby bird is insufficient."]
+  ]
+}

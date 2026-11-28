@@ -96,6 +96,25 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_evidence_history_keeps_a_single_partial_result_and_rechecks_the_original_fact(): void
+    {
+        config(['ai.assistant_rag_evidence_enabled' => true]);
+        $query = 'A bird on a yellow background';
+        $work = $this->image('Bird on a branch');
+        $this->search($query, [$work]);
+        $plan = $this->plan('s1', 'f1');
+        $plan['selections'][0]['match'] = 'supported';
+        Http::fake([self::COMPOSE => Http::response($plan)]);
+
+        $created = $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonPath('answer.0.match', 'partial')->assertJsonCount(1, 'sources');
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.answer', $created->json('answer'));
+        $work->update(['title' => 'Changed']);
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.source_status', 'unavailable')
+            ->assertJsonPath('turns.0.answer', []);
+        Http::assertSentCount(1);
+    }
+
     public function test_followup_only_uses_previously_cited_date_facts_and_does_not_search_the_catalog(): void
     {
         $current = $this->image('Birds', 'Date: 1851.');

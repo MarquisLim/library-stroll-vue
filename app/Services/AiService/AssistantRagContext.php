@@ -14,6 +14,8 @@ class AssistantRagContext
 
     public const VISUAL = 'visual_priority';
 
+    public const BALANCED = 'balanced_evidence';
+
     // Matches the FastAPI bound on the serialized user message for both layouts.
     public const INPUT_BYTES = 1400;
 
@@ -27,6 +29,9 @@ class AssistantRagContext
 
     private const VISUAL_EXCERPT_BYTES = ['f3' => 84, 'f5' => 32, 'f8' => 30, 'f9' => 23, 'f4' => 26, 'f10' => 24, 'f11' => 24];
 
+    private const BALANCED_EXCERPT_BYTES = ['f3' => 100, 'f2' => 70, 'f5' => 48, 'f1' => 48,
+        'f4' => 32, 'f9' => 30, 'f10' => 34, 'f11' => 34];
+
     public function __construct(private ArtworkIndexingService $indexing) {}
 
     public function prepare(string $query, Collection $artworks, string $strategy = self::LEGACY): array
@@ -36,9 +41,10 @@ class AssistantRagContext
             $snapshots['s'.($index + 1)] = $this->snapshot($artwork);
         }
 
-        $facts = $strategy === self::VISUAL
-            ? $this->packVisualFacts($query, $snapshots)
-            : $this->packFacts($query, $snapshots);
+        $facts = match ($strategy) {
+            self::VISUAL, self::BALANCED => $this->packVisualFacts($query, $snapshots, $strategy),
+            default => $this->packFacts($query, $snapshots),
+        };
 
         return [$facts, $snapshots];
     }
@@ -68,7 +74,7 @@ class AssistantRagContext
         return $facts;
     }
 
-    private function packVisualFacts(string $query, array $snapshots): array
+    private function packVisualFacts(string $query, array $snapshots, string $strategy): array
     {
         $facts = [];
         if ($snapshots === []) {
@@ -76,28 +82,34 @@ class AssistantRagContext
         }
 
         // Reserve a share for each source before offering any source a second fact.
-        $baseBytes = self::inputBytes($query, [], self::VISUAL);
+        $limits = $strategy === self::BALANCED ? self::BALANCED_EXCERPT_BYTES : self::VISUAL_EXCERPT_BYTES;
+        $baseBytes = self::inputBytes($query, [], $strategy);
         $share = intdiv(self::INPUT_BYTES - $baseBytes, count($snapshots));
         foreach ($snapshots as $source => $snapshot) {
-            $priority = $snapshot['vision'] ? [...array_keys(self::VISUAL_EXCERPT_BYTES), ...self::PUBLIC_FACTS] : self::PUBLIC_FACTS;
+            $priority = $snapshot['vision'] ? [...array_keys($limits), ...self::PUBLIC_FACTS] : self::PUBLIC_FACTS;
+            if ($strategy === self::BALANCED) {
+                $priority = array_values(array_diff($priority, ['f7']));
+            }
             $refs = array_intersect($priority, array_keys($snapshot['facts']));
             $ref = reset($refs);
             if ($ref === false) {
                 continue;
             }
             $fact = ['source_ref' => $source, 'fact_ref' => $ref, ...$snapshot['facts'][$ref]];
-            $overhead = self::inputBytes($query, [[...$fact, 'value' => '']], self::VISUAL) - $baseBytes + 1;
-            $excerpt = $this->fitExcerpt($fact['value'], min(self::VISUAL_EXCERPT_BYTES[$ref] ?? 48, $share - $overhead));
+            $overhead = self::inputBytes($query, [[...$fact, 'value' => '']], $strategy) - $baseBytes + 1;
+            $excerpt = $this->fitExcerpt($fact['value'], min($limits[$ref] ?? 48, $share - $overhead));
             if ($excerpt === '') {
                 return [];
             }
             $facts[$source.':'.$ref] = [...$fact, 'value' => $excerpt];
         }
 
-        foreach (self::VISUAL_EXCERPT_BYTES as $ref => $bytes) {
+        // Balanced packing offers both a visual observation and public wording before lower-evidence lists.
+        foreach ($limits as $ref => $bytes) {
             foreach ($snapshots as $source => $snapshot) {
                 $key = $source.':'.$ref;
-                if (! $snapshot['vision'] || isset($facts[$key]) || ! isset($snapshot['facts'][$ref])) {
+                if ((! $snapshot['vision'] && ! ($strategy === self::BALANCED && in_array($ref, self::PUBLIC_FACTS, true)))
+                    || isset($facts[$key]) || ! isset($snapshot['facts'][$ref])) {
                     continue;
                 }
                 $fact = $snapshot['facts'][$ref];
@@ -107,7 +119,7 @@ class AssistantRagContext
                 }
                 $candidate = [...$facts, $key => ['source_ref' => $source, 'fact_ref' => $ref,
                     ...$fact, 'value' => $excerpt]];
-                if (self::inputBytes($query, array_values($candidate), self::VISUAL) <= self::INPUT_BYTES) {
+                if (self::inputBytes($query, array_values($candidate), $strategy) <= self::INPUT_BYTES) {
                     $facts = $candidate;
                 }
             }
@@ -120,7 +132,7 @@ class AssistantRagContext
             }
             $candidate = $facts;
             $candidate[$key]['value'] = $snapshots[$fact['source_ref']]['facts'][$fact['fact_ref']]['value'];
-            if (self::inputBytes($query, array_values($candidate), self::VISUAL) <= self::INPUT_BYTES) {
+            if (self::inputBytes($query, array_values($candidate), $strategy) <= self::INPUT_BYTES) {
                 $facts = $candidate;
             }
         }
@@ -130,7 +142,7 @@ class AssistantRagContext
 
     public static function inputBytes(string $query, array $facts, string $strategy): int
     {
-        if ($strategy === self::VISUAL) {
+        if (in_array($strategy, [self::VISUAL, self::BALANCED], true)) {
             $grouped = [];
             foreach ($facts as $fact) {
                 $source = $fact['source_ref'];
@@ -205,9 +217,20 @@ class AssistantRagContext
         return $current === $packed;
     }
 
-    public function render(string $ref, string $value): string
+    public function render(string $ref, string $value, ?string $match = null, string $query = ''): string
     {
-        return match ($ref) {
+        $english = $match !== null && ! preg_match('/\p{Cyrillic}/u', $query);
+        $text = $english ? match ($ref) {
+            'f1' => "Artwork title: “{$value}”.",
+            'f2' => "The artwork description says: “{$value}”.",
+            'f3' => "The AI analysis describes: “{$value}”.",
+            'f4' => "Themes reported by the AI analysis: “{$value}”.",
+            'f5' => "Objects reported by the AI analysis: “{$value}”.",
+            'f6', 'f10', 'f11' => "Tags from the AI analysis: “{$value}”.",
+            'f7' => "The public credit names “{$value}”.",
+            'f8' => "Palette from the AI analysis: “{$value}”.",
+            'f9' => "Styles reported by the AI analysis: “{$value}”.",
+        } : match ($ref) {
             'f1' => "Найдена работа «{$value}».",
             'f2' => "В описании работы указано: «{$value}».",
             'f3' => "По данным AI-анализа: «{$value}».",
@@ -220,6 +243,8 @@ class AssistantRagContext
             'f10' => "Теги на русском по данным AI-анализа: «{$value}».",
             'f11' => "Теги на английском по данным AI-анализа: «{$value}».",
         };
+
+        return $match === 'partial' ? ($english ? 'Partial match. ' : 'Частичное совпадение. ').$text : $text;
     }
 
     private function shortList(?array $values): string

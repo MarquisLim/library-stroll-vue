@@ -231,6 +231,22 @@ final class AssistantSearchDiagnostics
         $this->data['rag']['composer_usage'] = $usage ?: null;
     }
 
+    public function ragFallback(string $reason): void
+    {
+        if ($this->data['rag'] !== null) {
+            $this->data['rag']['fallback_reason'] = $reason;
+        }
+    }
+
+    public function ragEvidence(string $status, array $answer = [], ?Collection $references = null): void
+    {
+        $this->data['rag']['evidence_status'] = $status;
+        $this->data['rag']['confirmed_claims'] = array_map(fn ($claim) => [
+            'artwork_id' => $references->get($claim['source_ref']),
+            'source_ref' => $claim['source_ref'], 'fact_ref' => $claim['fact_ref'], 'match' => $claim['match'] ?? null,
+        ], $answer);
+    }
+
     public static function usage(Response $response, array $metrics): array
     {
         $usage = [];
@@ -323,8 +339,10 @@ final class AssistantSearchDiagnostics
         if ($trace['rag'] !== null) {
             $trace['rag']['facts'] = $filter($trace['rag']['facts']);
             $trace['rag']['selected'] = $filter($trace['rag']['selected']);
-            if (isset($trace['rag']['available'])) {
-                $trace['rag']['available'] = $filter($trace['rag']['available']);
+            foreach (['available', 'confirmed_claims'] as $key) {
+                if (isset($trace['rag'][$key])) {
+                    $trace['rag'][$key] = $filter($trace['rag'][$key]);
+                }
             }
         }
 

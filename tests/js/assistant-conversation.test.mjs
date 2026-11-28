@@ -16,6 +16,20 @@ test('renders informational turns consistently after reopening, without artwork 
     assert.equal(ragReply({ ...data, status: 'informational', reply: { code: 'unknown', text: 'Invalid' } }).message, 'Ответ недоступен.')
 })
 
+test('localizes evidence and keeps history citations distinct from fallback cards', () => {
+    const query = 'A bird on a yellow background'
+    const payload = { user_query: query, sources: [{ source_ref: 's1', artwork_id: 14, title: 'Bird', url: '/artworks/14' }],
+        answer: [{ source_ref: 's1', fact_ref: 'f2', text: 'Partial match. The description mentions a bird.', match: 'partial' }] }
+    const fresh = ragReply({ ...payload, status: 'ok' })
+    const savedReply = ragReply({ ...payload, result_status: 'ok', source_status: 'available' }, true)
+    assert.equal(fresh.message, 'Only partial matches are supported by the available metadata.')
+    assert.deepEqual(savedReply.fragments, fresh.fragments)
+    const fallback = ragReply({ ...payload, status: 'search_fallback' })
+    assert.match(fallback.message, /unverified search results/)
+    assert.equal(fallback.fragments.length, 0)
+    assert.equal(fallback.results.length, 1)
+})
+
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 const first = id(1)
 const second = id(2)

@@ -6,6 +6,7 @@ use App\Models\Artwork;
 use App\Models\User;
 use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantRagContext;
+use App\Services\AiService\AssistantRagEvidence;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -17,7 +18,8 @@ class AssistantRagAnswer
         private AssistantAnswerComposer $composer,
         private AssistantSavedSources $saved,
         private AssistantPreviousDates $dates,
-        private string $packing = AssistantRagContext::LEGACY,
+        private ?string $packing = null,
+        private ?string $composition = null,
     ) {}
 
     public function search(string $query, int $limit, User $user, ?array $structure = null): array
@@ -59,8 +61,14 @@ class AssistantRagAnswer
     {
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
-        $strategy = $evidence === null ? $this->packing : AssistantRagContext::LEGACY;
+        // Previous-source questions keep their established context and composer.
+        $mode = $scope === null ? ($this->composition ?? (config('ai.assistant_rag_evidence_enabled')
+            ? AssistantAnswerComposer::EVIDENCE : AssistantAnswerComposer::LEGACY)) : AssistantAnswerComposer::LEGACY;
+        $improved = $mode === AssistantAnswerComposer::EVIDENCE;
+        $strategy = $evidence === null ? ($this->packing ?? ($improved ? AssistantRagContext::BALANCED : AssistantRagContext::LEGACY))
+            : AssistantRagContext::LEGACY;
         $initial = $candidates->mapWithKeys(fn (Artwork $artwork, int $index) => ['s'.($index + 1) => $artwork]);
+        $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
         if ($evidence === null) {
             [$facts, $snapshots] = $this->context->prepare($query, $candidates->take($limit), $strategy);
         } else {
@@ -76,9 +84,9 @@ class AssistantRagAnswer
         }
         if ($trace) {
             $trace->retainMetadata($candidates);
-            $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
             $sent = array_column($facts, 'source_ref');
             $trace->facts($facts, $refs, $snapshots, $strategy, AssistantRagContext::inputBytes($query, $facts, $strategy));
+            $trace->data['rag']['composer_strategy'] = $mode;
             $trace->stage('rag_pack', $packing, count(array_unique($sent)), [
                 'input_count' => $initial->count(), 'snapshot_count' => count($snapshots), 'fact_count' => count($facts),
                 'snapshot_fact_count' => array_sum(array_map(fn ($snapshot) => count($snapshot['facts']), $snapshots)),
@@ -93,16 +101,27 @@ class AssistantRagAnswer
             }
         }
         if ($facts === []) {
+            $trace?->ragEvidence($initial->isEmpty() ? 'no_candidates' : 'no_packed_evidence');
+            if ($improved && $initial->isNotEmpty()) {
+                $visible = $this->search->visible($candidates->pluck('id'), $user);
+
+                return $this->result($visible->isEmpty() ? 'no_results' : 'insufficient_evidence', [], collect(), [], [], keepEmptyStatus: true);
+            }
+
             return $this->result('insufficient_evidence', [], $initial->take($limit), [], $scope ?? []);
         }
 
         $started = hrtime(true);
-        $plan = $this->composer->compose($query, $facts, $strategy);
+        $plan = $improved ? $this->composer->compose($query, $facts, $strategy, $mode) : $this->composer->compose($query, $facts, $strategy);
+        if ($improved && ($plan['action'] ?? null) === 'compose') {
+            $plan['selections'] = AssistantRagEvidence::qualify($query, $plan['selections'], $facts, $snapshots);
+        }
         $trace?->stage('composer', $started, $plan === null ? null : count($plan['selections']));
         if ($trace) {
             $trace->plan($plan, $refs);
             if ($plan === null) {
                 $trace->error('composer', 'search_fallback');
+                $trace->ragEvidence('composer_failed');
             } elseif ($plan['action'] === 'compose') {
                 foreach (array_diff(array_unique($sent), array_column($plan['selections'], 'source_ref')) as $ref) {
                     $trace->exclude($refs[$ref], 'not_selected_by_composer');
@@ -124,16 +143,27 @@ class AssistantRagAnswer
             }
         }
         if (($plan['action'] ?? null) !== 'compose') {
+            if ($plan !== null) {
+                $trace?->ragEvidence($sources->isEmpty() ? 'no_candidates' : 'insufficient_evidence');
+                if ($improved && $sources->isNotEmpty()) {
+                    return $this->result('insufficient_evidence', [], collect(), [], [], keepEmptyStatus: true);
+                }
+            }
+
             return $this->result($plan['action'] ?? 'search_fallback', [], $sources->take($limit), [], $scope ?? []);
         }
 
         $answer = [];
         $references = [];
         $checked = [];
-        foreach ($plan['selections'] as ['source_ref' => $source, 'fact_ref' => $ref]) {
+        foreach ($plan['selections'] as $selection) {
+            ['source_ref' => $source, 'fact_ref' => $ref] = $selection;
+            $match = $selection['match'] ?? null;
             $artwork = $sources->get($source);
             if ($artwork === null) {
                 $trace?->error('rag_recheck', 'selected_source_unavailable');
+                $trace?->ragFallback('selected_source_unavailable');
+                $trace?->ragEvidence('source_changed');
                 return $this->result('search_fallback', [], $sources->take($limit), [], $scope ?? []);
             }
             $actual = $checked[$source] ??= $this->context->snapshot($artwork);
@@ -144,26 +174,35 @@ class AssistantRagAnswer
             if (! $matches) {
                 $trace?->exclude($artwork->id, 'revision_or_fact_changed');
                 $trace?->error('rag_recheck', 'revision_or_fact_changed');
+                $trace?->ragFallback('revision_or_fact_changed');
+                $trace?->ragEvidence('source_changed');
                 return $this->result('search_fallback', [], $sources->take($limit), [], $scope ?? []);
             }
 
             $answer[] = [
                 'source_ref' => $source,
                 'fact_ref' => $ref,
-                'text' => $this->context->render($ref, $actual['facts'][$ref]['value']),
+                'text' => $this->context->render($ref, $actual['facts'][$ref]['value'], $match, $query),
+                ...($match === null ? [] : ['match' => $match]),
             ];
-            $references[] = AssistantSavedSources::reference($artwork, $actual, $ref);
+            $references[] = AssistantSavedSources::reference($artwork, $actual, $ref, $match);
         }
+
+        $trace?->ragEvidence(match (true) {
+            ! $improved => 'selected_metadata',
+            in_array('supported', array_column($answer, 'match'), true) => 'supported_metadata',
+            default => 'partial',
+        }, $answer, $refs);
 
         return $this->result('ok', $answer, $sources->only(array_column($answer, 'source_ref')), $references, $scope ?? []);
     }
 
-    private function result(string $status, array $answer, Collection $sources, array $references, array $scope): array
+    private function result(string $status, array $answer, Collection $sources, array $references, array $scope, bool $keepEmptyStatus = false): array
     {
         $ids = $sources->pluck('id')->all();
 
         return [
-            'status' => $sources->isEmpty() ? 'no_results' : $status,
+            'status' => $sources->isEmpty() && ! $keepEmptyStatus ? 'no_results' : $status,
             'answer' => $answer,
             'sources' => $sources->map(fn (Artwork $artwork, string $ref) => [
                 'source_ref' => $ref,

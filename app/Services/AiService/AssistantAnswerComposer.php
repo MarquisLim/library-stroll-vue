@@ -5,22 +5,31 @@ namespace App\Services\AiService;
 use App\Services\Search\AssistantSearchDiagnostics;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use stdClass;
 use Throwable;
 
 class AssistantAnswerComposer
 {
+    public const LEGACY = 'legacy';
+
+    public const EVIDENCE = 'evidence';
+
+    public const MATCHES = ['supported', 'partial'];
+
     private const MAX_SELECTIONS = 5;
 
-    public function compose(string $query, array $facts, string $strategy = AssistantRagContext::LEGACY): ?array
+    public function compose(string $query, array $facts, string $strategy = AssistantRagContext::LEGACY, string $composition = self::LEGACY): ?array
     {
         $trace = AssistantSearchDiagnostics::current();
+        $evidence = $composition === self::EVIDENCE;
         $key = config('ai.api_key');
         if (! is_string($key) || trim($key) === '') {
             if ($trace) {
                 $trace->data['rag']['transport_attempted'] = false;
             }
             $trace?->error('composer', 'service_key_missing');
+            $trace?->ragFallback('service_key_missing');
             return null;
         }
 
@@ -41,21 +50,45 @@ class AssistantAnswerComposer
             }
 
             $payload = ['query' => $query, 'facts' => $facts];
-            if ($strategy === AssistantRagContext::VISUAL) {
+            if ($strategy !== AssistantRagContext::LEGACY) {
                 $payload['packing'] = $strategy;
+            }
+            if ($evidence) {
+                $payload['composition'] = self::EVIDENCE;
             }
             $trace?->modelRequest('composer');
             $response = $request->post('/api/v1/assistant/compose', $payload);
             $trace?->observe('composer', $response);
             $trace?->composerUsage($response);
-            $plan = $response->ok() ? json_decode($response->body()) : null;
+            if (! $response->ok()) {
+                $trace?->ragFallback(match (true) {
+                    $response->status() === 504 => 'timeout',
+                    $response->json('detail') === 'assistant_invalid_evidence_plan' => 'invalid_plan',
+                    $response->json('detail') === 'assistant_context_too_large' => 'context_too_large',
+                    default => 'service_unavailable',
+                });
+
+                return null;
+            }
+            $plan = json_decode($response->body());
         } catch (Throwable $error) {
             $trace?->error('composer', 'transport_failure');
+            $trace?->ragFallback('transport_failure');
             Log::warning('Assistant answer composition unavailable.', ['exception_type' => $error::class]);
 
             return null;
         }
 
+        $validated = $this->validate($plan, $facts, $evidence);
+        if ($validated === null) {
+            $trace?->ragFallback('invalid_plan');
+        }
+
+        return $validated;
+    }
+
+    private function validate(mixed $plan, array $facts, bool $evidence): ?array
+    {
         if (! $plan instanceof stdClass || count((array) $plan) !== 2 || ! is_array($plan->selections ?? null)) {
             return null;
         }
@@ -70,14 +103,27 @@ class AssistantAnswerComposer
 
         $allowed = [];
         foreach ($facts as $fact) {
-            $allowed[$fact['source_ref']][$fact['fact_ref']] = true;
+            $allowed[$fact['source_ref']][$fact['fact_ref']] = $fact['value'];
         }
         $selections = [];
+        $matches = [];
+        $seen = [];
         foreach ($plan->selections as $selection) {
-            if (! $selection instanceof stdClass || count((array) $selection) !== 2
+            if (! $selection instanceof stdClass || count((array) $selection) !== ($evidence ? 3 : 2)
                 || ! is_string($selection->source_ref ?? null) || ! is_string($selection->fact_ref ?? null)
                 || ! isset($allowed[$selection->source_ref][$selection->fact_ref])) {
                 return null;
+            }
+            if ($evidence) {
+                $source = $selection->source_ref;
+                $value = Str::lower($allowed[$source][$selection->fact_ref]);
+                if (! in_array($selection->match ?? null, self::MATCHES, true) || in_array($selection->fact_ref, ['f7', 'f8'], true)
+                    || count($seen[$source] ?? []) >= 2 || isset($seen[$source][$value])
+                    || (isset($matches[$source]) && $matches[$source] !== $selection->match)) {
+                    return null;
+                }
+                $seen[$source][$value] = true;
+                $matches[$source] = $selection->match;
             }
 
             unset($allowed[$selection->source_ref][$selection->fact_ref]);
