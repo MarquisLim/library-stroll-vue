@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadUnified, priorities, unifiedDirectory } from './unified-data.mjs';
+import { loadReducedReview } from './reduced-sample.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const stage = join(repo, 'storage/app/ai-stage-04-08');
@@ -143,6 +144,18 @@ export function reviewServer({ queue, queues, stateDir, testMode = false }) {
     const positionError = () => new RequestError(400, 'Пара вне очереди.');
     const unified = queues !== undefined;
     const available = queues ?? { relevance: queue };
+    const reducedIndices = new Map(available.reduced?.pairs.map((pair, index) => [pair.pair_id, index]));
+    const fullIndices = new Map(available.reduced ? available.relevance.pairs.map((pair, index) => [pair.pair_id, index]) : []);
+    const reducedToFull = [...reducedIndices.keys()].map(id => fullIndices.get(id));
+    if (available.reduced && (reducedIndices.size !== available.reduced.pairs.length || reducedToFull.includes(undefined))) {
+        throw new Error('Сокращённая очередь не совпадает с полной.');
+    }
+    const storageKind = kind => kind === 'reduced' ? 'relevance' : kind;
+    const ratingPosition = (kind, position) => kind === 'reduced' ? reducedToFull[position] : position;
+    const pendingReduced = (state, start = 0) => {
+        const pending = reducedToFull.findIndex((position, index) => index >= start && !Object.hasOwn(state.ratings, position));
+        return pending === -1 && start > 0 ? pendingReduced(state) : pending;
+    };
     const sections = new Map();
     if (unified) {
         for (const [kind, input] of Object.entries(available)) {
@@ -198,9 +211,11 @@ export function reviewServer({ queue, queues, stateDir, testMode = false }) {
     }
 
     function current(kind, state) {
-        const { pairs } = available[kind];
-        const values = Object.values(state.ratings);
-        const { position } = state;
+        const { pairs, queryCount } = available[kind];
+        const values = kind === 'reduced' ? reducedToFull.flatMap(index =>
+            Object.hasOwn(state.ratings, index) ? [state.ratings[index]] : []) : Object.values(state.ratings);
+        const position = kind === 'reduced'
+            ? reducedIndices.get(state.reduced_pair_id) ?? Math.max(0, pendingReduced(state)) : state.position;
         const pair = pairs[position];
         const progress = unified && kind === 'relevance' ? Object.fromEntries(priorities.map(priority => {
             const positions = pairs.flatMap((item, index) => item.priority === priority ? [index] : []);
@@ -213,10 +228,11 @@ export function reviewServer({ queue, queues, stateDir, testMode = false }) {
             unsure: values.filter(row => row.status === 'unsure').length,
             remaining: pairs.length - values.length,
             ...(unified ? { kind, progress, priority: pair.priority ?? null, group: sections.get(kind).get(position) } : {}),
+            ...(queryCount ? { query_count: queryCount } : {}),
             pair: { text: pair.query.text, lang: pair.query.lang,
                 ...(pair.query.criterion !== undefined ? { criterion: pair.query.criterion } : {}),
                 image_url: `/image/${position}${unified ? '?queue=' + kind : ''}` },
-            rating: state.ratings[position]?.value ?? null,
+            rating: state.ratings[ratingPosition(kind, position)]?.value ?? null,
         };
     }
 
@@ -254,11 +270,11 @@ export function reviewServer({ queue, queues, stateDir, testMode = false }) {
                     ...(unified ? { queues: Object.keys(available) } : {}) });
             } else if (request.method === 'GET' && path === '/api/session') {
                 const kind = queueKind(url.searchParams.get('queue'));
-                json(current(kind, load(kind, reviewer(url.searchParams.get('reviewer')))));
+                json(current(kind, load(storageKind(kind), reviewer(url.searchParams.get('reviewer')))));
             } else if (request.method === 'PUT' && path === '/api/session') {
                 const data = await body(request);
                 const kind = queueKind(data.queue);
-                const state = load(kind, reviewer(data.reviewer_id));
+                const state = load(storageKind(kind), reviewer(data.reviewer_id));
                 const { pairs } = available[kind];
                 let target = data.position;
                 if (data.priority !== undefined) {
@@ -276,18 +292,28 @@ export function reviewServer({ queue, queues, stateDir, testMode = false }) {
                     }
                     const { pair_id, query_id, artwork_id } = pairs[position];
                     const verdict = value === 'unsure' ? null : value;
-                    state.ratings[position] = { ...(unified ? { pair_id, rating: verdict } : { query_id, artwork_id, relevance: verdict }),
+                    state.ratings[ratingPosition(kind, position)] = { ...(unified ? { pair_id, rating: verdict } : { query_id, artwork_id, relevance: verdict }),
                         value, status: value === 'unsure' ? 'unsure' : 'rated', reviewer_id: state.reviewer_id,
                         rated_at: new Date().toISOString() };
+                    if (kind === 'reduced' && data.advance === true) {
+                        const pending = pendingReduced(state, position + 1);
+                        target = pending === -1 ? position : pending;
+                    }
                 }
-                state.position = target;
-                save(kind, state);
+                if (kind === 'reduced') state.reduced_pair_id = pairs[target].pair_id;
+                else state.position = target;
+                save(storageKind(kind), state);
                 json(current(kind, state));
             } else if (request.method === 'GET' && path === '/api/export') {
                 const kind = queueKind(url.searchParams.get('queue'));
-                const state = load(kind, reviewer(url.searchParams.get('reviewer')));
-                const { ratings, position, ...metadata } = state;
-                const rows = Object.values(ratings).map(({ value, ...row }) => row);
+                const state = load(storageKind(kind), reviewer(url.searchParams.get('reviewer')));
+                const { ratings, position, reduced_pair_id, ...metadata } = state;
+                const values = kind === 'reduced' ? reducedToFull.map(index => ratings[index]).filter(Boolean) : Object.values(ratings);
+                const rows = values.map(({ value, ...row }) => row);
+                if (kind === 'reduced') {
+                    metadata.kind = kind;
+                    metadata.queue_sha256 = available[kind].fingerprint;
+                }
                 const suffix = unified ? kind + '-' : '';
                 response.setHeader('Content-Disposition', `attachment; filename="${testMode ? 'test' : 'human'}-review-${suffix}${state.reviewer_id}.json"`);
                 json({ ...metadata, exported_at: new Date().toISOString(), ratings: rows });
@@ -320,7 +346,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     const newQueue = catalog || constraints;
     const catalogDir = join(repo, 'storage/app/ai-stage-05-04', constraints ? '5.4-1d-2' : '5.4-1d-1');
-    const inputs = unified ? { queues: loadUnified().queues } : { queue: newQueue ? loadCatalogQueue(catalogDir, split) : loadQueue() };
+    const dataset = unified ? loadUnified() : null;
+    const inputs = dataset ? { queues: { ...dataset.queues, reduced: loadReducedReview(dataset).queue } }
+        : { queue: newQueue ? loadCatalogQueue(catalogDir, split) : loadQueue() };
     const stateDir = unified ? join(unifiedDirectory, testMode ? 'synthetic-review' : 'human-review')
         : testMode ? mkdtempSync(join(tmpdir(), 'library-stroll-review-test-'))
         : (newQueue ? join(catalogDir, 'human-review', split) : workspace);

@@ -23,7 +23,7 @@ let state;
 let busy = false;
 let imageReady = false;
 let scale = 1;
-let unified = false;
+let defaultKind;
 
 const reviewLabels = { 2: 'Полное совпадение', 1: 'Частичное совпадение', 0: 'Нерелевантное изображение', unsure: 'Не уверен' };
 const conditionLabels = { 2: 'Условие выполнено', 0: 'Условие не выполнено', unsure: 'Невозможно определить' };
@@ -73,6 +73,8 @@ function render(data) {
     switchReviewer.hidden = false;
     switchReviewer.textContent = data.reviewer_id + ' · Сменить';
     element('position').textContent = `Пара ${data.position + 1} из ${data.total}`;
+    element('sample-size').hidden = data.kind !== 'reduced';
+    element('sample-size').textContent = data.query_count ? `Запросов в выборке ${data.query_count}` : '';
     element('count').textContent = `Оценено ${data.assessed} · Неопределённых ${data.unsure} · Осталось ${data.remaining}`;
     element('progress').max = data.total;
     element('progress').value = data.assessed + data.unsure;
@@ -160,12 +162,13 @@ async function save(changes) {
 function grade(value) {
     if (!imageReady || !state || busy || (state.kind === 'conditions' && value === 1)) return;
     const position = state.rating === null ? Math.min(state.position + 1, state.total - 1) : state.position;
-    save({ position, answer: { position: state.position, value } });
+    save({ position, answer: { position: state.position, value },
+        ...(state.kind === 'reduced' && state.rating === null ? { advance: true } : {}) });
 }
 
 login.addEventListener('submit', event => {
     event.preventDefault();
-    openSession(reviewer.value.trim().toLowerCase(), unified ? 'relevance' : undefined);
+    openSession(reviewer.value.trim().toLowerCase(), defaultKind);
 });
 switchReviewer.addEventListener('click', () => {
     reviewer.value = state.reviewer_id;
@@ -230,7 +233,8 @@ window.addEventListener('keydown', event => {
 
 request('/api/info').then(info => {
     element('test-notice').hidden = !info.test_mode;
-    unified = Array.isArray(info.queues);
+    defaultKind = info.queues?.includes('reduced') ? 'reduced' : info.queues?.[0];
+    for (const button of kinds) button.hidden = !info.queues?.includes(button.dataset.queue);
     let last;
     let kind;
     try {
@@ -240,6 +244,6 @@ request('/api/info').then(info => {
     } catch { /* Browser storage is optional. */ }
     if (last) {
         reviewer.value = last;
-        openSession(last, kind);
+        openSession(last, kind ?? defaultKind);
     }
 }).catch(error => displayError(error.message));

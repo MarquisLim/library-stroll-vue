@@ -39,6 +39,7 @@ main { padding-block: 26px 35px; }
 
 .progress-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin-bottom: 16px; font-variant-numeric: tabular-nums; }
 .progress-row span { color: var(--muted); font-size: .88rem; }
+#sample-size { margin-bottom: 8px; color: var(--muted); font-size: .88rem; }
 .review-switch { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
 .review-switch button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .keyboard-help { margin-top: 12px; color: var(--muted); font-size: .82rem; }

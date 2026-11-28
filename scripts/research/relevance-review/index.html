@@ -29,9 +29,11 @@
         <p class="error" id="error" role="alert" hidden></p>
         <section id="workspace" aria-label="Ручная проверка" hidden>
             <nav class="review-switch" id="review-switch" aria-label="Очереди" hidden>
-                <button class="button" type="button" data-queue="relevance" aria-pressed="true">Релевантность</button>
+                <button class="button" type="button" data-queue="reduced" aria-pressed="false" hidden>Сокращённое исследование</button>
+                <button class="button" type="button" data-queue="relevance" aria-pressed="true">Полная разметка</button>
                 <button class="button" type="button" data-queue="conditions" aria-pressed="false">Отдельные условия</button>
             </nav>
+            <p id="sample-size" hidden></p>
             <div class="progress-row">
                 <strong id="position">Пара</strong>
                 <progress id="progress" value="0" aria-label="Проверено пар"></progress>
