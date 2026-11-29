@@ -13,10 +13,13 @@ const candidates = computed(() => new Map(reply.diagnostics?.candidates.map(row 
 const cardGroups = computed(() => {
     const possible = reply.possibleResults ?? []
     const numbers = new Set(possible.map(card => card.number))
-    return [
-        { cards: (reply.results ?? []).filter(card => !numbers.has(card.number)), heading: null },
-        { cards: possible, heading: reply.possibleHeading },
-    ].filter(group => group.cards.length)
+    const groups = []
+    for (const card of reply.results ?? []) {
+        const heading = numbers.has(card.number) ? reply.possibleHeading : null
+        if (groups.at(-1)?.heading !== heading) groups.push({ cards: [], heading })
+        groups.at(-1).cards.push(card)
+    }
+    return groups
 })
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {

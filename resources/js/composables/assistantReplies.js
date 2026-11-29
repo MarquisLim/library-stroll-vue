@@ -27,6 +27,19 @@ const clarifications = {
     too_broad: 'Сузьте запрос. Например, добавьте тему, место или визуальную деталь.',
 }
 
+const contextNotices = {
+    ambiguous_subject: ['Уточните, что должно быть изображено.', 'What would you like the image to show?'],
+    missing_topic: ['Сначала задайте тему поиска изображений.', 'Start by telling me what images to find.'],
+    ambiguous_reference: ['Уточните, о какой карточке или детали идёт речь.', 'Which card or detail do you mean?'],
+    ambiguous_refinement: ['Уточните, какое условие добавить, заменить или убрать.', 'Which requirement should I add, replace or remove?'],
+    card_unavailable: ['Эта карточка недоступна. Укажите номер другой работы.', 'That card is unavailable. Please specify another card number.'],
+    comparison_needs_cards: ['Укажите от двух до пяти карточек для сравнения.', 'Specify two to five cards to compare.'],
+    visual_similarity_unavailable: ['Поиск по визуальному сходству с карточкой недоступен. Опишите, что нужно найти.', 'Visual similarity search from a card is unavailable. Describe what you would like to find.'],
+    details_limited: ['По доступным метаданным можно подтвердить лишь часть запрошенных сведений.', 'The available metadata only supports part of what you asked for.'],
+    search_exhausted: ['В текущей выдаче больше нет новых доступных работ. Попробуйте уточнить запрос.', 'No new accessible images remain in the current result set. Try refining your query.'],
+    theme_limit: ['Достигнут лимит текущей темы. Начните новый поиск.', 'This search topic reached its limit. Start a new search.'],
+}
+
 export function clarification(code) {
     return Object.hasOwn(clarifications, code) ? clarifications[code] : 'Попробуйте уточнить запрос, добавив конкретную деталь.'
 }
@@ -48,7 +61,8 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
         for (const source of data.sources) {
             if (!isArtworkCard(source) || typeof source.source_ref !== 'string'
                 || !/^s[1-9]\d*$/.test(source.source_ref) || counts.get(source.source_ref) !== 1) continue
-            const card = { artwork_id: source.artwork_id, title: source.title, url: source.url, number: sources.length + 1 }
+            const stable = Number.isInteger(source.position) && source.position >= 1 && source.position <= 20
+            const card = { artwork_id: source.artwork_id, title: source.title, url: source.url, number: stable ? source.position : sources.length + 1 }
             references.set(source.source_ref, card)
             sources.push(card)
         }
@@ -68,7 +82,7 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     let message = null
     if (informational) {
         const { code, text } = data.reply ?? {}
-        const valid = typeof code === 'string' && /^(ru|en)\.(greeting|capabilities|help|unsupported_media|organize_media|out_of_scope)$/.test(code)
+        const valid = typeof code === 'string' && /^(ru|en)\.(greeting|thanks|capabilities|help|unsupported_media|organize_media|out_of_scope)$/.test(code)
         message = valid && typeof text === 'string' && text.trim() ? text : 'Ответ недоступен.'
     } else if (status === 'clarification_required') {
         message = clarification(data.clarification_code)
@@ -88,6 +102,11 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     } else if (english && status === 'search_fallback') {
         message = sourceStatus === 'none' ? 'No search cards are available in this saved turn.'
             : 'I could not prepare a cited answer. These are unverified search results.'
+    }
+    if (!informational && Object.hasOwn(contextNotices, data.context_notice)) {
+        message = data.context_notice === 'details_limited' && !fragments.length
+            ? (english ? 'The available metadata does not establish the requested detail.' : 'В доступных метаданных нет подтверждения запрошенной детали.')
+            : contextNotices[data.context_notice][Number(english)]
     }
 
     const partialSources = new Set(fragments.filter(fragment => fragment.match === 'partial').map(fragment => fragment.source.number))

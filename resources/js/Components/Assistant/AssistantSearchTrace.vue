@@ -5,14 +5,16 @@ const { trace } = defineProps({ trace: Object })
 
 const stages = {
     recent_history: 'История', intent: 'Классификация намерения', query_understanding: 'Структура запроса',
-    resolver_context: 'Контекст диалога', resolver: 'Выбор прежних источников',
+    resolver_context: 'Контекст диалога', resolver: 'Выбор прежних источников', dialogue_plan: 'Определение действия',
     normalizer: 'Нормализация', lexical: 'Лексический поиск', dense: 'Dense Search',
     rrf: 'Объединение RRF', colbert: 'Ранжирование ColBERT', constraints: 'Проверка условий', hybrid: 'Hybrid Search', assistant_visibility: 'Доступные изображения',
     previous_sources: 'Источники из диалога', rag_pack: 'Подготовка фактов', composer: 'Выбор фактов',
     rag_recheck: 'Проверка источников', final: 'Итоговые карточки',
 }
-const actions = { new_search: 'Новый поиск', use_previous: 'Источники предыдущих ответов', clarify: 'Уточнение', informational: 'Информационный ответ' }
-const methods = { rule: 'Локальное правило', llm: 'LLM', fallback: 'Резервное правило' }
+const actions = { new_search: 'Новый поиск', use_previous: 'Источники предыдущих ответов', clarify: 'Уточнение', informational: 'Информационный ответ',
+    refine_search: 'Уточнение поиска', continue_search: 'Продолжение поиска', filter_previous: 'Отбор прежних работ',
+    describe_previous: 'Описание прежней работы', compare_previous: 'Сравнение прежних работ' }
+const methods = { rule: 'Локальное правило', dialogue_rule: 'Правило диалога', llm: 'LLM', fallback: 'Резервное правило' }
 const packing = { legacy: 'Стандартная', visual_priority: 'Приоритет визуальных фактов', balanced_evidence: 'Сбалансированные факты', compact_selection: 'Компактный отбор' }
 const number = value => Number.isFinite(value) ? value.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) : '—'
 const execution = value => value === true ? 'Запущен' : value === false ? 'Пропущен' : '—'
@@ -43,6 +45,14 @@ const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.l
                 <dt>Поисковый запрос</dt><dd>{{ trace.query.used ?? '—' }}</dd>
                 <dt>Обработка диалога</dt><dd>{{ actions[trace.dialogue?.action] ?? '—' }}</dd>
                 <dt>Решение обработчика</dt><dd>{{ actions[trace.dialogue?.resolver_action] ?? '—' }}</dd>
+                <template v-if="trace.dialogue?.requested_action">
+                    <dt>Эффективный запрос</dt><dd>{{ trace.dialogue.effective_query ?? '—' }}</dd>
+                    <dt>Предыдущий ход</dt><dd>{{ trace.dialogue.previous_turn ?? '—' }}</dd>
+                    <dt>Разрешённые ссылки</dt><dd>{{ trace.dialogue.resolved.map(row => `№${row.position} → ${row.artwork_id}`).join(', ') || '—' }}</dd>
+                    <dt>Уточнение</dt><dd>{{ trace.dialogue.edit ? `${trace.dialogue.edit.key}: ${trace.dialogue.edit.value ?? 'снято'}` : '—' }}</dd>
+                    <dt>Исключено повторов</dt><dd>{{ trace.dialogue.excluded_repeats }}</dd>
+                    <dt>Обработка</dt><dd>{{ number(trace.dialogue.processing_ms) }} мс</dd>
+                </template>
                 <template v-if="trace.intent">
                     <dt>Намерение</dt><dd>{{ trace.intent.intent }}</dd>
                     <dt>Классификация</dt><dd>{{ methods[trace.intent.method] }} · {{ number(trace.intent.ms) }} мс</dd>

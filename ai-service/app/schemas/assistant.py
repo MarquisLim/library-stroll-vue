@@ -12,6 +12,7 @@ class AssistantIntentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     query: AssistantQuery
+    previous_subject: Annotated[AssistantQuery, StringConstraints(max_length=160)] | None = None
 
 
 class AssistantIntentPlan(BaseModel):

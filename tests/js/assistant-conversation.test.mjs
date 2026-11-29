@@ -38,6 +38,16 @@ const first = id(1)
 const second = id(2)
 const source = (number, artwork_id = number, title = 'Работа') => ({ source_ref: `s${number}`, artwork_id, title, url: `/artworks/${artwork_id}` })
 const fact = (number, text = 'Проверенный факт') => ({ source_ref: `s${number}`, fact_ref: 'f1', text })
+
+test('keeps the original card number when an earlier historical card is unavailable', () => {
+    const data = { result_status: 'ok', source_status: 'partial',
+        sources: [{ ...source(8, 40), position: 3 }], answer: [fact(8)] }
+    const reply = ragReply(data, true, 'Describe the third picture')
+    assert.equal(reply.results[0].number, 3)
+    assert.equal(reply.fragments[0].source.number, 3)
+    const exhaustion = ragReply({ status: 'no_results', context_notice: 'search_exhausted' }, false, 'Show me more')
+    assert.match(exhaustion.message, /current result set/)
+})
 const response = (sequence, status = 'ok') => ({ turn_id: id(sequence + 10), sequence, status, answer: [fact(1)], sources: [source(1)] })
 const saved = (sequence, user_query = `Запрос ${sequence}`, source_status = 'available') => ({
     ...response(sequence), id: id(sequence + 10), user_query, result_status: 'ok', source_status,

@@ -9,6 +9,10 @@ final class AssistantInformationalReply
             'ru' => 'Привет! Опишите изображение, которое хотите найти в каталоге.',
             'en' => 'Hello! Describe the image you would like to find in the catalog.',
         ],
+        'thanks' => [
+            'ru' => 'Пожалуйста! Можете продолжить поиск или спросить о показанной работе.',
+            'en' => 'You’re welcome! You can continue the search or ask about a result.',
+        ],
         'capabilities' => [
             'ru' => 'Я ищу изображения в каталоге по описанию и могу показать подтверждённые сведения о найденных работах.',
             'en' => 'I search the catalog for images by description and can show verified details about the results.',

@@ -23,9 +23,22 @@ class AssistantRagAnswer
         private ?int $sourceWindow = null,
     ) {}
 
-    public function search(string $query, int $limit, User $user, ?array $structure = null): array
+    public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = []): array
     {
-        return $this->compose($query, $limit, $user, $this->search->retrieve($query, $user, withMetadata: true, structure: $structure));
+        $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $structure);
+        if ($excludedIds !== []) {
+            $trace = AssistantSearchDiagnostics::current();
+            $repeats = $candidates->pluck('id')->intersect($excludedIds)->all();
+            foreach ($repeats as $id) {
+                $trace?->exclude($id, 'already_shown_in_topic');
+            }
+            if ($trace) {
+                $trace->data['dialogue']['excluded_repeats'] = count($repeats);
+            }
+            $candidates = $candidates->whereNotIn('id', $excludedIds)->values();
+        }
+
+        return $this->compose($query, $limit, $user, $candidates);
     }
 
     public function previous(string $query, int $limit, User $user, array $scope): array

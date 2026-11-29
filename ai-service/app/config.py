@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     ai_assistant_llm_enabled: bool = False
     ai_assistant_rag_enabled: bool = False
     ai_assistant_context_enabled: bool = False
+    ai_assistant_dialogue_v2_enabled: bool = False
     ai_assistant_intent_routing_enabled: bool = False
     ai_assistant_query_understanding_enabled: bool = False
 

@@ -33,6 +33,11 @@ class AssistantConversationHistory
         return $owner->assistantConversations()->useWritePdo()->find($id) ?? abort(404);
     }
 
+    public function findTurnAt(User $owner, string $id, int $sequence): ?AssistantTurn
+    {
+        return $this->findOwned($owner, $id)->turns()->useWritePdo()->where('sequence', $sequence)->first();
+    }
+
     /** @return Collection<int, AssistantTurn> */
     public function recentForTurn(User $owner, string $id): Collection
     {
@@ -62,6 +67,7 @@ class AssistantConversationHistory
         ?array $diagnostics = null,
         ?array $fallbackSourceIds = null,
         ?string $replyCode = null,
+        ?array $contextState = null,
     ): AssistantTurn {
         abort_unless(config('ai.assistant_enabled') && config('ai.assistant_history_enabled'), 404);
         if ($status === 'informational'
@@ -70,17 +76,34 @@ class AssistantConversationHistory
             throw ValidationException::withMessages(['reply_code' => 'Invalid informational reply.']);
         }
 
-        return DB::transaction(function () use ($owner, $id, $query, $status, $requestedLimit, $references, $expectedSequence, $verify, $diagnostics, $fallbackSourceIds, $replyCode) {
+        return DB::transaction(function () use ($owner, $id, $query, $status, $requestedLimit, $references, $expectedSequence, $verify, $diagnostics, $fallbackSourceIds, $replyCode, $contextState) {
             $conversation = $owner->assistantConversations()->lockForUpdate()->find($id) ?? abort(404);
             $data = $this->validatedTurn($query, $status, $requestedLimit, $references);
             $turns = $conversation->turns();
             $last = (int) (clone $turns)->orderByDesc('sequence')->lockForUpdate()->value('sequence');
             abort_if($expectedSequence !== null && $last !== $expectedSequence, 409, 'Conversation has changed. Reload it before retrying.');
-            $verify?->__invoke();
+            $displayed = $verify?->__invoke() ?? [];
             $this->checkTurnLimit($turns->count());
 
+            if ($contextState !== null) {
+                $contextState['displayed'] = $displayed;
+                if ($displayed !== []) {
+                    $contextState['anchor'] = ['sequence' => $last + 1, 'cards' => $displayed];
+                }
+                if ($contextState['searched']) {
+                    $theme = &$contextState['theme'];
+                    $theme['last'] = $last + 1;
+                    $theme['seen'] = array_values(array_unique([...$theme['seen'], ...array_column($displayed, 'id')]));
+                    unset($theme);
+                }
+                unset($contextState['searched']);
+                if (strlen(json_encode($contextState, JSON_THROW_ON_ERROR)) > 16384) {
+                    throw ValidationException::withMessages(['query' => 'Dialogue state exceeds the storage limit.']);
+                }
+            }
             $turn = $turns->create(['sequence' => $last + 1, ...$data,
-                'diagnostics' => $diagnostics, 'fallback_source_ids' => $fallbackSourceIds, 'reply_code' => $replyCode]);
+                'diagnostics' => $diagnostics, 'fallback_source_ids' => $fallbackSourceIds, 'reply_code' => $replyCode,
+                ...($contextState === null ? [] : ['context_state' => $contextState])]);
             $conversation->touch();
 
             return $turn;

@@ -56,16 +56,32 @@ class AssistantSavedSources
         return $resolved;
     }
 
-    public function restore(array $references, array $resolved, string $query = ''): array
+    public function visible(Collection $ids, User $user): Collection
+    {
+        return $ids->isEmpty() ? collect() : $this->search->visible($ids->unique()->values(), $user, withMetadata: true)->keyBy('id');
+    }
+
+    public function restore(array $references, array $resolved, string $query = '', ?array $displayed = null, ?Collection $visible = null): array
     {
         $answer = [];
         $sources = [];
+        if ($displayed !== null) {
+            foreach ($displayed as $index => $card) {
+                $work = $visible?->get($card['id']);
+                if ($work !== null && hash_equals($card['revision'], $this->context->snapshot($work)['revision'])) {
+                    $sources[$work->id] = ['source_ref' => $card['ref'] ?? 's'.($index + 1), 'position' => $index + 1, ...AssistantArtworkSearch::card($work)];
+                }
+            }
+        }
         foreach ($references as $ref) {
             $entry = $resolved[$this->key($ref) ?? ''] ?? null;
             if ($entry === null) {
                 continue;
             }
             $id = $ref['artwork_id'];
+            if ($displayed !== null && ! isset($sources[$id])) {
+                continue;
+            }
             $match = $ref['match'] ?? null;
             $sources[$id] ??= ['source_ref' => 's'.(count($sources) + 1), ...AssistantArtworkSearch::card($entry['artwork'])];
             $answer[] = [
@@ -80,6 +96,9 @@ class AssistantSavedSources
             'answer' => $answer,
             'sources' => array_values($sources),
             'source_status' => match (true) {
+                $displayed !== null && $displayed !== [] && $sources === [] => 'unavailable',
+                $displayed !== null && (count($sources) < count($displayed) || count($answer) < count($references)) => 'partial',
+                $displayed !== null && $sources !== [] => 'available',
                 $references === [] => 'none',
                 $answer === [] => 'unavailable',
                 count($answer) < count($references) => 'partial',
@@ -91,11 +110,11 @@ class AssistantSavedSources
     /**
      * Run under the short append transaction, after locking the conversation.
      */
-    public function confirm(array $result, User $owner): void
+    public function confirm(array $result, User $owner, bool $remember = false): array
     {
         $ids = collect(array_column($result['sources'], 'artwork_id'));
         if ($ids->isEmpty()) {
-            return;
+            return [];
         }
 
         $locked = Artwork::withoutGlobalScopes()->whereKey($ids->all())->orderBy('id')->lockForUpdate()->get(['id', 'user_id']);
@@ -124,6 +143,12 @@ class AssistantSavedSources
         foreach (array_column($scope, 'artwork_id') as $id) {
             abort_unless(isset($scopedIds[$id]), 409, 'Sources changed during processing.');
         }
+
+        return $remember ? array_map(fn ($source) => [
+            'id' => $source['artwork_id'],
+            'revision' => $this->context->snapshot($visible->get($source['artwork_id']))['revision'],
+            'ref' => $source['source_ref'],
+        ], $result['sources']) : [];
     }
 
     private function key(mixed $ref): ?string

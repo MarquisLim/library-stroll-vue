@@ -31,7 +31,7 @@ final class AssistantConversationExport
                 $row = $this->turn($turn, $user, $extended);
                 $assistant = ['role' => 'assistant', 'turn_id' => $turn->id, 'sequence' => $turn->sequence,
                     'created_at' => $turn->created_at->toISOString(), 'status' => $turn->result_status,
-                    'answer' => $row['answer'], 'source_status' => $row['source_status'], ...$turn->replyPayload()];
+                    'answer' => $row['answer'], 'source_status' => $row['source_status'], ...$turn->replyPayload(), ...$turn->contextPayload()];
                 $userMessage = ['role' => 'user', 'turn_id' => $turn->id, 'sequence' => $turn->sequence,
                     'created_at' => $turn->created_at->toISOString(), 'query' => AssistantSearchDiagnostics::redactSecrets($turn->user_query),
                     'requested_limit' => $turn->requested_limit];
@@ -75,11 +75,12 @@ final class AssistantConversationExport
         $trace = $extended ? $turn->diagnostics : null;
         $citations = $turn->citations();
         $fallback = $turn->fallback_source_ids ?? [];
-        $ids = collect([...array_column($citations, 'artwork_id'), ...$fallback, ...array_column($trace['candidates'] ?? [], 'artwork_id')])
+        $displayed = $turn->context_state['displayed'] ?? null;
+        $ids = collect([...array_column($citations, 'artwork_id'), ...$fallback, ...array_column($displayed ?? [], 'id'), ...array_column($trace['candidates'] ?? [], 'artwork_id')])
             ->unique()->values();
-        $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $citations !== [])->keyBy('id');
-        $restored = $this->sources->restore($citations, $this->sources->resolve($citations, $user, $visible), $turn->user_query);
-        if ($fallback !== []) {
+        $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $citations !== [] || $displayed !== null)->keyBy('id');
+        $restored = $this->sources->restore($citations, $this->sources->resolve($citations, $user, $visible), $turn->user_query, $displayed, $visible);
+        if ($displayed === null && $fallback !== []) {
             $restored['sources'] = $visible->only($fallback)->values()->map(
                 fn ($work, $index) => ['source_ref' => 's'.($index + 1), ...AssistantArtworkSearch::card($work)],
             )->all();
@@ -105,9 +106,11 @@ final class AssistantConversationExport
         }
         $trace = AssistantSearchDiagnostics::restrict($trace, $visible->keys()->all());
         $finalRanks = collect($trace['candidates'])->where('final', true)->pluck('final_rank', 'artwork_id');
-        $row['sources'] = collect($row['sources'])->sortBy(
-            fn ($source) => $finalRanks->get($source['artwork_id']) ?? PHP_INT_MAX,
-        )->values()->all();
+        if ($displayed === null) {
+            $row['sources'] = collect($row['sources'])->sortBy(
+                fn ($source) => $finalRanks->get($source['artwork_id']) ?? PHP_INT_MAX,
+            )->values()->all();
+        }
         foreach (['rag', 'performance', 'configuration', 'errors'] as $section) {
             $row[$section] = $trace[$section];
             unset($trace[$section]);

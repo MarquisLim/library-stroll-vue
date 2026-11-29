@@ -1,0 +1,37 @@
+{
+  "protocol": "5.4-2C-v1",
+  "development": [
+    {"id":"D-RU","lang":"ru","steps":[["Найди драконов","new_search"],["Только красных","refine_search","дракон,красн"],["На белом фоне","refine_search","дракон,красн,белом фон"]]},
+    {"id":"D-EN","lang":"en","steps":[["Find mountains","new_search"],["Show more","continue_search","mountain"],["Describe the first picture","describe_previous",[1]]]},
+    {"id":"D-EMPTY","lang":"ru","steps":[["Ещё","clarify"],["Опиши первую работу","clarify"]]}
+  ],
+  "evaluation": [
+    {"id":"RU01","lang":"ru","steps":[["Найди изображения попугаев","new_search"],["Только зелёных","refine_search","попуга,зелён"],["На сером фоне","refine_search","попуга,зелён,сером фон"]]},
+    {"id":"RU02","lang":"ru","steps":[["Найди красные цветы","new_search"],["А лучше синие","refine_search","цвет,сини","красн"],["Цвет не важен","refine_search","цвет","красн,сини"]]},
+    {"id":"RU03","lang":"ru","steps":[["Покажи фотографии гор","new_search"],["Теперь найди тарелки","new_search","тарел","гор"],["Ещё варианты","continue_search","тарел","гор"]]},
+    {"id":"RU04","lang":"ru","steps":[["Пейзажи","new_search"],["Есть другие?","continue_search","пейзаж"],["Покажи ещё","continue_search","пейзаж"]]},
+    {"id":"RU05","lang":"ru","steps":[["Найди картины с птицами","new_search"],["Что изображено на второй картинке?","describe_previous",[2]]]},
+    {"id":"RU06","lang":"ru","steps":[["Покажи портреты людей","new_search"],["Сравни первую и третью","compare_previous",[1,3]]]},
+    {"id":"RU07","lang":"ru","steps":[["Найди цветы","new_search"],["Какие из них с красным фоном?","filter_previous","all"]]},
+    {"id":"RU08","lang":"ru","steps":[["Найди фотографии моря","new_search"],["Большое спасибо!","informational"],["Что ты умеешь?","informational"],["Другие варианты","continue_search","мор"]]},
+    {"id":"RU09","lang":"ru","steps":[["Здравствуйте","informational"],["Покажи что-нибудь для презентации","clarify"],["Сравни первую и вторую","clarify"]]},
+    {"id":"RU10","lang":"ru","steps":[["Найди пейзажи","new_search"],["Покажи видео с птицами","informational"],["Покажи изображение видеокамеры","new_search","видеокамер","пейзаж"]]},
+    {"id":"RU11","lang":"ru","reload":true,"steps":[["Найди чашки","new_search"],["Опиши последнюю работу","describe_previous",[-1]],["Расскажи о первой картинке из хода 1","describe_previous",[1]]]},
+    {"id":"RU12","lang":"ru","steps":[["Найди рисунки деревьев","new_search"],["Найди похожие на первую картинку","clarify"],["Расскажи о картинке #20","clarify"]]},
+    {"id":"EN01","lang":"en","steps":[["Find pictures of birds","new_search"],["Only blue","refine_search","bird,blue"],["Against a yellow backdrop","refine_search","bird,blue,yellow backdrop"]]},
+    {"id":"EN02","lang":"en","steps":[["Find a white flower on a black background","new_search"],["On a green background instead","refine_search","flower,white,green background","black"],["Any background","refine_search","flower,white","black,green"]]},
+    {"id":"EN03","lang":"en","steps":[["Find pictures of boats","new_search"],["Now find an illustration of a castle","new_search","castle","boat"],["Show more results","continue_search","castle","boat"]]},
+    {"id":"EN04","lang":"en","steps":[["Landscapes","new_search"],["Any more?","continue_search","landscape"],["Show me another","continue_search","landscape"]]},
+    {"id":"EN05","lang":"en","steps":[["Find photographs of women","new_search"],["What is in the first image?","describe_previous",[1]]]},
+    {"id":"EN06","lang":"en","steps":[["Find drawings of animals","new_search"],["Compare the second and last pictures","compare_previous",[2,-1]]]},
+    {"id":"EN07","lang":"en","steps":[["Find paintings with flowers","new_search"],["Which of them have a white background?","filter_previous","all"]]},
+    {"id":"EN08","lang":"en","steps":[["Find pictures of water","new_search"],["Hello again!","informational"],["How do I search?","informational"],["Some more","continue_search","water"]]},
+    {"id":"EN09","lang":"en","steps":[["Good morning","informational"],["I'd like something for a project","clarify"],["Show me another","clarify"]]},
+    {"id":"EN10","lang":"en","steps":[["Find paintings","new_search"],["Find a video of a horse","informational"],["Find an image of a video camera","new_search","video camera","paintings"]]},
+    {"id":"EN11","lang":"en","reload":true,"steps":[["Find images of birds","new_search"],["Describe picture #2","describe_previous",[2]],["Tell me about the last image from turn 1","describe_previous",[-1]]]},
+    {"id":"EN12","lang":"en","steps":[["Find photos of flowers","new_search"],["Find more like the first picture","clarify"],["Describe the third picture from turn 999","clarify"]]}
+  ],
+  "fixed_unavailable": ["RU05", "EN05"],
+  "c10": ["RU01", "EN07"],
+  "practical": ["RU01", "RU04", "RU06", "RU07", "RU11", "EN08", "EN11", "EN12"]
+}

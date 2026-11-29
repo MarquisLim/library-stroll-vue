@@ -21,9 +21,9 @@ class AssistantTurn extends Model
         'informational',
     ];
 
-    protected $fillable = ['sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code'];
+    protected $fillable = ['sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state'];
 
-    protected $hidden = ['user_query', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code'];
+    protected $hidden = ['user_query', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state'];
 
     protected function casts(): array
     {
@@ -35,6 +35,7 @@ class AssistantTurn extends Model
             'diagnostics' => 'encrypted:array',
             'fallback_source_ids' => 'array',
             'reply_code' => 'encrypted',
+            'context_state' => 'encrypted:array',
         ];
     }
 
@@ -53,5 +54,12 @@ class AssistantTurn extends Model
     public function replyPayload(): array
     {
         return $this->result_status === 'informational' ? AssistantInformationalReply::restore($this->reply_code) : [];
+    }
+
+    public function contextPayload(): array
+    {
+        $notice = $this->context_state['notice'] ?? null;
+
+        return $notice === null ? [] : ['context_notice' => $notice];
     }
 }

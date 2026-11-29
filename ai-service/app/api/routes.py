@@ -189,7 +189,8 @@ async def classify_assistant_intent(
     request: Request,
     response: Response,
 ) -> AssistantIntentPlan:
-    if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled and settings.ai_assistant_intent_routing_enabled):
+    if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled
+            and (settings.ai_assistant_intent_routing_enabled or settings.ai_assistant_dialogue_v2_enabled)):
         raise HTTPException(status_code=404, detail="assistant_intent_disabled")
     usage = {"model_calls": 0} if request.headers.get("X-Assistant-Debug") == "1" else None
     try:

@@ -6,6 +6,7 @@ enum AssistantIntent: string
 {
     case SearchMedia = 'search_media';
     case Greeting = 'greeting';
+    case Thanks = 'thanks';
     case Capabilities = 'capabilities';
     case Help = 'help';
     case Followup = 'followup';

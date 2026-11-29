@@ -8,12 +8,14 @@ use App\Services\AiService\AssistantFollowupResolver;
 use App\Services\AiService\AssistantQueryUnderstanding;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantArtworkSearch;
+use App\Services\Search\AssistantDialogue;
 use App\Services\Search\AssistantInformationalReply;
 use App\Services\Search\AssistantIntent;
 use App\Services\Search\AssistantIntentRouter;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\AssistantSavedSources;
 use App\Services\Search\AssistantSearchDiagnostics;
+use App\Services\Search\AssistantSearchTopic;
 use App\Services\Search\AssistantTurnContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -35,6 +37,7 @@ class AssistantTurnController extends Controller
         AssistantArtworkSearch $artworks,
         AssistantIntentRouter $router,
         AssistantQueryUnderstanding $understanding,
+        AssistantDialogue $dialogue,
     ): JsonResponse {
         $user = $request->user();
         $data = $request->validated('payload');
@@ -46,6 +49,9 @@ class AssistantTurnController extends Controller
             $started = $trace ? hrtime(true) : 0;
             $recent = $history->recentForTurn($user, $conversation);
             $trace?->stage('recent_history', $started, $recent->count());
+            if (config('ai.assistant_dialogue_v2_enabled')) {
+                return $this->contextual($user, $conversation, $query, $limit, $recent, $dialogue, $history, $rag, $sources, $artworks, $trace);
+            }
             $classification = null;
             if (config('ai.assistant_intent_routing_enabled')) {
                 $started = $trace ? hrtime(true) : 0;
@@ -109,6 +115,80 @@ class AssistantTurnController extends Controller
 
             return response()->json(['message' => 'Assistant turn could not be completed safely.'], 503);
         }
+    }
+
+    private function contextual(
+        User $user, string $conversation, string $query, int $limit, Collection $recent,
+        AssistantDialogue $dialogue, AssistantConversationHistory $history, AssistantRagAnswer $rag,
+        AssistantSavedSources $sources, AssistantArtworkSearch $artworks, ?AssistantSearchDiagnostics $trace,
+    ): JsonResponse {
+        $sequence = $recent->first()?->sequence ?? 0;
+        $started = hrtime(true);
+        $plan = $dialogue->plan($query, $recent, $sequence + 1);
+        $requested = $action = $plan['action'];
+        $reply = $plan['reply'] ?? null;
+        $effective = null;
+        $searched = false;
+        $trace?->stage('dialogue_plan', $started, $plan['classification']['llm_calls'] ?? 0);
+        $trace?->stage('intent', $started, $plan['classification']['llm_calls'] ?? 0);
+        if (in_array($action, ['new_search', 'refine_search', 'continue_search'], true)) {
+            $theme = $plan['theme'];
+            $remaining = AssistantSearchTopic::MAX_SEEN - count($theme['seen']);
+            $effective = $theme['effective'];
+            if ($remaining <= 0) {
+                $plan['reason'] = 'theme_limit';
+                $result = AssistantDialogue::result('clarification_required');
+            } else {
+                $searched = true;
+                $result = $rag->search($effective, min($limit, $remaining), $user,
+                    excludedIds: $action === 'continue_search' ? $theme['seen'] : []);
+                if ($action === 'continue_search') {
+                    $plan['used_turn'] = $theme['last'];
+                    if ($result['status'] === 'no_results') {
+                        $plan['reason'] = 'search_exhausted';
+                    }
+                }
+            }
+        } elseif (in_array($action, ['filter_previous', 'describe_previous', 'compare_previous'], true)) {
+            $result = $dialogue->previous($plan, $query, $limit, $user, $conversation);
+        } else {
+            $result = AssistantDialogue::result($action === 'informational' ? 'informational' : 'clarification_required');
+        }
+        if ($result['status'] === 'clarification_required') {
+            $action = 'clarify';
+        }
+        if ($trace) {
+            $classification = $plan['classification'] ?? ['intent' => $plan['intent'] ?? AssistantIntent::Clarify, 'method' => 'dialogue_rule',
+                'llm_calls' => 0, 'ms' => 0, 'requests' => 0, 'tokens' => [], 'fallback_reason' => null];
+            $trace->intent($classification, $action, $plan['reason']);
+            $edit = $plan['edit'] ?? null;
+            if ($edit !== null) {
+                $edit['value'] = AssistantSearchDiagnostics::publicText($edit['value'], 160);
+            }
+            $trace->data['dialogue'] = [
+                'action' => $action, 'requested_action' => $requested, 'resolver_action' => null,
+                'effective_query' => AssistantSearchDiagnostics::publicText($effective, 2000),
+                'previous_turn' => $plan['used_turn'] ?? null, 'resolved' => $plan['resolved'] ?? [],
+                'edit' => $edit, 'reason' => $plan['reason'],
+                'excluded_repeats' => $trace->data['dialogue']['excluded_repeats'] ?? 0,
+                'retrieval_started' => $searched, 'llm_calls' => $classification['llm_calls'],
+                'processing_ms' => round((hrtime(true) - $started) / 1e6, 2),
+            ];
+        }
+        foreach ($result['sources'] as $index => &$source) {
+            $source['position'] = $index + 1;
+        }
+        unset($source);
+        $diagnostics = $trace?->finish($user, $result['status'], $result['sources'], $artworks);
+        $turn = $history->appendTurn($user, $conversation, $query, $result['status'], $limit, $result['references'],
+            expectedSequence: $sequence, verify: fn () => $sources->confirm($result, $user, remember: true),
+            diagnostics: $diagnostics, replyCode: $reply, contextState: [
+                'theme' => $plan['theme'], 'anchor' => $plan['anchor'], 'searched' => $searched,
+                'action' => $action, 'notice' => $plan['reason'],
+            ]);
+
+        return response()->json(['turn_id' => $turn->id, 'sequence' => $turn->sequence, ...AssistantRagAnswer::payload($result),
+            ...$turn->replyPayload(), ...$turn->contextPayload(), ...($trace ? ['diagnostics' => $diagnostics] : [])], 201);
     }
 
     private function resolveContext(

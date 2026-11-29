@@ -10,6 +10,7 @@ return [
     'assistant_rag_selection_enabled' => (bool) env('AI_ASSISTANT_RAG_SELECTION_ENABLED', false),
     'assistant_history_enabled' => (bool) env('AI_ASSISTANT_HISTORY_ENABLED', false),
     'assistant_context_enabled' => (bool) env('AI_ASSISTANT_CONTEXT_ENABLED', false),
+    'assistant_dialogue_v2_enabled' => (bool) env('AI_ASSISTANT_DIALOGUE_V2_ENABLED', false),
     'assistant_intent_routing_enabled' => (bool) env('AI_ASSISTANT_INTENT_ROUTING_ENABLED', false),
     'assistant_query_understanding_enabled' => (bool) env('AI_ASSISTANT_QUERY_UNDERSTANDING_ENABLED', false),
     'assistant_constraint_reranking_enabled' => (bool) env('AI_ASSISTANT_CONSTRAINT_RERANKING_ENABLED', false),

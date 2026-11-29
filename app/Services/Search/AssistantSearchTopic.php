@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Services\Search;
+
+use Illuminate\Support\Str;
+
+/** A bounded edit log for explicit search conditions. No model-generated query enters retrieval. */
+final class AssistantSearchTopic
+{
+    public const MAX_SEEN = 200;
+
+    private const COLOR = '(?:красн\pL*|сини?\pL*|голуб\pL*|ж[её]лт\pL*|зел[её]н\pL*|бел\pL*|ч[её]рн\pL*|фиолет\pL*|розов\pL*|оранж\pL*|сер\pL*|коричнев\pL*|red|blue|yellow|green|white|black|purple|pink|orange|gr[ae]y|brown)';
+
+    private const BACKGROUND = '(?:на\s+'.self::COLOR.'\s+фон(?:е|у)|(?:on|against|with)\s+(?:(?:a|an|the)\s+)?'.self::COLOR.'\s+(?:background|backdrop)|'.self::COLOR.'\s+(?:background|backdrop))';
+
+    private const STYLE = '(?:в\s+стиле\s+[\pL-]+|(?:in\s+)?(?:watercolou?r|oil painting|ink sketch)|акварел\pL*)';
+
+    private const QUANTITY = '(?:(?:(?:ровно|около|exactly|about|approximately|at least|at most)\s+)?'
+        .'(?:[1-9]\d?|один|одна|одно|два|две|двух|три|тр[её]х|четыре|пять|one|two|three|four|five))';
+
+    public static function start(string $query, int $sequence): array
+    {
+        $subject = $query;
+        $conditions = [];
+        // Keep the binding in negated, relational or compound queries. Editing their original conditions
+        // requires clarification unless the existing subject and scopes can be retained safely.
+        if (! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
+            foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
+                preg_match_all('~(?<![\pL\d-])'.$pattern.'(?![\pL\d-])~iu', $subject, $matches, PREG_OFFSET_CAPTURE);
+                if (count($matches[0]) !== 1) {
+                    continue;
+                }
+                [$text, $offset] = $matches[0][0];
+                $remaining = trim(Str::squish(substr_replace($subject, '', $offset, strlen($text))), ' ,.!?');
+                if ($remaining !== '' && ! preg_match('~\A(?:найди(?:те)?|покажи(?:те)?|find(?: me)?|show(?: me)?)\z~iu', $remaining)) {
+                    $subject = $remaining;
+                    $conditions[$key] = $text;
+                }
+            }
+        }
+
+        return ['start' => $sequence, 'last' => $sequence, 'original' => $query, 'subject' => $subject,
+            'effective' => $query, 'conditions' => $conditions, 'seen' => []];
+    }
+
+    public static function edit(string $query): ?array
+    {
+        $text = trim(Str::squish($query), " \t.,!?…");
+        $removals = [
+            'color' => 'любой цвет|цвет не важен|убери(?:те)? условие цвета|any colo[u]?r|remove the colo[u]?r (?:restriction|requirement)|colo[u]?r does not matter',
+            'background' => 'любой фон|фон не важен|убери(?:те)? условие фона|any background|remove the background (?:restriction|requirement)|background does not matter',
+            'style' => 'любой стиль|стиль не важен|убери(?:те)? условие стиля|any style|remove the style (?:restriction|requirement)',
+            'quantity' => 'любое количество|количество не важно|any number|remove the count (?:restriction|requirement)',
+        ];
+        foreach ($removals as $key => $pattern) {
+            if (preg_match('~\A(?:'.$pattern.')\z~iu', $text)) {
+                return ['key' => $key, 'value' => null];
+            }
+        }
+
+        $text = preg_replace('~\A(?:(?:а|and|but)\s+)?(?:(?:только|лучше|теперь|only|preferably|make (?:it|them)|instead)\s+)?~iu', '', $text);
+        $text = preg_replace('~\s+(?:instead|please|пожалуйста)\z~iu', '', $text);
+        foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
+            if (preg_match('~\A'.$pattern.'\z~iu', $text)) {
+                return ['key' => $key, 'value' => $text];
+            }
+        }
+
+        return null;
+    }
+
+    public static function apply(array $topic, array $edit, int $sequence): ?array
+    {
+        $key = $edit['key'];
+        $conditionPatterns = ['color' => self::COLOR, 'background' => self::BACKGROUND, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
+        if (preg_match('~(?<![\pL\d-])'.$conditionPatterns[$key].'(?![\pL\d-])~iu', $topic['subject'])
+            || ($key === 'quantity' && preg_match('/\b(?:несколько|много|мало|several|many|few|a pair)\b/iu', $topic['subject']))) {
+            return null; // An unparsed existing constraint would make the edit ambiguous.
+        }
+        if ($edit['value'] === null) {
+            unset($topic['conditions'][$key]);
+        } else {
+            $topic['conditions'][$key] = $edit['value'];
+        }
+        $effective = implode(', ', [trim($topic['subject'], ' ,.!?'), ...array_values($topic['conditions'])]);
+        if (Str::length($effective) > config('ai.assistant_history.max_query_chars')) {
+            return null;
+        }
+        $topic['last'] = $sequence;
+        $topic['effective'] = $effective;
+
+        return $topic;
+    }
+}

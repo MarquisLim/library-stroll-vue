@@ -10,7 +10,7 @@ use Throwable;
 
 class AssistantIntentClassifier
 {
-    public function classify(string $query): array
+    public function classify(string $query, ?string $previousSubject = null): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $key = config('ai.api_key');
@@ -34,7 +34,9 @@ class AssistantIntentClassifier
             if ($trace) {
                 $request->withHeader('X-Assistant-Debug', '1');
             }
-            $response = $request->post('/api/v1/assistant/classify-intent', ['query' => $query]);
+            $response = $request->post('/api/v1/assistant/classify-intent', [
+                'query' => $query, ...($previousSubject === null ? [] : ['previous_subject' => $previousSubject]),
+            ]);
         } catch (Throwable $error) {
             $trace?->error('intent', 'transport_failure');
             Log::warning('Assistant intent classification unavailable.', ['exception_type' => $error::class]);
@@ -66,6 +68,9 @@ class AssistantIntentClassifier
         $plan = $response->json();
         $intent = is_array($plan) && array_keys($plan) === ['intent'] && is_string($plan['intent'])
             ? AssistantIntent::tryFrom($plan['intent']) : null;
+        if ($intent === AssistantIntent::Thanks) {
+            $intent = null;
+        }
         if ($intent === null) {
             $trace?->error('intent', 'invalid_result', $response->status());
         }

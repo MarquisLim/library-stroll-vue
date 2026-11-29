@@ -13,7 +13,7 @@ class AssistantIntentRouter
 
     public function __construct(private AssistantIntentClassifier $classifier, private AssistantTurnContext $context) {}
 
-    public function route(string $query): array
+    public function route(string $query, ?string $previousSubject = null): array
     {
         $text = preg_replace('~[.!?。！？…]+\z~u', '', Str::squish($query));
         $request = preg_replace('~\A(?:'.self::GREETING.')\b[\s,!.—-]+~iu', '', $text);
@@ -23,7 +23,7 @@ class AssistantIntentRouter
             return ['intent' => $local, 'method' => 'rule', 'fallback_reason' => null, 'requests' => 0, 'llm_calls' => 0, 'tokens' => []];
         }
 
-        $classified = $this->classifier->classify($query);
+        $classified = $this->classifier->classify($query, $previousSubject);
         if ($classified['intent'] !== null) {
             return [...$classified, 'method' => 'llm'];
         }
@@ -31,6 +31,37 @@ class AssistantIntentRouter
         $explicitSearch = $subject !== $request && ! $this->context->dependsOnHistory($query) && $this->visualSubject($subject);
 
         return [...$classified, 'intent' => $explicitSearch ? AssistantIntent::SearchMedia : AssistantIntent::Clarify, 'method' => 'fallback'];
+    }
+
+    public function dialogueRule(string $query): ?AssistantIntent
+    {
+        $text = trim(Str::squish($query), " \t.!?…");
+        $subject = preg_replace('~\A(?:'.self::GREETING.')\b[\s,!.—-]+~iu', '', $text);
+        $subject = preg_replace('~\A(?:(?:пожалуйста|please)[,\s]+)?(?:'.self::REQUEST.')\s+~iu', '', $subject);
+        if ($known = $this->obvious($text, $subject)) {
+            return $known;
+        }
+        if (preg_match('~\A(?:hello again|hi again|снова здравствуйте|ещ[её] раз привет)\z~iu', $text)) {
+            return AssistantIntent::Greeting;
+        }
+        $subject = preg_replace('~\A(?:(?:i[\x27’]d like|i am looking for|i[\x27’]m looking for|looking for)\s+)~iu', '', $subject);
+        if (preg_match('~\A(?:спасибо(?: большое)?|большое спасибо|благодарю(?: вас)?|thanks(?: a lot)?|thank you(?: very much)?)\z~iu', $text)) {
+            return AssistantIntent::Thanks;
+        }
+        if (preg_match('~\A(?:что (?:ты|вы) уме(?:ешь|ете)|что (?:ты|вы) мож\pL*|какие у тебя возможности|what can you do|what do you do|what are your capabilities)\z~iu', $text)) {
+            return AssistantIntent::Capabilities;
+        }
+        if (preg_match('~\A(?:как (?:здесь )?(?:искать|пользоваться)(?: ассистентом)?|помоги с поиском|how (?:do i|can i) (?:search|use (?:this|the assistant)))\z~iu', $text)) {
+            return AssistantIntent::Help;
+        }
+        if (preg_match('~\A(?:(?:anything|something|whatever|anything else|картинк\pL*|изображени\pL*|что[- ](?:нибудь|то)|что угодно|anything interesting|something interesting)(?:\s+(?:для .+|for .+|interesting|интересн\pL*))?)\z~iu', $subject)) {
+            return AssistantIntent::Clarify;
+        }
+        if (preg_match('~\A(?:пейзаж\pL*|портрет\pL*|акварел\pL*|landscapes?|portraits?|watercolou?rs?|paintings?)\z~iu', $subject)) {
+            return AssistantIntent::SearchMedia;
+        }
+
+        return null;
     }
 
     private function obvious(string $text, string $subject): ?AssistantIntent

@@ -31,7 +31,7 @@ final class AssistantSearchDiagnostics
     {
         $this->started = hrtime(true);
         $flags = ['enabled', 'assistant_enabled', 'assistant_llm_enabled', 'assistant_rag_enabled',
-            'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_debug_enabled', 'rerank_enabled',
+            'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',
             'assistant_colbert_post_rrf_enabled',
@@ -336,6 +336,9 @@ final class AssistantSearchDiagnostics
         $visible = array_fill_keys($visibleIds, true);
         $filter = fn (array $rows) => array_values(array_filter($rows, fn ($row) => isset($visible[$row['artwork_id']])));
         $trace['candidates'] = $filter($trace['candidates']);
+        if (isset($trace['dialogue']['resolved'])) {
+            $trace['dialogue']['resolved'] = $filter($trace['dialogue']['resolved']);
+        }
         if ($trace['rag'] !== null) {
             $trace['rag']['facts'] = $filter($trace['rag']['facts']);
             $trace['rag']['selected'] = $filter($trace['rag']['selected']);
