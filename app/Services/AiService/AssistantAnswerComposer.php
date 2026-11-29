@@ -15,6 +15,8 @@ class AssistantAnswerComposer
 
     public const EVIDENCE = 'evidence';
 
+    public const SELECTION = 'selection';
+
     public const MATCHES = ['supported', 'partial'];
 
     private const MAX_SELECTIONS = 5;
@@ -22,7 +24,6 @@ class AssistantAnswerComposer
     public function compose(string $query, array $facts, string $strategy = AssistantRagContext::LEGACY, string $composition = self::LEGACY): ?array
     {
         $trace = AssistantSearchDiagnostics::current();
-        $evidence = $composition === self::EVIDENCE;
         $key = config('ai.api_key');
         if (! is_string($key) || trim($key) === '') {
             if ($trace) {
@@ -53,8 +54,8 @@ class AssistantAnswerComposer
             if ($strategy !== AssistantRagContext::LEGACY) {
                 $payload['packing'] = $strategy;
             }
-            if ($evidence) {
-                $payload['composition'] = self::EVIDENCE;
+            if ($composition !== self::LEGACY) {
+                $payload['composition'] = $composition;
             }
             $trace?->modelRequest('composer');
             $response = $request->post('/api/v1/assistant/compose', $payload);
@@ -79,7 +80,7 @@ class AssistantAnswerComposer
             return null;
         }
 
-        $validated = $this->validate($plan, $facts, $evidence);
+        $validated = $this->validate($plan, $facts, $composition);
         if ($validated === null) {
             $trace?->ragFallback('invalid_plan');
         }
@@ -87,8 +88,9 @@ class AssistantAnswerComposer
         return $validated;
     }
 
-    private function validate(mixed $plan, array $facts, bool $evidence): ?array
+    private function validate(mixed $plan, array $facts, string $composition): ?array
     {
+        $evidence = $composition === self::EVIDENCE;
         if (! $plan instanceof stdClass || count((array) $plan) !== 2 || ! is_array($plan->selections ?? null)) {
             return null;
         }
@@ -124,6 +126,11 @@ class AssistantAnswerComposer
                 }
                 $seen[$source][$value] = true;
                 $matches[$source] = $selection->match;
+            } elseif ($composition === self::SELECTION) {
+                if (isset($seen[$selection->source_ref]) || in_array($selection->fact_ref, ['f7', 'f8'], true)) {
+                    return null;
+                }
+                $seen[$selection->source_ref] = true;
             }
 
             unset($allowed[$selection->source_ref][$selection->fact_ref]);

@@ -7,6 +7,7 @@ return [
     'assistant_llm_enabled' => (bool) env('AI_ASSISTANT_LLM_ENABLED', false),
     'assistant_rag_enabled' => (bool) env('AI_ASSISTANT_RAG_ENABLED', false),
     'assistant_rag_evidence_enabled' => (bool) env('AI_ASSISTANT_RAG_EVIDENCE_ENABLED', false),
+    'assistant_rag_selection_enabled' => (bool) env('AI_ASSISTANT_RAG_SELECTION_ENABLED', false),
     'assistant_history_enabled' => (bool) env('AI_ASSISTANT_HISTORY_ENABLED', false),
     'assistant_context_enabled' => (bool) env('AI_ASSISTANT_CONTEXT_ENABLED', false),
     'assistant_intent_routing_enabled' => (bool) env('AI_ASSISTANT_INTENT_ROUTING_ENABLED', false),

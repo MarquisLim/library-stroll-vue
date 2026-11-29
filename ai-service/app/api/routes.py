@@ -16,6 +16,7 @@ from app.schemas.assistant import (
     AssistantComposePlan,
     AssistantComposeRequest,
     AssistantEvidencePlan,
+    AssistantSelectionResult,
     AssistantFollowupPlan,
     AssistantFollowupRequest,
     AssistantIntentPlan,
@@ -93,7 +94,7 @@ async def normalize_assistant_query(
 
 @router.post(
     "/api/v1/assistant/compose",
-    response_model=AssistantEvidencePlan | AssistantComposePlan,
+    response_model=AssistantEvidencePlan | AssistantSelectionResult | AssistantComposePlan,
     dependencies=[Depends(require_api_key)],
 )
 async def compose_assistant_answer(
@@ -101,7 +102,7 @@ async def compose_assistant_answer(
     svc: Annotated[ArtworkService, Depends(get_artwork_service)],
     request: Request,
     response: Response,
-) -> AssistantEvidencePlan | AssistantComposePlan:
+) -> AssistantEvidencePlan | AssistantSelectionResult | AssistantComposePlan:
     if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled):
         raise HTTPException(status_code=404, detail="assistant_composition_disabled")
     usage = {"model_calls": 0} if request.headers.get("X-Assistant-Debug") == "1" else None
@@ -109,9 +110,11 @@ async def compose_assistant_answer(
         plan = await svc.ollama.compose_assistant_answer(body, usage)
         if body.composition == "evidence" and not isinstance(plan, AssistantEvidencePlan):
             raise AssistantInvalidEvidencePlan("Expected evidence plan")
+        if body.composition == "selection" and not isinstance(plan, AssistantSelectionResult):
+            raise AssistantInvalidEvidencePlan("Expected selection plan")
         allowed = {fact.pair() for fact in body.facts}
         if any(selection.pair() not in allowed for selection in plan.selections):
-            if isinstance(plan, AssistantEvidencePlan):
+            if isinstance(plan, (AssistantEvidencePlan, AssistantSelectionResult)):
                 raise AssistantInvalidEvidencePlan("Unknown assistant fact")
             raise ValueError("Unknown assistant fact")
         if isinstance(plan, AssistantEvidencePlan):

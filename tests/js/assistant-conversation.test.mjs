@@ -23,11 +23,14 @@ test('localizes evidence and keeps history citations distinct from fallback card
     const fresh = ragReply({ ...payload, status: 'ok' })
     const savedReply = ragReply({ ...payload, result_status: 'ok', source_status: 'available' }, true)
     assert.equal(fresh.message, 'Only partial matches are supported by the available metadata.')
+    assert.equal(fresh.possibleHeading, 'Possible matches')
+    assert.deepEqual(fresh.possibleResults, fresh.results)
     assert.deepEqual(savedReply.fragments, fresh.fragments)
     const fallback = ragReply({ ...payload, status: 'search_fallback' })
     assert.match(fallback.message, /unverified search results/)
     assert.equal(fallback.fragments.length, 0)
     assert.equal(fallback.results.length, 1)
+    assert.equal(fallback.possibleResults, undefined)
 })
 
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`

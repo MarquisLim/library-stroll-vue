@@ -81,6 +81,24 @@ def test_insufficient_evidence_is_a_valid_empty_plan(assistant, generate):
     assert result.status_code == 200 and result.json() == expected
 
 
+def test_compact_selection_normalizes_duplicate_output_and_keeps_legacy_response_contract(assistant, generate):
+    ref = {"source_ref": "s20", "fact_ref": "f5"}
+    facts = [FACT, {**ref, "value": "violin", "origin": "ai_analysis"}]
+    generate.mock(return_value=response_for({"selections": [ref, ref]}))
+    body = {"query": "A violin", "facts": facts, "composition": "selection", "packing": "compact_selection"}
+    result = assistant.post(PATH, headers=HEADERS, json=body)
+    assert result.json() == {"action": "compose", "selections": [ref]}
+    assert assistant.post(PATH, headers=HEADERS, json={**body, "composition": "legacy"}).status_code == 422
+    assert assistant.post(PATH, headers=HEADERS, json={**body, "packing": "legacy"}).status_code == 422
+    assert generate.call_count == 1
+
+
+def test_selection_rejects_unknown_source_instead_of_turning_it_into_a_citation(assistant, generate):
+    generate.mock(return_value=response_for({"selections": [{**REF, "source_ref": "s2"}]}))
+    result = assistant.post(PATH, headers=HEADERS, json={"query": QUERY, "facts": [FACT], "composition": "selection"})
+    assert result.status_code == 502 and result.json() == {"detail": "assistant_invalid_evidence_plan"}
+
+
 def test_evidence_accepts_distinct_sources_and_legacy_input_is_byte_identical(assistant, generate):
     second = {"source_ref": "s2", "fact_ref": "f3"}
     facts = [FACT, {**second, "value": "A bird beside water", "origin": "ai_analysis"}]

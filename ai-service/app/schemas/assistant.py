@@ -45,18 +45,30 @@ class AssistantFact(AssistantFactRef):
         return self
 
 
+SelectionSourceRef = Annotated[str, StringConstraints(pattern=r"^s(?:[1-9]|1[0-9]|20)$", min_length=2, max_length=3)]
+
+
+class AssistantCompactFact(AssistantFact):
+    source_ref: SelectionSourceRef
+
+
 class AssistantComposeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     query: AssistantQuery
-    facts: list[AssistantFact] = Field(min_length=1, max_length=35)
-    packing: Literal["legacy", "visual_priority", "balanced_evidence"] = "legacy"
-    composition: Literal["legacy", "evidence"] = "legacy"
+    facts: list[AssistantFact | AssistantCompactFact] = Field(min_length=1, max_length=35)
+    packing: Literal["legacy", "visual_priority", "balanced_evidence", "compact_selection"] = "legacy"
+    composition: Literal["legacy", "evidence", "selection"] = "legacy"
 
     @model_validator(mode="after")
     def check_unique_facts(self):
         if len({fact.pair() for fact in self.facts}) != len(self.facts):
             raise ValueError("Duplicate facts")
+        if self.packing == "compact_selection":
+            if self.composition != "selection":
+                raise ValueError("Compact packing requires selection")
+        elif any(int(fact.source_ref[1:]) > 5 for fact in self.facts):
+            raise ValueError("Source outside the fixed context")
         return self
 
     def prompt_data(self) -> dict:
@@ -105,6 +117,30 @@ class AssistantEvidencePlan(AssistantComposePlan):
                     or any(s.fact_ref in {"f7", "f8"} for s in selections)
                     or len({values[s.pair()] for s in selections}) != len(selections)):
                 raise ValueError("Unsupported or repeated evidence")
+
+
+class AssistantSelectionRef(AssistantFactRef):
+    source_ref: SelectionSourceRef
+    fact_ref: Literal["f1", "f2", "f3", "f4", "f5", "f6", "f9", "f10", "f11"]
+
+
+class AssistantSelectionPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    selections: list[AssistantSelectionRef] = Field(max_length=5)
+
+class AssistantSelectionResult(AssistantComposePlan):
+    selections: list[AssistantSelectionRef] = Field(max_length=5)
+
+    @classmethod
+    def from_selection(cls, plan: AssistantSelectionPlan, facts: list[AssistantFact | AssistantCompactFact]):
+        allowed = {fact.pair() for fact in facts}
+        if any(ref.pair() not in allowed for ref in plan.selections):
+            raise ValueError("Unknown assistant fact")
+        by_source: dict[str, AssistantSelectionRef] = {}
+        for ref in plan.selections:
+            by_source.setdefault(ref.source_ref, ref)
+        return cls(action="compose" if by_source else "insufficient_evidence", selections=list(by_source.values()))
 
 
 class AssistantFollowupRequest(BaseModel):

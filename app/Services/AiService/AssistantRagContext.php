@@ -16,6 +16,8 @@ class AssistantRagContext
 
     public const BALANCED = 'balanced_evidence';
 
+    public const COMPACT = 'compact_selection';
+
     // Matches the FastAPI bound on the serialized user message for both layouts.
     public const INPUT_BYTES = 1400;
 
@@ -32,17 +34,20 @@ class AssistantRagContext
     private const BALANCED_EXCERPT_BYTES = ['f3' => 100, 'f2' => 70, 'f5' => 48, 'f1' => 48,
         'f4' => 32, 'f9' => 30, 'f10' => 34, 'f11' => 34];
 
+    private const COMPACT_EXCERPT_BYTES = ['f5' => 46, 'f3' => 74, 'f1' => 42, 'f2' => 58, 'f9' => 28, 'f4' => 28];
+
     public function __construct(private ArtworkIndexingService $indexing) {}
 
-    public function prepare(string $query, Collection $artworks, string $strategy = self::LEGACY): array
+    public function prepare(string $query, Collection $artworks, string $strategy = self::LEGACY, int $window = self::SOURCE_LIMIT): array
     {
         $snapshots = [];
-        foreach ($artworks->take(self::SOURCE_LIMIT)->values() as $index => $artwork) {
+        $depth = $strategy === self::COMPACT && in_array($window, [10, 20], true) ? $window : self::SOURCE_LIMIT;
+        foreach ($artworks->take($depth)->values() as $index => $artwork) {
             $snapshots['s'.($index + 1)] = $this->snapshot($artwork);
         }
 
         $facts = match ($strategy) {
-            self::VISUAL, self::BALANCED => $this->packVisualFacts($query, $snapshots, $strategy),
+            self::VISUAL, self::BALANCED, self::COMPACT => $this->packVisualFacts($query, $snapshots, $strategy),
             default => $this->packFacts($query, $snapshots),
         };
 
@@ -82,12 +87,17 @@ class AssistantRagContext
         }
 
         // Reserve a share for each source before offering any source a second fact.
-        $limits = $strategy === self::BALANCED ? self::BALANCED_EXCERPT_BYTES : self::VISUAL_EXCERPT_BYTES;
+        $limits = match ($strategy) {
+            self::COMPACT => self::COMPACT_EXCERPT_BYTES,
+            self::BALANCED => self::BALANCED_EXCERPT_BYTES,
+            default => self::VISUAL_EXCERPT_BYTES,
+        };
+        $balanced = $strategy !== self::VISUAL;
         $baseBytes = self::inputBytes($query, [], $strategy);
         $share = intdiv(self::INPUT_BYTES - $baseBytes, count($snapshots));
         foreach ($snapshots as $source => $snapshot) {
             $priority = $snapshot['vision'] ? [...array_keys($limits), ...self::PUBLIC_FACTS] : self::PUBLIC_FACTS;
-            if ($strategy === self::BALANCED) {
+            if ($balanced) {
                 $priority = array_values(array_diff($priority, ['f7']));
             }
             $refs = array_intersect($priority, array_keys($snapshot['facts']));
@@ -108,7 +118,7 @@ class AssistantRagContext
         foreach ($limits as $ref => $bytes) {
             foreach ($snapshots as $source => $snapshot) {
                 $key = $source.':'.$ref;
-                if ((! $snapshot['vision'] && ! ($strategy === self::BALANCED && in_array($ref, self::PUBLIC_FACTS, true)))
+                if (count($facts) >= 35 || (! $snapshot['vision'] && ! ($balanced && in_array($ref, self::PUBLIC_FACTS, true)))
                     || isset($facts[$key]) || ! isset($snapshot['facts'][$ref])) {
                     continue;
                 }
@@ -142,7 +152,7 @@ class AssistantRagContext
 
     public static function inputBytes(string $query, array $facts, string $strategy): int
     {
-        if (in_array($strategy, [self::VISUAL, self::BALANCED], true)) {
+        if (in_array($strategy, [self::VISUAL, self::BALANCED, self::COMPACT], true)) {
             $grouped = [];
             foreach ($facts as $fact) {
                 $source = $fact['source_ref'];
@@ -219,7 +229,7 @@ class AssistantRagContext
 
     public function render(string $ref, string $value, ?string $match = null, string $query = ''): string
     {
-        $english = $match !== null && ! preg_match('/\p{Cyrillic}/u', $query);
+        $english = preg_match('/[a-z]/i', $query) && ! preg_match('/\p{Cyrillic}/u', $query);
         $text = $english ? match ($ref) {
             'f1' => "Artwork title: “{$value}”.",
             'f2' => "The artwork description says: “{$value}”.",

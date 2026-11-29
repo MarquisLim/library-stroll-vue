@@ -10,6 +10,14 @@ defineEmits(['retry'])
 
 const plural = new Intl.PluralRules('ru')
 const candidates = computed(() => new Map(reply.diagnostics?.candidates.map(row => [row.artwork_id, row])))
+const cardGroups = computed(() => {
+    const possible = reply.possibleResults ?? []
+    const numbers = new Set(possible.map(card => card.number))
+    return [
+        { cards: (reply.results ?? []).filter(card => !numbers.has(card.number)), heading: null },
+        { cards: possible, heading: reply.possibleHeading },
+    ].filter(group => group.cards.length)
+})
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {
     if (reply.message && ['ok', 'no_results', 'insufficient_evidence', 'search_fallback'].includes(reply.status)) return reply.message
@@ -54,11 +62,14 @@ const summary = computed(() => {
                     </Link>
                 </li>
             </ul>
-            <ul v-if="reply.results?.length" class="mt-4 grid gap-3 border-t border-base-300/70 pt-4 sm:grid-cols-2" :class="{ 'xl:grid-cols-3': reply.results[0].number }" aria-label="Найденные работы">
-                <li v-for="artwork in reply.results" :key="`${artwork.artwork_id}-${artwork.number ?? ''}`" class="min-w-0">
-                    <AssistantArtworkCard :artwork="artwork" :diagnostics="debug ? candidates.get(artwork.artwork_id) : undefined" />
-                </li>
-            </ul>
+            <div v-for="(group, index) in cardGroups" :key="index" class="mt-4 border-t border-base-300/70 pt-4">
+                <p v-if="group.heading" class="mb-2 text-sm font-semibold">{{ group.heading }}</p>
+                <ul class="grid gap-3 sm:grid-cols-2" :class="{ 'xl:grid-cols-3': group.cards[0].number }" :aria-label="group.heading ?? 'Найденные работы'">
+                    <li v-for="artwork in group.cards" :key="`${artwork.artwork_id}-${artwork.number ?? ''}`" class="min-w-0">
+                        <AssistantArtworkCard :artwork="artwork" :diagnostics="debug ? candidates.get(artwork.artwork_id) : undefined" />
+                    </li>
+                </ul>
+            </div>
             <button
                 v-if="reply.status === 'error' || reply.status === 'cancelled'"
                 type="button"

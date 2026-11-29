@@ -20,6 +20,7 @@ class AssistantRagAnswer
         private AssistantPreviousDates $dates,
         private ?string $packing = null,
         private ?string $composition = null,
+        private ?int $sourceWindow = null,
     ) {}
 
     public function search(string $query, int $limit, User $user, ?array $structure = null): array
@@ -62,15 +63,23 @@ class AssistantRagAnswer
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
         // Previous-source questions keep their established context and composer.
-        $mode = $scope === null ? ($this->composition ?? (config('ai.assistant_rag_evidence_enabled')
-            ? AssistantAnswerComposer::EVIDENCE : AssistantAnswerComposer::LEGACY)) : AssistantAnswerComposer::LEGACY;
-        $improved = $mode === AssistantAnswerComposer::EVIDENCE;
-        $strategy = $evidence === null ? ($this->packing ?? ($improved ? AssistantRagContext::BALANCED : AssistantRagContext::LEGACY))
-            : AssistantRagContext::LEGACY;
+        $mode = $scope === null ? ($this->composition ?? match (true) {
+            config('ai.assistant_rag_selection_enabled') => AssistantAnswerComposer::SELECTION,
+            config('ai.assistant_rag_evidence_enabled') => AssistantAnswerComposer::EVIDENCE,
+            default => AssistantAnswerComposer::LEGACY,
+        }) : AssistantAnswerComposer::LEGACY;
+        $improved = $mode !== AssistantAnswerComposer::LEGACY;
+        $strategy = $evidence === null ? ($this->packing ?? match ($mode) {
+            AssistantAnswerComposer::SELECTION => AssistantRagContext::COMPACT,
+            AssistantAnswerComposer::EVIDENCE => AssistantRagContext::BALANCED,
+            default => AssistantRagContext::LEGACY,
+        }) : AssistantRagContext::LEGACY;
         $initial = $candidates->mapWithKeys(fn (Artwork $artwork, int $index) => ['s'.($index + 1) => $artwork]);
         $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
         if ($evidence === null) {
-            [$facts, $snapshots] = $this->context->prepare($query, $candidates->take($limit), $strategy);
+            $input = $strategy === AssistantRagContext::COMPACT ? $candidates : $candidates->take($limit);
+            $window = $this->sourceWindow ?? ($mode === AssistantAnswerComposer::SELECTION ? 10 : AssistantRagContext::SOURCE_LIMIT);
+            [$facts, $snapshots] = $this->context->prepare($query, $input, $strategy, $window);
         } else {
             $snapshots = [];
             foreach ($initial->take(min($limit, AssistantRagContext::SOURCE_LIMIT)) as $source => $artwork) {
@@ -114,6 +123,9 @@ class AssistantRagAnswer
         $started = hrtime(true);
         $plan = $improved ? $this->composer->compose($query, $facts, $strategy, $mode) : $this->composer->compose($query, $facts, $strategy);
         if ($improved && ($plan['action'] ?? null) === 'compose') {
+            if ($mode === AssistantAnswerComposer::SELECTION) {
+                $plan['selections'] = array_map(fn ($selection) => $selection + ['match' => 'supported'], array_slice($plan['selections'], 0, $limit));
+            }
             $plan['selections'] = AssistantRagEvidence::qualify($query, $plan['selections'], $facts, $snapshots);
         }
         $trace?->stage('composer', $started, $plan === null ? null : count($plan['selections']));

@@ -90,6 +90,9 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
             : 'I could not prepare a cited answer. These are unverified search results.'
     }
 
+    const partialSources = new Set(fragments.filter(fragment => fragment.match === 'partial').map(fragment => fragment.source.number))
+    const possibleResults = sources.filter(source => status === 'insufficient_evidence' || partialSources.has(source.number))
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
+        ...(possibleResults.length ? { possibleResults, possibleHeading: english ? 'Possible matches' : 'Возможные совпадения' } : {}),
         ...(Object.hasOwn(data, 'diagnostics') ? { diagnostics: data.diagnostics } : {}) }
 }

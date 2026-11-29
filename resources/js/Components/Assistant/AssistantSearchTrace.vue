@@ -13,7 +13,7 @@ const stages = {
 }
 const actions = { new_search: 'Новый поиск', use_previous: 'Источники предыдущих ответов', clarify: 'Уточнение', informational: 'Информационный ответ' }
 const methods = { rule: 'Локальное правило', llm: 'LLM', fallback: 'Резервное правило' }
-const packing = { legacy: 'Стандартная', visual_priority: 'Приоритет визуальных фактов', balanced_evidence: 'Сбалансированные факты' }
+const packing = { legacy: 'Стандартная', visual_priority: 'Приоритет визуальных фактов', balanced_evidence: 'Сбалансированные факты', compact_selection: 'Компактный отбор' }
 const number = value => Number.isFinite(value) ? value.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) : '—'
 const execution = value => value === true ? 'Запущен' : value === false ? 'Пропущен' : '—'
 const executed = computed(() => Object.entries(trace?.stages ?? {}).filter(([, details]) => details != null))

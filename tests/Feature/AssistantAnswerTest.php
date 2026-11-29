@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Artwork;
 use App\Models\User;
+use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use App\Services\AiService\ArtworkIndexingService;
@@ -430,6 +431,55 @@ class AssistantAnswerTest extends TestCase
         $work->addMedia(base_path('public/images/favicons/apple.png'))->preservingOriginal()->toMediaCollection('artworks');
 
         return $work;
+    }
+
+    public function test_compact_selection_can_cite_source_twenty_with_a_one_card_limit(): void
+    {
+        $works = collect(range(1, 20))->map(fn ($index) => $this->image(['title' => $index === 20 ? 'Violin' : 'Work '.$index]));
+        $query = 'Find a violin';
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => $works, 'total' => 20]);
+        $this->app->instance(AssistantRagAnswer::class, $this->app->makeWith(AssistantRagAnswer::class, [
+            'packing' => AssistantRagContext::COMPACT, 'composition' => AssistantAnswerComposer::SELECTION, 'sourceWindow' => 20,
+        ]));
+        Http::fake([self::COMPOSE => function ($request) use ($query) {
+            $this->assertSame('selection', $request['composition']);
+            $this->assertCount(20, array_unique(array_column($request['facts'], 'source_ref')));
+            $this->assertLessThanOrEqual(1400, AssistantRagContext::inputBytes($query, $request['facts'], $request['packing']));
+
+            return Http::response($this->plan(['s20', 'f1']));
+        }]);
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => $query, 'limit' => 1])->assertOk()
+            ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $works->last()->id)
+            ->assertJsonPath('answer.0.match', 'supported')->assertJsonPath('answer.0.text', 'Artwork title: “Violin”.');
+    }
+
+    public function test_standard_composer_localizes_only_the_wrapper_of_its_citation(): void
+    {
+        $work = $this->image(['title' => 'Скрипка']);
+        $query = 'Find a violin';
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        Http::fake([self::COMPOSE => Http::response($this->plan(['s1', 'f1']))]);
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => $query])->assertOk()
+            ->assertJsonPath('answer.0.text', 'Artwork title: “Скрипка”.')->assertJsonMissingPath('answer.0.match');
+        Http::assertSent(fn ($request) => array_keys($request->data()) === ['query', 'facts']);
+    }
+
+    public function test_selection_flag_uses_the_ten_source_research_profile(): void
+    {
+        config(['ai.assistant_rag_selection_enabled' => true]);
+        $works = collect(range(1, 11))->map(fn ($index) => $this->image(['title' => 'Work '.$index]));
+        $this->mockCandidates($works->all());
+        Http::fake([self::COMPOSE => function ($request) {
+            $this->assertSame('compact_selection', $request['packing']);
+            $this->assertSame('selection', $request['composition']);
+            $this->assertSame(array_map(fn ($index) => 's'.$index, range(1, 10)), array_values(array_unique(array_column($request['facts'], 'source_ref'))));
+
+            return Http::response($this->plan(['s10', 'f1']));
+        }]);
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => self::QUERY])->assertOk()
+            ->assertJsonPath('answer.0.match', 'partial')->assertJsonPath('sources.0.source_ref', 's10');
     }
 
     private function aiFor(Artwork $work, array $fields): void
