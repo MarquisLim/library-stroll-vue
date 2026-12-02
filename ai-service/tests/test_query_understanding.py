@@ -92,3 +92,16 @@ def test_guard_requires_flags_key_and_bounded_query(assistant, generate, monkeyp
     monkeypatch.setattr(settings, "ai_assistant_intent_routing_enabled", False)
     assert assistant.post(PATH, json={"query": QUERY}, headers=HEADERS).status_code == 404
     assert not generate.called
+
+
+def test_semantic_profile_reuses_guarded_parser_without_enabling_query_routing(assistant, generate, monkeypatch):
+    monkeypatch.setattr(settings, "ai_assistant_intent_routing_enabled", False)
+    monkeypatch.setattr(settings, "ai_assistant_query_understanding_enabled", False)
+    monkeypatch.setattr(settings, "ai_assistant_rag_semantic_qualification_enabled", True)
+    generate.mock(return_value=model_reply(PLAN))
+
+    assert assistant.post(PATH, json={"query": QUERY}).status_code == 401
+    assert assistant.post(PATH, json={"query": QUERY}, headers=HEADERS).status_code == 200
+    monkeypatch.setattr(settings, "ai_assistant_rag_enabled", False)
+    assert assistant.post(PATH, json={"query": QUERY}, headers=HEADERS).status_code == 404
+    assert generate.call_count == 1

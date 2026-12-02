@@ -31,6 +31,7 @@ final class AssistantSearchDiagnostics
     {
         $this->started = hrtime(true);
         $flags = ['enabled', 'assistant_enabled', 'assistant_llm_enabled', 'assistant_rag_enabled',
+            'assistant_rag_selection_enabled', 'assistant_rag_evidence_enabled', 'assistant_rag_semantic_qualification_enabled',
             'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',
@@ -238,6 +239,33 @@ final class AssistantSearchDiagnostics
         }
     }
 
+    public function qualifications(array $decisions, Collection $sources, array $selected): void
+    {
+        $rows = [];
+        foreach ($decisions as $source => $decision) {
+            $work = $sources->get($source);
+            $kept = in_array($source, $selected, true);
+            $eligible = in_array($decision['state'], ['supported', 'partial'], true);
+            $facts = [];
+            foreach ($decision['conditions'] as &$condition) {
+                foreach ($condition['evidence'] as $fact) {
+                    $facts[$fact['fact_ref']] = $fact;
+                }
+                $condition['evidence'] = array_column($condition['evidence'], 'fact_ref');
+            }
+            unset($condition);
+            $row = [...$decision, 'artwork_id' => $work->id, 'source_ref' => $source, 'facts' => $facts,
+                'metadata_schema_version' => $work->aiMetadata?->metadata_schema_version,
+                'prompt_version' => $work->aiMetadata?->prompt_version,
+                'exclusion_reason' => $kept ? null : ($eligible ? 'not_selected_by_composer' : $decision['reason'])];
+            if (! $eligible) {
+                $this->exclude($work->id, 'semantic_'.$decision['state']);
+            }
+            $rows[] = $row;
+        }
+        $this->data['rag']['qualifications'] = $rows;
+    }
+
     public function ragEvidence(string $status, array $answer = [], ?Collection $references = null): void
     {
         $this->data['rag']['evidence_status'] = $status;
@@ -342,7 +370,7 @@ final class AssistantSearchDiagnostics
         if ($trace['rag'] !== null) {
             $trace['rag']['facts'] = $filter($trace['rag']['facts']);
             $trace['rag']['selected'] = $filter($trace['rag']['selected']);
-            foreach (['available', 'confirmed_claims'] as $key) {
+            foreach (['available', 'confirmed_claims', 'qualifications'] as $key) {
                 if (isset($trace['rag'][$key])) {
                     $trace['rag'][$key] = $filter($trace['rag'][$key]);
                 }

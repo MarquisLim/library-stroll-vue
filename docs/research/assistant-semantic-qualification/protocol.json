@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "r1": {
+    "development_cases": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D07",
+      "D08"
+    ],
+    "development_controls": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11"
+    ],
+    "holdout_count": 16,
+    "holdout_sha256": "7abe8e204ea085dedec3ec87865aa1c7090d5f30a47fff4c5ec73021a81ef6bc",
+    "holdout_executed": false
+  },
+  "r2a": {
+    "development_sha256": "892995f8a66e067d5e4e8db2db55e087949c7dbfa03e107bb6df933561aa15fa",
+    "development_cases": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D07",
+      "D08",
+      "C01",
+      "C02",
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "source_archive_sha256": "86374156a7a2d8eb5c4f585cdfb6ce0d82adcaae7fd232d71bd672fe6812f8cb",
+    "chat_model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "variants": [
+      "A",
+      "B",
+      "C",
+      "C_packed",
+      "C_oracle",
+      "C_oracle_packed"
+    ]
+  }
+}

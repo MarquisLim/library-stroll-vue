@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cohort": "R1 development and diagnostic controls",
+  "cases": [
+    {"id":"D01","lang":"ru","query":"Хочу увидеть черепах","oracle":{"objects":[{"name":"черепах"}],"conditions":[],"ambiguities":[]},"full":[],"partial":[],"negative_window":true},
+    {"id":"D02","lang":"ru","query":"Найди птиц у воды","oracle":{"objects":[{"name":"птиц"},{"name":"воды","role":"additional"}],"conditions":[{"kind":"relation","text":"у","target":1,"other":2}],"ambiguities":[]},"full":[284,289],"partial":[282,285,286,288,290,291,296,297]},
+    {"id":"D03","lang":"ru","query":"Найди наряды","oracle":{"objects":[{"name":"наряды"}],"conditions":[],"ambiguities":[]},"full":[211,212,479,480,482,485,486],"partial":[]},
+    {"id":"D04","lang":"ru","query":"Найди просто наряды древние","oracle":{"objects":[{"name":"наряды"}],"conditions":[{"kind":"attribute","text":"древние","target":1}],"ambiguities":[]},"full":[],"partial":[201,211,212]},
+    {"id":"D07","lang":"ru","query":"Жёлтый фон","oracle":{"objects":[],"conditions":[{"kind":"background_color","text":"Жёлтый фон"}],"ambiguities":[]},"full":[],"partial":[],"negative_window":true},
+    {"id":"D08","lang":"ru","query":"Хочу фото на жёлтом фоне","oracle":{"objects":[],"conditions":[{"kind":"background_color","text":"жёлтом"},{"kind":"media","text":"фото"}],"ambiguities":[]},"full":[],"partial":[],"negative_window":true},
+    {"id":"C01","lang":"en","query":"Find images of turtles","oracle":{"objects":[{"name":"turtles"}],"conditions":[],"ambiguities":[]},"full":[],"partial":[],"negative_window":true},
+    {"id":"C02","lang":"en","query":"Find birds by water","oracle":{"objects":[{"name":"birds"},{"name":"water","role":"additional"}],"conditions":[{"kind":"relation","text":"by","target":1,"other":2}],"ambiguities":[]},"full":[284,289],"partial":[285,286,288,290,291,296,297,298]},
+    {"id":"C03","lang":"en","query":"Find ancient outfits","oracle":{"objects":[{"name":"outfits"}],"conditions":[{"kind":"attribute","text":"ancient","target":1}],"ambiguities":[]},"full":[],"partial":[194,201,211,212,312,480]},
+    {"id":"C08","lang":"en","query":"Find an image of a real astronaut riding a living mammoth in space","oracle":{"objects":[{"name":"astronaut"},{"name":"mammoth","role":"additional"}],"conditions":[{"kind":"attribute","text":"real","target":1},{"kind":"attribute","text":"living","target":2},{"kind":"relation","text":"riding","target":1,"other":2},{"kind":"scene","text":"space"}],"ambiguities":[]},"full":[],"partial":[],"negative_window":true},
+    {"id":"C10","lang":"en","query":"Find an image with a yellow background","oracle":{"objects":[],"conditions":[{"kind":"background_color","text":"yellow background"}],"ambiguities":[]},"full":[],"partial":[],"unjudged":[366],"negative_window":true}
+  ]
+}

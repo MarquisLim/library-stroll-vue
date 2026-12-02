@@ -209,6 +209,38 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_semantic_dialogue_rechecks_all_canonical_facts_on_history_and_export(): void
+    {
+        config(['ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_rag_selection_enabled' => true,
+            'ai.assistant_rag_semantic_qualification_enabled' => true]);
+        $query = 'Портреты'; // Dialogue V2 recognizes this intent locally.
+        $work = $this->image('Portrait study');
+        $work->aiMetadata()->create(['status' => 'indexed', 'content_hash' => app(ArtworkIndexingService::class)->contentHash($work),
+            'source_media_uuid' => $work->getFirstMedia('artworks')->uuid, 'vision_model' => 'vision-fixture',
+            'summary' => 'A portrait of a person.', 'objects' => ['person']]);
+        $this->search($query, [$work]);
+        Http::fake([
+            self::COMPOSE => Http::response($this->plan('s1', 'f1')),
+            'ai.test/api/v1/assistant/understand-query' => Http::response(['objects' => [],
+                'conditions' => [['kind' => 'media', 'text' => $query]], 'ambiguities' => []]),
+        ]);
+        $this->actingAs($this->owner);
+        $created = $this->postJson($this->url(), ['query' => $query])
+            ->assertCreated()->assertJsonPath('answer.0.match', 'supported')->assertJsonPath('answer.0.fact_ref', 'f3');
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.answer', $created->json('answer'));
+        $reference = $this->conversation->turns()->firstOrFail()->citations()[0];
+        $this->assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $reference['snapshot_sha256']);
+
+        // A fact outside the rendered citation changes under the same source revision.
+        $work->aiMetadata()->update(['objects' => json_encode(['person', 'frame'], JSON_THROW_ON_ERROR)]);
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.source_status', 'unavailable')
+            ->assertJsonPath('turns.0.answer', [])->assertJsonPath('turns.0.sources', []);
+        $export = $this->get($this->url(false).'/export')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('A portrait of a person.', $export);
+        $this->assertStringNotContainsString('Portrait study', $export);
+        Http::assertSentCount(2);
+    }
+
     public function test_followup_only_uses_previously_cited_date_facts_and_does_not_search_the_catalog(): void
     {
         $current = $this->image('Birds', 'Date: 1851.');

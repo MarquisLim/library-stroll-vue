@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\Artwork;
 use App\Models\User;
 use App\Services\AiService\AssistantAnswerComposer;
+use App\Services\AiService\AssistantQueryUnderstanding;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use Illuminate\Support\Collection;
@@ -18,6 +19,8 @@ class AssistantRagAnswer
         private AssistantAnswerComposer $composer,
         private AssistantSavedSources $saved,
         private AssistantPreviousDates $dates,
+        private AssistantSemanticQualification $qualification,
+        private AssistantQueryUnderstanding $understanding,
         private ?string $packing = null,
         private ?string $composition = null,
         private ?int $sourceWindow = null,
@@ -38,7 +41,7 @@ class AssistantRagAnswer
             $candidates = $candidates->whereNotIn('id', $excludedIds)->values();
         }
 
-        return $this->compose($query, $limit, $user, $candidates);
+        return $this->compose($query, $limit, $user, $candidates, structure: $structure);
     }
 
     public function previous(string $query, int $limit, User $user, array $scope): array
@@ -71,7 +74,7 @@ class AssistantRagAnswer
         return ['status' => $result['status'], 'answer' => $result['answer'], 'sources' => $result['sources']];
     }
 
-    private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null): array
+    private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null, ?array $structure = null): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
@@ -87,6 +90,8 @@ class AssistantRagAnswer
             AssistantAnswerComposer::EVIDENCE => AssistantRagContext::BALANCED,
             default => AssistantRagContext::LEGACY,
         }) : AssistantRagContext::LEGACY;
+        $semantic = $mode === AssistantAnswerComposer::SELECTION && $strategy === AssistantRagContext::COMPACT
+            && config('ai.assistant_rag_semantic_qualification_enabled');
         $initial = $candidates->mapWithKeys(fn (Artwork $artwork, int $index) => ['s'.($index + 1) => $artwork]);
         $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
         if ($evidence === null) {
@@ -124,8 +129,15 @@ class AssistantRagAnswer
         }
         if ($facts === []) {
             $trace?->ragEvidence($initial->isEmpty() ? 'no_candidates' : 'no_packed_evidence');
+            if ($semantic && $initial->isEmpty()) {
+                return $this->semanticEmpty('no_results', 'no_candidates');
+            }
             if ($improved && $initial->isNotEmpty()) {
                 $visible = $this->search->visible($candidates->pluck('id'), $user);
+                if ($semantic) {
+                    return $visible->isEmpty() ? $this->semanticEmpty('no_results', 'no_candidates')
+                        : $this->semanticEmpty('insufficient_evidence', 'no_packed_evidence');
+                }
 
                 return $this->result($visible->isEmpty() ? 'no_results' : 'insufficient_evidence', [], collect(), [], [], keepEmptyStatus: true);
             }
@@ -135,7 +147,7 @@ class AssistantRagAnswer
 
         $started = hrtime(true);
         $plan = $improved ? $this->composer->compose($query, $facts, $strategy, $mode) : $this->composer->compose($query, $facts, $strategy);
-        if ($improved && ($plan['action'] ?? null) === 'compose') {
+        if ($improved && ! $semantic && ($plan['action'] ?? null) === 'compose') {
             if ($mode === AssistantAnswerComposer::SELECTION) {
                 $plan['selections'] = array_map(fn ($selection) => $selection + ['match' => 'supported'], array_slice($plan['selections'], 0, $limit));
             }
@@ -154,6 +166,25 @@ class AssistantRagAnswer
             }
         }
         Log::debug('Assistant composition completed.', ['elapsed_ms' => (hrtime(true) - $started) / 1e6, 'valid_plan' => $plan !== null]);
+        if ($semantic) {
+            if ($plan === null) {
+                return $this->semanticEmpty('qualification_unavailable', 'composer_failed');
+            }
+            if ($structure === null) {
+                $started = hrtime(true);
+                $parsed = $this->understanding->extract($query);
+                $trace?->queryUnderstanding($query, $parsed, $started);
+                $structure = $parsed['structure'];
+                if ($structure === null) {
+                    return $this->semanticEmpty('qualification_unavailable', 'structure_'.$parsed['fallback_reason']);
+                }
+            }
+            $started = hrtime(true);
+            $decisions = $this->qualification->inspect($query, $structure, $snapshots, $facts, comparePacking: $trace !== null);
+            $plan['selections'] = $this->qualification->select($plan['selections'], $decisions, $limit);
+            $trace?->qualifications($decisions, $initial, array_column($plan['selections'], 'source_ref'));
+            $trace?->stage('semantic_qualification', $started, count($decisions));
+        }
         $checking = $trace ? hrtime(true) : 0;
         $current = $this->search->visible($candidates->pluck('id'), $user, withMetadata: true)->keyBy('id');
         if ($scope !== null) {
@@ -166,6 +197,15 @@ class AssistantRagAnswer
             foreach ($refs->diff($sources->pluck('id')) as $id) {
                 $trace->exclude($id, 'failed_rag_source_recheck');
             }
+        }
+        if ($semantic && $plan['selections'] === []) {
+            if ($sources->isEmpty()) {
+                return $this->semanticEmpty('no_results', 'no_candidates');
+            }
+            $status = $this->qualification->emptyStatus(array_intersect_key($decisions, $sources->all()));
+
+            return $this->semanticEmpty($status, $status === 'insufficient_evidence' ? 'insufficient_metadata'
+                : ($plan['action'] === 'compose' ? 'semantic_rejection' : 'composer_abstained'));
         }
         if (($plan['action'] ?? null) !== 'compose') {
             if ($plan !== null) {
@@ -189,6 +229,9 @@ class AssistantRagAnswer
                 $trace?->error('rag_recheck', 'selected_source_unavailable');
                 $trace?->ragFallback('selected_source_unavailable');
                 $trace?->ragEvidence('source_changed');
+                if ($semantic) {
+                    return $this->semanticEmpty('qualification_unavailable', 'selected_source_unavailable');
+                }
                 return $this->result('search_fallback', [], $sources->take($limit), [], $scope ?? []);
             }
             $actual = $checked[$source] ??= $this->context->snapshot($artwork);
@@ -201,6 +244,9 @@ class AssistantRagAnswer
                 $trace?->error('rag_recheck', 'revision_or_fact_changed');
                 $trace?->ragFallback('revision_or_fact_changed');
                 $trace?->ragEvidence('source_changed');
+                if ($semantic) {
+                    return $this->semanticEmpty('qualification_unavailable', 'revision_or_fact_changed');
+                }
                 return $this->result('search_fallback', [], $sources->take($limit), [], $scope ?? []);
             }
 
@@ -210,7 +256,7 @@ class AssistantRagAnswer
                 'text' => $this->context->render($ref, $actual['facts'][$ref]['value'], $match, $query),
                 ...($match === null ? [] : ['match' => $match]),
             ];
-            $references[] = AssistantSavedSources::reference($artwork, $actual, $ref, $match);
+            $references[] = AssistantSavedSources::reference($artwork, $actual, $ref, $match, verifySnapshot: $semantic);
         }
 
         $trace?->ragEvidence(match (true) {
@@ -218,8 +264,25 @@ class AssistantRagAnswer
             in_array('supported', array_column($answer, 'match'), true) => 'supported_metadata',
             default => 'partial',
         }, $answer, $refs);
+        if ($semantic && $trace) {
+            $trace->data['rag']['qualification_outcome'] = ['status' => 'ok', 'reason' => 'qualified_sources'];
+        }
 
         return $this->result('ok', $answer, $sources->only(array_column($answer, 'source_ref')), $references, $scope ?? []);
+    }
+
+    private function semanticEmpty(string $status, string $reason): array
+    {
+        $trace = AssistantSearchDiagnostics::current();
+        if ($trace) {
+            $trace->data['rag']['qualification_outcome'] = ['status' => $status, 'reason' => $reason];
+            if ($status === 'qualification_unavailable' && ! isset($trace->data['rag']['fallback_reason'])) {
+                $trace->ragFallback($reason);
+            }
+            $trace->ragEvidence($reason);
+        }
+
+        return $this->result($status, [], collect(), [], [], keepEmptyStatus: true);
     }
 
     private function result(string $status, array $answer, Collection $sources, array $references, array $scope, bool $keepEmptyStatus = false): array

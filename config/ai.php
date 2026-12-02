@@ -8,6 +8,7 @@ return [
     'assistant_rag_enabled' => (bool) env('AI_ASSISTANT_RAG_ENABLED', false),
     'assistant_rag_evidence_enabled' => (bool) env('AI_ASSISTANT_RAG_EVIDENCE_ENABLED', false),
     'assistant_rag_selection_enabled' => (bool) env('AI_ASSISTANT_RAG_SELECTION_ENABLED', false),
+    'assistant_rag_semantic_qualification_enabled' => (bool) env('AI_ASSISTANT_RAG_SEMANTIC_QUALIFICATION_ENABLED', false),
     'assistant_history_enabled' => (bool) env('AI_ASSISTANT_HISTORY_ENABLED', false),
     'assistant_context_enabled' => (bool) env('AI_ASSISTANT_CONTEXT_ENABLED', false),
     'assistant_dialogue_v2_enabled' => (bool) env('AI_ASSISTANT_DIALOGUE_V2_ENABLED', false),

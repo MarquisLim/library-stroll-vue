@@ -16,6 +16,8 @@ class AssistantTurn extends Model
         'ok',
         'no_results',
         'insufficient_evidence',
+        'no_confirmed_matches',
+        'qualification_unavailable',
         'search_fallback',
         'clarification_required',
         'informational',

@@ -482,6 +482,104 @@ class AssistantAnswerTest extends TestCase
             ->assertJsonPath('answer.0.match', 'partial')->assertJsonPath('sources.0.source_ref', 's10');
     }
 
+    public function test_semantic_gate_preserves_retrieval_and_filters_the_c10_selection(): void
+    {
+        config(['ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true,
+            'ai.assistant_debug_enabled' => true]);
+        $this->app['env'] = 'local';
+        $query = 'Yellow background';
+        $works = [$this->image(['title' => 'Light field']), $this->image(['title' => 'Dark field']), $this->image(['title' => 'Sphere'])];
+        foreach (['A bird on a yellow background.', 'A vivid gradient against a deep black background.', 'A yellow sphere on a table.'] as $i => $summary) {
+            $this->aiFor($works[$i], ['summary' => $summary, 'vision_model' => 'vision-fixture', 'colors' => ['yellow'],
+                'metadata_schema_version' => 1, 'prompt_version' => 1]);
+        }
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect($works), 'total' => 3]);
+        Http::fake([
+            self::COMPOSE => Http::response($this->plan(['s1', 'f1'], ['s2', 'f1'], ['s3', 'f1'])),
+            'ai.test/api/v1/assistant/understand-query' => Http::response($this->yellowStructure()),
+        ]);
+
+        $this->actingAs(User::factory()->create())->withSession(['_token' => 'r2a-csrf'])
+            ->postJson(self::URL, ['query' => $query], ['X-Assistant-Debug' => '1', 'X-CSRF-TOKEN' => 'r2a-csrf'])
+            ->assertOk()->assertJsonPath('status', 'ok')->assertJsonCount(1, 'sources')
+            ->assertJsonPath('answer.0.match', 'supported')->assertJsonPath('answer.0.fact_ref', 'f3')
+            ->assertJsonPath('sources.0.artwork_id', $works[0]->id)
+            ->assertJsonPath('diagnostics.configuration.flags.assistant_rag_selection_enabled', true)
+            ->assertJsonPath('diagnostics.configuration.flags.assistant_rag_evidence_enabled', false)
+            ->assertJsonPath('diagnostics.configuration.flags.assistant_rag_semantic_qualification_enabled', true)
+            ->assertJsonPath('diagnostics.rag.qualifications.1.primary_state', 'contradicted')
+            ->assertJsonPath('diagnostics.rag.qualifications.1.facts.f3.origin', 'ai_analysis')
+            ->assertJsonPath('diagnostics.rag.qualifications.2.state', 'unknown');
+        Http::assertSentCount(2);
+    }
+
+    #[DataProvider('semanticEmptyCases')]
+    public function test_semantic_gate_distinguishes_empty_and_technical_outcomes(
+        string $summary, bool $hasCandidate, bool $composerFails, bool $parserFails, string $expected,
+    ): void {
+        config(['ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true]);
+        $query = 'Yellow background';
+        $works = collect();
+        if ($hasCandidate) {
+            $work = $this->image(['title' => 'Image']);
+            $this->aiFor($work, ['summary' => $summary, 'vision_model' => 'vision-fixture']);
+            $works->push($work);
+        }
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => $works, 'total' => $works->count()]);
+        Http::fake([
+            self::COMPOSE => $composerFails ? Http::response([], 502) : Http::response($this->plan(['s1', 'f1'])),
+            'ai.test/api/v1/assistant/understand-query' => $parserFails ? Http::response([], 504) : Http::response($this->yellowStructure()),
+        ]);
+
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => $query])
+            ->assertOk()->assertExactJson(['status' => $expected, 'sources' => [], 'answer' => []]);
+        Http::assertSentCount(! $hasCandidate ? 0 : ($composerFails ? 1 : 2));
+    }
+
+    public static function semanticEmptyCases(): array
+    {
+        return [
+            'no candidates' => ['', false, false, false, 'no_results'],
+            'lack of facts' => ['A yellow sphere.', true, false, false, 'insufficient_evidence'],
+            'confirmed contradiction' => ['A deep black background.', true, false, false, 'no_confirmed_matches'],
+            'composer unavailable' => ['Yellow background.', true, true, false, 'qualification_unavailable'],
+            'parser unavailable' => ['Yellow background.', true, false, true, 'qualification_unavailable'],
+        ];
+    }
+
+    #[DataProvider('semanticRecheckChanges')]
+    public function test_semantic_recheck_blocks_changed_or_revoked_work(string $field, mixed $value): void
+    {
+        config(['ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true]);
+        $work = $this->image(['title' => 'Initial title']);
+        $this->aiFor($work, ['summary' => 'A bird on a yellow background.', 'vision_model' => 'vision-fixture']);
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with('Yellow background', ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        Http::fake([
+            self::COMPOSE => Http::response($this->plan(['s1', 'f1'])),
+            'ai.test/api/v1/assistant/understand-query' => function () use ($work, $field, $value) {
+                $work->update([$field => $value]);
+
+                return Http::response($this->yellowStructure());
+            },
+        ]);
+
+        $this->actingAs(User::factory()->create())->postJson(self::URL, ['query' => 'Yellow background'])
+            ->assertOk()->assertExactJson(['status' => 'qualification_unavailable', 'sources' => [], 'answer' => []]);
+    }
+
+    public static function semanticRecheckChanges(): array
+    {
+        return ['revoked' => ['is_private', true], 'changed revision' => ['title', 'Changed title']];
+    }
+
+    private function yellowStructure(): array
+    {
+        return ['objects' => [], 'conditions' => [['kind' => 'background_color', 'text' => 'Yellow background']], 'ambiguities' => []];
+    }
+
     private function aiFor(Artwork $work, array $fields): void
     {
         $work->aiMetadata()->create($fields + [

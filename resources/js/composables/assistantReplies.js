@@ -55,7 +55,8 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     const informational = status === 'informational'
     const sources = []
     const references = new Map()
-    if (!informational && sourceStatus !== 'unavailable' && sourceStatus !== 'none' && Array.isArray(data.sources)) {
+    if (!['informational', 'no_confirmed_matches', 'qualification_unavailable'].includes(status)
+        && sourceStatus !== 'unavailable' && sourceStatus !== 'none' && Array.isArray(data.sources)) {
         const counts = new Map()
         for (const source of data.sources) counts.set(source?.source_ref, (counts.get(source?.source_ref) ?? 0) + 1)
         for (const source of data.sources) {
@@ -99,6 +100,10 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
         message = 'Search returned no accessible images. Try rephrasing your query.'
     } else if (english && status === 'insufficient_evidence') {
         message = 'The available results lack enough evidence to answer. Try adding or changing a visual detail.'
+    } else if (status === 'no_confirmed_matches') {
+        message = english ? 'I could not confirm a match in the results.' : 'В текущей выдаче не удалось подтвердить ни одного совпадения.'
+    } else if (status === 'qualification_unavailable') {
+        message = english ? 'I could not verify the results. Try again.' : 'Проверить найденные работы не удалось. Попробуйте ещё раз.'
     } else if (english && status === 'search_fallback') {
         message = sourceStatus === 'none' ? 'No search cards are available in this saved turn.'
             : 'I could not prepare a cited answer. These are unverified search results.'

@@ -127,11 +127,12 @@ class AssistantConversationHistory
             'result_status' => ['required', Rule::in(AssistantTurn::RESULT_STATUSES)],
             'requested_limit' => ['required', 'integer:strict', 'between:1,20'],
             'source_references' => ['present', 'array', 'list', 'max:5'],
-            'source_references.*' => ['required', 'array:artwork_id,fact_ref,revision_hash,fact_sha256,match'],
+            'source_references.*' => ['required', 'array:artwork_id,fact_ref,revision_hash,fact_sha256,match,snapshot_sha256'],
             'source_references.*.artwork_id' => ['required', 'integer:strict', 'min:1'],
             'source_references.*.fact_ref' => ['required', 'string', 'regex:'.AssistantRagContext::FACT_REF_PATTERN],
             'source_references.*.revision_hash' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
             'source_references.*.fact_sha256' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
+            'source_references.*.snapshot_sha256' => ['sometimes', 'required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
             'source_references.*.match' => ['sometimes', 'required', 'string', Rule::in(AssistantAnswerComposer::MATCHES)],
         ])->validate();
 

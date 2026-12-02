@@ -127,6 +127,54 @@ final class AssistantConstraintTerms
         return self::pattern(explode(' ', implode(' ', self::COLORS)));
     }
 
+    public static function semanticObjects(string $text): array
+    {
+        $forms = self::forms('object', $text);
+        $label = self::normalize($text);
+        foreach (['goose geese гусь гуси гусей гуся', 'spoonbill spoonbills колпица колпицы колпиц',
+            'swan swans лебедь лебеди лебедей', 'starling starlings скворец скворцы скворцов'] as $spellings) {
+            $aliases = explode(' ', $spellings);
+            if (in_array($label, $aliases, true)) {
+                return $aliases;
+            }
+        }
+        foreach (self::subjectGroups() as [$names, $members]) {
+            if (in_array($label, $names, true)) {
+                return array_values(array_unique([...$forms, ...$names, ...$members]));
+            }
+        }
+
+        return $forms;
+    }
+
+    public static function alternativeSubjects(array $forms): array
+    {
+        $groups = array_map(fn ($group) => [...$group[0], ...$group[1]], self::subjectGroups());
+        if (! array_any($groups, fn ($group) => array_intersect($forms, $group) !== [])) {
+            return [];
+        }
+
+        return array_values(array_unique(array_merge(...array_filter($groups, fn ($group) => array_intersect($forms, $group) === []))));
+    }
+
+    private static function subjectGroups(): array
+    {
+        return [
+            [self::forms('object', 'bird'), array_merge(
+                explode(' ', 'goose geese waterfowl swan swans spoonbill spoonbills tern terns heron herons starling starlings cormorant cormorants raven ravens crow crows гусь гуси гусей цапля цапли скворец скворцы'),
+                ...array_map(fn ($name) => self::forms('object', $name), ['duck', 'pelican', 'parrot', 'sparrow', 'hawk', 'cockatiel']),
+            )],
+            [explode(' ', 'turtle turtles tortoise tortoises terrapin terrapins черепаха черепахи черепах черепаху'), []],
+            [self::forms('object', 'dragon'), []],
+            [explode(' ', 'costume costumes outfit outfits garment garments clothing apparel наряд наряды нарядов наряда костюм костюмы костюмов костюма одежда одежды'),
+                array_merge(...array_map(fn ($name) => self::forms('object', $name), ['dress', 'jacket', 'caftan']))],
+            [explode(' ', 'ornament ornaments brooch brooches pendant pendants buckle buckles clasp clasps украшение украшения украшений брошь броши подвеска подвески пряжка пряжки'), []],
+            [explode(' ', 'fish fishes рыба рыбы рыб'), []],
+            [explode(' ', 'dog dogs собака собаки собак'), []],
+            [explode(' ', 'cat cats кошка кошки кошек кот коты котов'), []],
+        ];
+    }
+
     public static function oppositeRelation(array $forms): array
     {
         $opposite = ['above' => 'below', 'below' => 'above', 'left of' => 'right of', 'right of' => 'left of',

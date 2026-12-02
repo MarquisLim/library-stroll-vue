@@ -20,14 +20,18 @@ class AssistantConstraintEvidence
 
     public function __construct(private ArtworkIndexingService $indexing) {}
 
-    public function conditions(array $plan): array
+    public function conditions(array $plan, bool $semantic = false): array
     {
-        $targets = array_map(fn ($object) => AssistantConstraintTerms::forms('object', $object['name']), $plan['objects']);
+        $targets = array_map(fn ($object) => $semantic ? AssistantConstraintTerms::semanticObjects($object['name'])
+            : AssistantConstraintTerms::forms('object', $object['name']), $plan['objects']);
         $result = [];
         foreach ($plan['objects'] as $i => $object) {
             $weight = $object['role'] ?? 'primary';
             $mode = $object['mode'] ?? 'required';
             $result['object:'.($i + 1)] = $this->condition('object', $object['name'], $mode, $weight);
+            if ($semantic) {
+                $result['object:'.($i + 1)]['forms'] = $targets[$i];
+            }
             if (isset($object['count'])) {
                 $count = $object['count'];
                 $result['count:'.($i + 1)] = $this->condition('count', $count['text'], $mode, 'condition',
@@ -38,6 +42,13 @@ class AssistantConstraintEvidence
             $result['condition:'.($i + 1)] = $this->condition($item['kind'], $item['text'], $item['mode'] ?? 'required',
                 'condition', target: $targets[($item['target'] ?? 0) - 1] ?? [],
                 other: $targets[($item['other'] ?? 0) - 1] ?? []);
+            if ($semantic && $item['kind'] === 'presence') {
+                $name = preg_replace('/^(?:without|no|not|без|нет) /u', '', AssistantConstraintTerms::normalize($item['text']));
+                $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::semanticObjects($name);
+            }
+            if ($semantic && $item['kind'] === 'relation' && AssistantConstraintTerms::normalize($item['text']) === 'by') {
+                $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::forms('relation', 'beside');
+            }
         }
         $seen = [];
 
@@ -83,12 +94,44 @@ class AssistantConstraintEvidence
         return array_map(fn ($condition) => $this->judge($condition, $summary, $fields), $conditions);
     }
 
+    /** Evaluate the same conditions against the revision-checked RAG facts. */
+    public function evaluateFacts(array $snapshot, array $conditions, ?array $excerpts = null): array
+    {
+        if (! $snapshot['vision']) {
+            return array_map(fn () => self::decision(self::UNKNOWN, 'stale_or_missing_vision'), $conditions);
+        }
+        $references = ['summary' => 'f3', 'themes' => 'f4', 'objects' => 'f5', 'colors' => 'f8',
+            'styles' => 'f9', 'tags_ru' => 'f10', 'tags_en' => 'f11'];
+        $fields = [];
+        foreach ($references as $field => $ref) {
+            $fact = $snapshot['facts'][$ref]['value'] ?? '';
+            $value = $excerpts === null ? $fact : ($excerpts[$ref] ?? '');
+            $parts = preg_split($field === 'summary' ? '/[.!?;\r\n]+/u' : '/, /u', $value) ?: [];
+            if (str_ends_with($value, '…')) {
+                array_pop($parts); // An incomplete phrase can omit the scope of a claim.
+            }
+            $fields[$field] = array_map(fn ($part) => [AssistantConstraintTerms::normalize($part), ''], $parts);
+        }
+
+        return array_map(function (array $condition) use ($snapshot, $fields, $references): array {
+            $result = $this->judge($condition, $fields['summary'], $fields, semantic: true);
+            $result['evidence'] = array_map(function (array $entry) use ($snapshot, $references): array {
+                $ref = $references[$entry['field']];
+                $fact = $snapshot['facts'][$ref];
+
+                return ['fact_ref' => $ref, 'origin' => $fact['origin'], 'fact_sha256' => hash('sha256', $fact['value'])];
+            }, $result['evidence']);
+
+            return $result;
+        }, $conditions);
+    }
+
     private function fragment(string $value): array
     {
         return [AssistantConstraintTerms::normalize($value), AssistantSearchDiagnostics::publicText(trim($value), 144)];
     }
 
-    private function judge(array $item, array $summary, array $fields): array
+    private function judge(array $item, array $summary, array $fields, bool $semantic = false): array
     {
         ['kind' => $kind, 'forms' => $forms, 'mode' => $mode, 'target' => $target, 'other' => $other, 'count' => $count] = $item;
         if (($kind !== 'count' && $forms === []) || (in_array($kind, ['count', 'relation', 'attribute', 'color'], true) && $target === [])
@@ -100,19 +143,28 @@ class AssistantConstraintEvidence
         $second = AssistantConstraintTerms::pattern($other);
         $positive = [];
         $negative = [];
+        $alternative = null;
+        $alternateForms = $semantic && $kind === 'object' && $item['weight'] === 'primary'
+            ? AssistantConstraintTerms::alternativeSubjects($forms) : [];
         foreach ($summary as [$sentence, $fragment]) {
             if ($sentence === '' || $this->contains($sentence, 'perhaps|possibly|maybe|unclear|возможно|предположительно')) {
                 continue;
             }
             $evidence = ['field' => 'summary', 'fragment' => $fragment];
             [$yes, $no] = match ($kind) {
-                'object', 'presence' => $this->presence($sentence, $term),
+                'object', 'presence' => $this->presence($semantic && $kind === 'object' ? $this->withoutAccessoryUse($sentence, $forms) : $sentence, $term),
                 'count' => $this->quantity($sentence, $subject, $count),
                 'color', 'background_color' => $this->color($sentence, $kind, $forms, $subject),
                 'attribute' => $this->attribute($sentence, $term, $subject, $forms[0]),
-                'relation' => $this->relation($sentence, $term, $subject, $second, $forms),
+                'relation' => $this->relation($sentence, $term, $subject, $second, $forms, $semantic, $other),
                 'style', 'media', 'scene' => $this->described($sentence, $term, $kind),
             };
+            if (! $yes && $this->depictsAlternative($sentence, $alternateForms)) {
+                $alternative ??= $evidence;
+            }
+            if ($semantic && $kind === 'media' && ! $yes) {
+                $no = $no || $this->explicitOtherFormat($sentence, $forms);
+            }
             if ($yes) {
                 $positive['summary'] ??= $evidence;
             }
@@ -133,6 +185,12 @@ class AssistantConstraintEvidence
                     break;
                 }
             }
+        }
+        if ($alternative !== null && ! isset($positive['summary']) && $negative === []) {
+            // Topic tags can describe an association, such as a garment to which an accessory belongs.
+            return isset($positive['objects'])
+                ? self::decision(self::UNKNOWN, 'conflicting_metadata', [$alternative, $positive['objects']])
+                : self::decision('irrelevant', 'different_depicted_subject', [$alternative]);
         }
         if ($positive !== [] && $negative !== []) {
             return self::decision(self::UNKNOWN, 'conflicting_metadata', [reset($positive), reset($negative)]);
@@ -158,6 +216,43 @@ class AssistantConstraintEvidence
     private function contains(string $sentence, string $pattern): bool
     {
         return preg_match('~(?<![\pL\pN])(?:'.$pattern.')(?![\pL\pN])~u', $sentence) === 1;
+    }
+
+    private function withoutAccessoryUse(string $sentence, array $forms): string
+    {
+        $clothing = AssistantConstraintTerms::semanticObjects('costume');
+        if (array_intersect($forms, $clothing) === []) {
+            return $sentence;
+        }
+        $accessory = AssistantConstraintTerms::pattern(AssistantConstraintTerms::semanticObjects('ornament'));
+        $garment = AssistantConstraintTerms::pattern($clothing);
+
+        return preg_replace('~(?<![\pL\pN])'.$garment.' '.$accessory.'(?![\pL\pN])~u', 'ornament', $sentence) ?? $sentence;
+    }
+
+    private function depictsAlternative(string $sentence, array $forms): bool
+    {
+        if ($forms === [] || $this->contains($sentence, 'no|not|without|без|нет|unlike')) {
+            return false;
+        }
+        $name = AssistantConstraintTerms::pattern($forms);
+        $descriptiveWords = '(?:[\pL\pN]+ ){0,5}';
+        $end = '(?=$| (?:stands?|sits?|perch\pL*|floats?|rests?|swims?|walks?|gather\pL*|is|are|with|on|in|near|against|shape\pL*|from|for|made)(?: |$))';
+
+        return $this->contains($sentence, '^(?:a |an |the |one |two |three |four )?(?:group of )?'.$descriptiveWords.$name.$end
+            .'|(?:depict\pL*|show\pL*|featur\pL*|(?:portrait|photograph|illustration|drawing|painting) of) (?:a |an |the )?'.$descriptiveWords.$name.$end);
+    }
+
+    private function explicitOtherFormat(string $sentence, array $forms): bool
+    {
+        $known = ['photo', 'painting', 'illustration', 'drawing', 'logo', 'print'];
+        if (! in_array($forms[0], ['photograph', ...$known], true)) {
+            return false;
+        }
+        $formats = array_merge(...array_map(fn ($format) => AssistantConstraintTerms::forms('media', $format), $known));
+        $other = AssistantConstraintTerms::pattern(array_values(array_diff($formats, $forms)));
+
+        return $this->contains($sentence, '^(?:a |an |the |this )?(?:detailed |digital |vintage |color |black and white )?'.$other.' (?:of|depict\pL*|show\pL*|featur\pL*)');
     }
 
     private function presence(string $sentence, string $term): array
@@ -238,7 +333,7 @@ class AssistantConstraintEvidence
         return [$positive, $negative];
     }
 
-    private function relation(string $sentence, string $term, string $subject, string $other, array $forms): array
+    private function relation(string $sentence, string $term, string $subject, string $other, array $forms, bool $semantic, array $otherForms): array
     {
         if ($this->contains($sentence, 'not|no|without|без|нет')) {
             return [false, false];
@@ -246,7 +341,17 @@ class AssistantConstraintEvidence
         $opposite = AssistantConstraintTerms::oppositeRelation($forms);
         $bind = fn ($cue) => $this->contains($sentence, $subject.' (?:(?:is|are) )?'.$cue.' (?:a |an |the )?'.$other);
 
-        return [$bind($term), $opposite !== [] && $bind(AssistantConstraintTerms::pattern($opposite))];
+        $yes = $bind($term);
+        if ($semantic && $forms[0] === 'beside') {
+            $cue = in_array('water', $otherForms, true) ? '(?:'.$term.'|by|in|on|at)' : '(?:'.$term.'|by)';
+            $descriptor = '(?:with (?:[\pL\pN]+ ){1,7})?';
+            $position = '(?:stands?|sits?|perch\pL*|rests?|walks?|swims?|floats?|is|are)(?: on(?: [\pL\pN]+){1,5})?';
+            $yes = $yes || $this->contains($sentence, $subject.' '.$descriptor.$position.' '.$cue.' (?:a |an |the )?'
+                .'(?:(?:shallow|deep|blue|rippling|calm|clear) ){0,2}'.$other)
+                || $this->contains($sentence, $subject.' (?:is |are )?'.$cue.' (?:a |an |the )?'.$other);
+        }
+
+        return [$yes, $opposite !== [] && $bind(AssistantConstraintTerms::pattern($opposite))];
     }
 
     private function described(string $sentence, string $term, string $kind): array

@@ -12,13 +12,14 @@ class AssistantSavedSources
 {
     public function __construct(private AssistantArtworkSearch $search, private AssistantRagContext $context) {}
 
-    public static function reference(Artwork $artwork, array $snapshot, string $fact, ?string $match = null): array
+    public static function reference(Artwork $artwork, array $snapshot, string $fact, ?string $match = null, bool $verifySnapshot = false): array
     {
         return [
             'artwork_id' => $artwork->id,
             'fact_ref' => $fact,
             'revision_hash' => $snapshot['revision'],
             'fact_sha256' => hash('sha256', $snapshot['facts'][$fact]['value']),
+            ...($verifySnapshot ? ['snapshot_sha256' => self::snapshotHash($snapshot)] : []),
             ...($match === null ? [] : ['match' => $match]),
         ];
     }
@@ -47,9 +48,11 @@ class AssistantSavedSources
             }
             $snapshot = $snapshots[$id] ??= $this->context->snapshot($artwork);
             $fact = $snapshot['facts'][$ref['fact_ref']] ?? null;
+            $pinned = isset($ref['snapshot_sha256']);
             if ($fact !== null && hash_equals($snapshot['revision'], $ref['revision_hash'])
-                && hash_equals(hash('sha256', $fact['value']), $ref['fact_sha256'])) {
-                $resolved[$this->key($ref)] = ['reference' => self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null), 'artwork' => $artwork, 'fact' => $fact];
+                && hash_equals(hash('sha256', $fact['value']), $ref['fact_sha256'])
+                && (! $pinned || hash_equals(self::snapshotHash($snapshot), $ref['snapshot_sha256']))) {
+                $resolved[$this->key($ref)] = ['reference' => self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null, $pinned), 'artwork' => $artwork, 'fact' => $fact];
             }
         }
 
@@ -65,10 +68,17 @@ class AssistantSavedSources
     {
         $answer = [];
         $sources = [];
+        $invalidated = [];
+        foreach ($references as $ref) {
+            if (isset($ref['snapshot_sha256']) && ($key = $this->key($ref)) !== null && ! isset($resolved[$key])) {
+                $invalidated[$ref['artwork_id']] = true;
+            }
+        }
         if ($displayed !== null) {
             foreach ($displayed as $index => $card) {
                 $work = $visible?->get($card['id']);
-                if ($work !== null && hash_equals($card['revision'], $this->context->snapshot($work)['revision'])) {
+                if ($work !== null && ! isset($invalidated[$work->id])
+                    && hash_equals($card['revision'], $this->context->snapshot($work)['revision'])) {
                     $sources[$work->id] = ['source_ref' => $card['ref'] ?? 's'.($index + 1), 'position' => $index + 1, ...AssistantArtworkSearch::card($work)];
                 }
             }
@@ -157,11 +167,18 @@ class AssistantSavedSources
             || ! is_string($ref['fact_ref'] ?? null) || ! preg_match(AssistantRagContext::FACT_REF_PATTERN, $ref['fact_ref'])
             || ! is_string($ref['revision_hash'] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['revision_hash'])
             || ! is_string($ref['fact_sha256'] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['fact_sha256'])
+            || (array_key_exists('snapshot_sha256', $ref)
+                && (! is_string($ref['snapshot_sha256']) || ! preg_match('/\A[a-f0-9]{64}\z/', $ref['snapshot_sha256'])))
             || (array_key_exists('match', $ref) && (! in_array($ref['match'], AssistantAnswerComposer::MATCHES, true)
                 || in_array($ref['fact_ref'], ['f7', 'f8'], true)))) {
             return null;
         }
 
-        return implode(':', [$ref['artwork_id'], $ref['fact_ref'], $ref['revision_hash'], $ref['fact_sha256']]);
+        return implode(':', [$ref['artwork_id'], $ref['fact_ref'], $ref['revision_hash'], $ref['fact_sha256'], $ref['snapshot_sha256'] ?? '']);
+    }
+
+    private static function snapshotHash(array $snapshot): string
+    {
+        return hash('sha256', AssistantRagContext::inputJson($snapshot));
     }
 }

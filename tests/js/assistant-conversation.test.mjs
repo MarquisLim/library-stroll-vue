@@ -33,6 +33,16 @@ test('localizes evidence and keeps history citations distinct from fallback card
     assert.equal(fallback.possibleResults, undefined)
 })
 
+test('separates a semantic refusal from an unavailable verification after reopening', () => {
+    const payload = { user_query: 'Find birds', sources: [{ source_ref: 's1', artwork_id: 14, title: 'Bird', url: '/artworks/14' }] }
+    const refusal = ragReply({ ...payload, status: 'no_confirmed_matches' })
+    const unavailable = ragReply({ ...payload, result_status: 'qualification_unavailable', source_status: 'none' }, true)
+    assert.match(refusal.message, /could not confirm a match/)
+    assert.match(unavailable.message, /could not verify/)
+    assert.deepEqual(refusal.results, [])
+    assert.deepEqual(unavailable.results, [])
+})
+
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 const first = id(1)
 const second = id(2)

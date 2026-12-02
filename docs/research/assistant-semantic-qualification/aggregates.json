@@ -1,0 +1,348 @@
+{
+  "r1": {
+    "legacy": {
+      "turns": 27,
+      "searched": 18,
+      "intent_calls": 21,
+      "composer_calls": 18,
+      "partial": 0,
+      "supported": 0,
+      "searched_p50_ms": 2211.347,
+      "searched_p95_ms": 2440.098,
+      "citation_check_passes": 18
+    },
+    "C10": {
+      "turns": 27,
+      "searched": 18,
+      "intent_calls": 21,
+      "composer_calls": 18,
+      "partial": 78,
+      "supported": 0,
+      "searched_p50_ms": 2073.725,
+      "searched_p95_ms": 2299.387,
+      "citation_check_passes": 17
+    },
+    "identical_visible_search_pairs": 18
+  },
+  "r2a": {
+    "variants": {
+      "A": {
+        "search_queries": 11,
+        "shown_top5": 48,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 48
+        },
+        "known_full_found": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 28,
+          "denominator": 48
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 5,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 0,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": {
+          "n": 11,
+          "p50_ms": 2214.424,
+          "p95_ms": 2440.098
+        },
+        "measured_parser": null,
+        "measured_qualification": null,
+        "estimated_wall": null,
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 0
+        }
+      },
+      "B": {
+        "search_queries": 11,
+        "shown_top5": 44,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 44
+        },
+        "known_full_found": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 26,
+          "denominator": 44
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 0,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 1,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": {
+          "n": 11,
+          "p50_ms": 2105.932,
+          "p95_ms": 2299.387
+        },
+        "measured_parser": null,
+        "measured_qualification": null,
+        "estimated_wall": null,
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 0
+        }
+      },
+      "C": {
+        "search_queries": 11,
+        "shown_top5": 8,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 2,
+          "denominator": 8
+        },
+        "known_full_found": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 0,
+          "denominator": 8
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 10,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 7,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 66,
+          "denominator": 107
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": null,
+        "measured_parser": {
+          "n": 11,
+          "p50_ms": 575.837,
+          "p95_ms": 3017.726
+        },
+        "measured_qualification": {
+          "n": 11,
+          "p50_ms": 1.89,
+          "p95_ms": 2.825
+        },
+        "estimated_wall": {
+          "n": 11,
+          "p50_ms": 2686.7929999999997,
+          "p95_ms": 4985.719
+        },
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 11
+        }
+      },
+      "C_packed": {
+        "search_queries": 11,
+        "shown_top5": 6,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 2,
+          "denominator": 6
+        },
+        "known_full_found": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 0,
+          "denominator": 6
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 12,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 7,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 94,
+          "denominator": 107
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": null,
+        "measured_parser": null,
+        "measured_qualification": null,
+        "estimated_wall": null,
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 11
+        }
+      },
+      "C_oracle": {
+        "search_queries": 11,
+        "shown_top5": 18,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 18
+        },
+        "known_full_found": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 0,
+          "denominator": 18
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 0,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 45,
+          "denominator": 107
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": null,
+        "measured_parser": null,
+        "measured_qualification": {
+          "n": 11,
+          "p50_ms": 3.164,
+          "p95_ms": 6.801
+        },
+        "estimated_wall": {
+          "n": 11,
+          "p50_ms": 2109.2169999999996,
+          "p95_ms": 2299.847
+        },
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 0
+        }
+      },
+      "C_oracle_packed": {
+        "search_queries": 11,
+        "shown_top5": 16,
+        "shown_unjudged": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 16
+        },
+        "known_full_found": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "irrelevant_shown": {
+          "numerator": 0,
+          "denominator": 16
+        },
+        "previously_shown_relevant_excluded": {
+          "numerator": 2,
+          "denominator": 18
+        },
+        "previously_shown_full_excluded": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "negative_semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "unknown": {
+          "numerator": 78,
+          "denominator": 107
+        },
+        "technical_fallbacks": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "measured_r1_wall": null,
+        "measured_parser": null,
+        "measured_qualification": null,
+        "estimated_wall": null,
+        "llm_calls": {
+          "baseline": 22,
+          "additional": 0
+        }
+      }
+    },
+    "packing": {
+      "live_parser": {
+        "candidate_state_changes": {
+          "numerator": 28,
+          "denominator": 107
+        },
+        "lost_supported_conditions": 10,
+        "lost_contradicted_conditions": 6
+      },
+      "oracle": {
+        "candidate_state_changes": {
+          "numerator": 37,
+          "denominator": 107
+        },
+        "lost_supported_conditions": 11,
+        "lost_contradicted_conditions": 6
+      }
+    },
+    "verified_originals": 52
+  }
+}
