@@ -32,7 +32,7 @@ final class AssistantSearchDiagnostics
         $this->started = hrtime(true);
         $flags = ['enabled', 'assistant_enabled', 'assistant_llm_enabled', 'assistant_rag_enabled',
             'assistant_rag_selection_enabled', 'assistant_rag_evidence_enabled', 'assistant_rag_semantic_qualification_enabled',
-            'assistant_query_recovery_enabled',
+            'assistant_query_recovery_enabled', 'assistant_attribute_retrieval_enabled',
             'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',
@@ -50,7 +50,8 @@ final class AssistantSearchDiagnostics
             'llm_calls' => array_fill_keys(['intent', 'normalizer', 'resolver', 'composer'], 0),
             'filters' => null,
             'stages' => array_fill_keys(['recent_history', 'intent', 'query_understanding', 'resolver_context', 'resolver', 'normalizer', 'lexical', 'dense',
-                'rrf', 'colbert', 'constraints', 'hybrid', 'assistant_visibility', 'previous_sources', 'rag_pack', 'composer', 'rag_recheck', 'final'], null),
+                'rrf', 'colbert', 'constraints', 'hybrid', 'assistant_visibility', 'attribute_retrieval',
+                'previous_sources', 'rag_pack', 'composer', 'rag_recheck', 'final'], null),
             'dense_service' => null,
             'rag' => null,
             'performance' => ['total_ms' => null, 'capture_ms' => null],

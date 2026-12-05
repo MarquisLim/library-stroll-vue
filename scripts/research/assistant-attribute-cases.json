@@ -1,0 +1,17 @@
+{
+  "controls": [
+    {"id":"N16","query":"Find yellow birds","oracle":{"objects":[{"name":"birds"}],"conditions":[{"kind":"color","text":"yellow","target":1}],"ambiguities":[]}},
+    {"id":"N17","query":"Синий фон","oracle":{"objects":[],"conditions":[{"kind":"background_color","text":"Синий"}],"ambiguities":[]}},
+    {"id":"N18","query":"Find photos of birds on a black background","oracle":{"objects":[{"name":"birds"}],"conditions":[{"kind":"media","text":"photos"},{"kind":"background_color","text":"black"}],"ambiguities":[]}},
+    {"id":"N19","query":"Покажи лодки рядом с мостом","oracle":{"objects":[{"name":"лодки"},{"name":"мостом","role":"additional"}],"conditions":[{"kind":"relation","text":"рядом с","target":1,"other":2}],"ambiguities":[]}},
+    {"id":"N20","query":"Find cormorants","oracle":{"objects":[{"name":"cormorants"}],"conditions":[],"ambiguities":[]}},
+    {"id":"N21","query":"Find a historical helmet","oracle":{"objects":[{"name":"helmet"}],"conditions":[{"kind":"attribute","text":"historical","target":1}],"ambiguities":[]}},
+    {"id":"N22","query":"Find a living trilobite on a computer keyboard","oracle":{"objects":[{"name":"trilobite"},{"name":"computer keyboard","role":"additional"}],"conditions":[{"kind":"attribute","text":"living","target":1},{"kind":"relation","text":"on","target":1,"other":2}],"ambiguities":[]}},
+    {"id":"N23","query":"Find boats without people","oracle":{"objects":[{"name":"boats"}],"conditions":[{"kind":"presence","text":"people","mode":"excluded","cue":"without"}],"ambiguities":[]}},
+    {"id":"N24","query":"Find exactly two birds","oracle":{"objects":[{"name":"birds","count":{"op":"exact","text":"exactly two","n":2}}],"conditions":[],"ambiguities":[]}}
+  ],
+  "budget": 50,
+  "rag_window": 10,
+  "http_cases": ["D02","D07","D08","C10","N16","N18"],
+  "negative_frozen": ["D01","D07","D08","C01","C08"]
+}

@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally local R2B and R2C-1')
+const [r1, r2, output, r2b, r2c, r2c2] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally local R2B, R2C-1 and R2C-2')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -157,6 +157,80 @@ if (r2c) {
         funnel: run.funnel.map(row => ({ case: ids([row.id])[0], ...keys(row, ['confirmed_catalog', 'dense_top50', 'hybrid_top20',
             'rag_top10', 'r2b', 'ranked_top20']) })),
         ...keys(run, ['verified_originals', 'vision_extended_pairs']),
+    }
+}
+if (r2c2) {
+    assert(r2c)
+    const run = json(read(r2c2, 'metrics.json'))
+    const inputBytes = read(r2c2, 'inputs.json')
+    const source = json(inputBytes)
+    const controlsBytes = readFileSync(new URL('assistant-attribute-cases.json', import.meta.url))
+    const controls = json(controlsBytes)
+    const queueBytes = read(r2c2, 'visual/queue.json')
+    const annotations = json(read(r2c2, 'visual/ratings.local.json'))
+    const retrieval = read(r2c2, 'retrieval.ndjson')
+    const trace = retrieval.toString('utf8').replace(/^\uFEFF/, '').trim().split('\n')
+    assert.equal(JSON.parse(trace[0]).inputs_sha256, sha(inputBytes))
+    assert.equal(JSON.parse(trace.at(-1)).kind, 'completed')
+    assert.equal(json(queueBytes).ranking_sha256, sha(retrieval))
+    assert.equal(annotations.queue_sha256, sha(queueBytes))
+    assert.equal(source.prior_sha256, sha(read(r2c, 'frozen-inputs.json')))
+    assert.equal(source.controls_sha256, sha(controlsBytes))
+    assert.equal(source.holdout_sha256, frozen.r1_holdout_sha256)
+    assert.equal(source.holdout_executed, false)
+    for (const phase of ['retrieval', 'answers', 'http']) {
+        const before = json(read(r2c2, phase+'-integrity-before.json'))
+        const after = json(read(r2c2, phase+'-integrity-after.json'))
+        assert.deepEqual(before, after)
+        assert.deepEqual(before.models, source.digests)
+    }
+    const profiles = ['A','B','C','D','E','E_RRF','Oracle_D','Oracle_E']
+    const cohorts = ['frozen','controls','all']
+    const outcomes = ['ranked','composer','strict']
+    const backends = ['mysql','qdrant','ollama','visibility','ai_http']
+    const rankRates = ['recall_at10','recall_at20','recall_at50','precision_at5','full_among_first5']
+    const answerRates = ['precision_at5','full_among_shown','partial','unknown','false_supported','retained_r2c1','refusals','technical']
+    const dcg = row => ({ n: number(row.n), mean: row.n ? number(row.mean) : null })
+    const rankMetrics = row => ({ ...records(row, rankRates, ratio),
+        ...records(row, ['ndcg_at5','ndcg_at10'], dcg),
+        ...keys(row, ['queries','known_full','unjudged_at5','irrelevant_at5','added_full_at20','lost_full_at20','candidates_at50','unjudged_at50']),
+    })
+    const answerMetrics = row => ({ ...records(row, answerRates, ratio),
+        ...records(row, ['qualification','composer'], latency),
+        ...keys(row, ['shown','irrelevant','unjudged','composer_calls','context_bytes']),
+    })
+    const evidence = row => ({ ...keys(row, ['pairs','expanded','f1_to_f2','partial_to_contradicted','full_to_compact_lost']),
+        versions: records(row.versions, ['F1','F2','F3'], state => keys(state, ['supported','partial','unknown','contradicted','irrelevant'])) })
+    const components = row => ({
+        ...records(row, ['dense','wall','metadata_load','metadata_score','estimated_component_wall'], latency),
+        backend_counts: keys(row.backend_counts, backends),
+        ...(Object.hasOwn(row, 'llm_calls') ? keys(row, ['llm_calls']) : {}),
+    })
+    const fallbackReasons = ['ambiguous_query','unresolved_query_terms','structure_unavailable','missing_query_condition',
+        'no_visual_target','time_budget','corpus_limit','branch_unavailable']
+    files['protocol.json'].r2c_2 = {
+        development_sha256: digest(sha(controlsBytes)), frozen_inputs_sha256: digest(sha(inputBytes)),
+        visual_queue_sha256: digest(sha(queueBytes)), prior_r2c_1_sha256: digest(source.prior_sha256),
+        model_digests: records(source.digests, ['chat','vision','embedding'], digest),
+        development_cases: ids(source.cases.filter(row => row.baseline).map(row => row.id)), controls: ids(controls.controls.map(row => row.id)),
+        variants: profiles, candidate_budget: number(source.budget), rag_window: number(source.rag_window), holdout_executed: false,
+        relevance_scope: 'known positives in the pooled visual review and verified catalog examples',
+    }
+    files['aggregates.json'].r2c_2 = {
+        archival: { ...keys(run.archival, ['cases','full','shown','irrelevant']), semantic_refusals: ratio(run.archival.semantic_refusals) },
+        rank: records(run.rank, cohorts, group => records(group, profiles, rankMetrics)),
+        final: records(run.final, cohorts, group => records(group, ['B','E'], row => records(row, outcomes, answerMetrics))),
+        evidence: records(run.evidence, ['B','E','r2c1_controls'], evidence),
+        components: records(run.components, ['A','B','C','D','E','Oracle_D','parser_controls'], components),
+        live: records(run.live, ['B_ranked','E_ranked','E_composer'], row => ({
+            ...records(row, ['wall','attribute','qualification','composer'], latency),
+            success: ratio(row.success), ...keys(row, ['composer_calls','parser_calls']), backend_counts: keys(row.backend_counts, backends),
+        })),
+        funnel: run.funnel.map(row => ({ case: ids([row.case])[0], ...keys(row, ['known','dense50','hybrid20','e20','rag10','admitted','ranked','composer']) })),
+        branch_fallback: records(run.branch_fallback, ['D','Oracle_D'], row =>
+            Object.fromEntries(fallbackReasons.filter(reason => Object.hasOwn(row, reason)).map(reason => [reason, number(row[reason])]))),
+        pool: { ...keys(run.pool, ['pairs','indexed_demo','originals','missing']),
+            manual: keys(run.pool.manual, ['full','partial','irrelevant','unjudged']), dense_equal: ratio(run.pool.dense_equal) },
     }
 }
 mkdirSync(output, { recursive: true })

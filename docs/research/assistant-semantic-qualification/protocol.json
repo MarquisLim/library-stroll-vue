@@ -145,5 +145,54 @@
     "holdout_executed": false,
     "precision_at5": "full matches over five slots per query",
     "corpus_funnel": "counts of explicitly confirmed catalog examples"
+  },
+  "r2c_2": {
+    "development_sha256": "ad7261e65353c3abdbdfc47a591217ee1c6ed9934dede9b8e11c12a00d62c3c3",
+    "frozen_inputs_sha256": "4702ab7941cebf1b599838fd09271de019976eeaa0a0bdb41f9fc67fb1db8e21",
+    "visual_queue_sha256": "38795cd269577eeb83f34a73dcffd5afb173bfcae9bc83f1696de6345d89f3f4",
+    "prior_r2c_1_sha256": "6ce8ea03dc9bc177c78d97bddf44b5427b8181dca638c6da049e002674e54c33",
+    "model_digests": {
+      "chat": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "vision": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+      "embedding": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+    },
+    "development_cases": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D07",
+      "D08",
+      "C01",
+      "C02",
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "controls": [
+      "N16",
+      "N17",
+      "N18",
+      "N19",
+      "N20",
+      "N21",
+      "N22",
+      "N23",
+      "N24"
+    ],
+    "variants": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "E_RRF",
+      "Oracle_D",
+      "Oracle_E"
+    ],
+    "candidate_budget": 50,
+    "rag_window": 10,
+    "holdout_executed": false,
+    "relevance_scope": "known positives in the pooled visual review and verified catalog examples"
   }
 }

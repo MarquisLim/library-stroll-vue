@@ -28,7 +28,22 @@ class AssistantRagAnswer
 
     public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = [], bool $structureAttempted = false): array
     {
-        $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $structure);
+        $baselineStructure = $structure;
+        $parseFailure = null;
+        $attribute = config('ai.assistant_attribute_retrieval_enabled')
+            && ($this->composition ?? AssistantAnswerComposer::SELECTION) === AssistantAnswerComposer::SELECTION
+            && ($this->packing ?? AssistantRagContext::COMPACT) === AssistantRagContext::COMPACT
+            && config('ai.assistant_rag_selection_enabled') && config('ai.assistant_rag_semantic_qualification_enabled')
+            && in_array(config('ai.assistant_rag_preselection'), [AssistantSemanticQualification::PRESELECT_COMPOSER,
+                AssistantSemanticQualification::PRESELECT_RANKED], true);
+        if ($attribute) {
+            [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
+            $structureAttempted = true;
+        }
+        $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $baselineStructure);
+        if ($attribute) {
+            $candidates = $this->search->augment($query, $structure, $candidates, $user, $excludedIds);
+        }
         if ($excludedIds !== []) {
             $trace = AssistantSearchDiagnostics::current();
             $repeats = $candidates->pluck('id')->intersect($excludedIds)->all();
@@ -41,7 +56,8 @@ class AssistantRagAnswer
             $candidates = $candidates->whereNotIn('id', $excludedIds)->values();
         }
 
-        return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted);
+        return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted,
+            parseFailure: $parseFailure);
     }
 
     public function previous(string $query, int $limit, User $user, array $scope): array
@@ -75,7 +91,7 @@ class AssistantRagAnswer
     }
 
     private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null,
-        ?array $structure = null, bool $structureAttempted = false): array
+        ?array $structure = null, bool $structureAttempted = false, ?string $parseFailure = null): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
@@ -97,7 +113,6 @@ class AssistantRagAnswer
         $preselect = $semantic && in_array($profile, [AssistantSemanticQualification::PRESELECT_COMPOSER,
             AssistantSemanticQualification::PRESELECT_RANKED], true);
         $decisions = $admitted = [];
-        $parseFailure = null;
         $initial = $candidates->mapWithKeys(fn (Artwork $artwork, int $index) => ['s'.($index + 1) => $artwork]);
         $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
         if ($evidence === null) {
@@ -105,7 +120,7 @@ class AssistantRagAnswer
             $window = $this->sourceWindow ?? ($mode === AssistantAnswerComposer::SELECTION ? 10 : AssistantRagContext::SOURCE_LIMIT);
             if ($preselect) {
                 $snapshots = $this->context->windowSnapshots($input, $strategy, $window);
-                if ($snapshots !== []) {
+                if ($snapshots !== [] && $parseFailure === null) {
                     [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
                 }
                 if ($structure !== null && $snapshots !== []) {
@@ -153,7 +168,7 @@ class AssistantRagAnswer
                 }
             }
         }
-        if ($preselect && $parseFailure !== null) {
+        if ($preselect && $snapshots !== [] && $parseFailure !== null) {
             return $this->semanticEmpty('qualification_unavailable', $parseFailure);
         }
         if ($preselect && $admitted !== [] && $profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $facts === []) {

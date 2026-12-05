@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use App\Services\AiService\ArtworkIndexingService;
+use App\Services\Search\AssistantAttributeRetrieval;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\AssistantSavedSources;
@@ -223,6 +224,44 @@ class AssistantTurnTest extends TestCase
             ->assertJsonPath('sources.2.artwork_id', $partial->id)->assertJsonPath('sources.2.source_ref', 's1')
             ->assertJsonPath('answer.0.match', 'supported')->assertJsonPath('answer.2.match', 'partial');
         Http::assertNothingSent();
+    }
+
+    public function test_attribute_retrieval_adds_only_current_public_sources_with_a_bound_background(): void
+    {
+        $this->enablePreselection('ranked');
+        config(['ai.assistant_attribute_retrieval_enabled' => true]);
+        $query = 'Yellow background';
+        $palette = $this->vision('Yellow object', 'A yellow bird against a black background.', ['bird']);
+        $palette->aiMetadata()->update(['colors' => '["yellow"]']);
+        $supported = $this->vision('Yellow background', 'A bird against a yellow background.', ['bird']);
+        $hidden = $this->vision('Private match', 'A bird against a yellow background.', ['bird']);
+        $hidden->update(['is_private' => true]);
+        $stale = $this->vision('Stale match', 'A bird against a yellow background.', ['bird']);
+        $stale->aiMetadata()->update(['content_hash' => str_repeat('a', 64)]);
+        $missing = $this->vision('Missing original', 'A bird against a yellow background.', ['bird']);
+        $media = $missing->getFirstMedia('artworks');
+        Storage::disk($media->disk)->delete($media->getPathRelativeToRoot());
+        $this->search($query, [$palette]);
+        Http::fake();
+
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $supported->id)
+            ->assertJsonPath('sources.0.source_ref', 's2')->assertJsonPath('answer.0.match', 'supported');
+        Http::assertNothingSent();
+    }
+
+    public function test_attribute_retrieval_abstains_before_loading_if_structure_omits_required_conditions(): void
+    {
+        $search = app(AssistantAttributeRetrieval::class);
+        $query = 'Find birds by water';
+        $plan = ['objects' => [['name' => 'birds']], 'conditions' => [], 'ambiguities' => []];
+        [$ids, $stats] = $search->rank($query, $plan, fn () => $this->fail('A partial structure must not load sources.'), 20);
+
+        $this->assertSame([], $ids);
+        $this->assertSame(0, $stats['documents']);
+        $this->assertSame('missing_query_condition', $stats['fallback']);
+        $this->assertSame([1, 2, 3, 4, 5, 6, 41, 42, 43, 44, 7, 8],
+            $search->reserve(range(1, 20), [2, 41, 41, 42, 9, 43, 44, 45], 12));
     }
 
     #[DataProvider('preselectionComposerOutcomes')]

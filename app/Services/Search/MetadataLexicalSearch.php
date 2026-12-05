@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\Artwork;
 use App\Services\AiService\ArtworkIndexingService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class MetadataLexicalSearch
 {
@@ -31,21 +32,12 @@ class MetadataLexicalSearch
             return ['terms' => [], 'documents' => 0, 'load_ms' => 0.0, 'score_ms' => 0.0, 'rows' => []];
         }
 
-        // The cap bounds hydration and tokenization. A larger scope must fall back as a whole.
         $loading = hrtime(true);
-        $artworks = $scope->useWritePdo()->where('ai_indexing_enabled', true)->orderBy('id')->limit(self::MAX_DOCUMENTS + 1)
-            ->with([
-                'media' => fn ($builder) => $builder->useWritePdo()->where('collection_name', 'artworks'),
-                'tags' => fn ($builder) => $builder->useWritePdo()->orderBy('name'),
-                'aiMetadata' => fn ($builder) => $builder->useWritePdo()->select([
-                    'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model',
-                    'summary', 'objects', 'themes', 'colors', 'styles', 'tags_ru', 'tags_en',
-                ]),
-            ])->get(['id', 'title', 'description', 'is_published', 'is_private', 'is_blocked', 'has_ai']);
-        $documents = $artworks->count();
-        if ($documents > self::MAX_DOCUMENTS) {
+        $artworks = $this->loadDocuments($scope);
+        if ($artworks === null) {
             return null;
         }
+        $documents = $artworks->count();
 
         $scoring = hrtime(true);
 
@@ -78,6 +70,26 @@ class MetadataLexicalSearch
 
         return ['terms' => $terms, 'documents' => $documents, 'load_ms' => round(($scoring - $loading) / 1e6, 3),
             'score_ms' => AssistantSearchDiagnostics::ms($scoring), 'rows' => $rows];
+    }
+
+    /** @return Collection<int, Artwork>|null */
+    public function loadDocuments(Builder $scope): ?Collection
+    {
+        // Check the cap before loading the related metadata and media.
+        $works = $scope->useWritePdo()->where('ai_indexing_enabled', true)->orderBy('id')->limit(self::MAX_DOCUMENTS + 1)
+            ->get(['id', 'title', 'description', 'is_published', 'is_private', 'is_blocked', 'has_ai']);
+        if ($works->count() > self::MAX_DOCUMENTS) {
+            return null;
+        }
+
+        return $works->load([
+            'media' => fn ($builder) => $builder->useWritePdo()->where('collection_name', 'artworks'),
+            'tags' => fn ($builder) => $builder->useWritePdo()->orderBy('name'),
+            'aiMetadata' => fn ($builder) => $builder->useWritePdo()->select([
+                'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model',
+                'summary', 'objects', 'themes', 'colors', 'styles', 'tags_ru', 'tags_en',
+            ]),
+        ]);
     }
 
     private function fields(Artwork $work): array

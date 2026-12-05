@@ -6,13 +6,19 @@ use App\Models\Artwork;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class AssistantArtworkSearch
 {
     private const CANDIDATE_LIMIT = 20;
 
-    public function __construct(private HybridSearchService $search, private AssistantConstraintReranker $constraints) {}
+    public function __construct(
+        private HybridSearchService $search,
+        private AssistantConstraintReranker $constraints,
+        private AssistantAttributeRetrieval $attributes,
+    ) {}
 
     /** @return Collection<int, Artwork> */
     public function retrieve(string $query, User $user, bool $withMetadata = false, ?array $structure = null): Collection
@@ -54,6 +60,48 @@ class AssistantArtworkSearch
         }
 
         return $visible;
+    }
+
+    /** @return Collection<int, Artwork> */
+    public function augment(string $query, ?array $structure, Collection $baseline, User $user, array $excludedIds): Collection
+    {
+        $trace = AssistantSearchDiagnostics::current();
+        $started = hrtime(true);
+        $baselineIds = $baseline->pluck('id')->all();
+        try {
+            [$ranked, $metadata] = $this->attributes->rank($query, $structure,
+                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT);
+            $ranked = array_values(array_diff($ranked, $excludedIds));
+            $proposed = $this->attributes->reserve($baselineIds, $ranked, self::CANDIDATE_LIMIT);
+            $extra = collect(array_diff($proposed, $baselineIds));
+            $extraWorks = $extra->isEmpty() ? collect() : $this->visible($extra->values(), $user, withMetadata: true)->keyBy('id');
+            $works = $baseline->keyBy('id')->union($extraWorks);
+            $merged = $this->attributes->reserve($baselineIds, array_values(array_intersect($ranked, $works->keys()->all())), self::CANDIDATE_LIMIT);
+        } catch (Throwable $error) {
+            $trace?->error('attribute_retrieval', 'branch_unavailable');
+            $trace?->stage('attribute_retrieval', $started, 0, ['fallback' => 'branch_unavailable']);
+            Log::warning('Assistant attribute retrieval unavailable.', ['exception_type' => $error::class]);
+
+            return $baseline;
+        }
+
+        $added = array_diff($merged, $baselineIds);
+        $trace?->stage('attribute_retrieval', $started, count($ranked), [...$metadata, 'added' => count($added),
+            'displaced' => count(array_diff($baselineIds, $merged))]);
+        if ($trace !== null) {
+            $positions = array_flip($ranked);
+            $trace->retainMetadata($extraWorks);
+            foreach ($merged as $rank => $id) {
+                $trace->candidate($id, ['retrieved' => true, 'attribute_merged_rank' => $rank + 1,
+                    'attribute_rank' => isset($positions[$id]) ? $positions[$id] + 1 : null]);
+            }
+            foreach (array_diff($baselineIds, $merged) as $id) {
+                $trace->candidate($id, ['retrieved' => false]);
+                $trace->exclude($id, 'outside_attribute_merged_budget');
+            }
+        }
+
+        return collect($merged)->map(fn ($id) => $works->get($id));
     }
 
     /** @return Collection<int, Artwork> */

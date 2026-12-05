@@ -186,6 +186,16 @@ class AssistantRagContext
 
     public function snapshot(Artwork $artwork): array
     {
+        return $this->buildSnapshot($artwork, visualOnly: false);
+    }
+
+    public function visualSnapshot(Artwork $artwork): array
+    {
+        return $this->buildSnapshot($artwork, visualOnly: true);
+    }
+
+    private function buildSnapshot(Artwork $artwork, bool $visualOnly): array
+    {
         $revision = $this->indexing->contentHash($artwork, useWritePdo: true,
             sortedTagNames: $artwork->relationLoaded('tags') ? $artwork->tags->pluck('name')->all() : null);
         $metadata = $artwork->aiMetadata;
@@ -194,7 +204,7 @@ class AssistantRagContext
             && is_string($mediaUuid) && $mediaUuid !== '' && $metadata->source_media_uuid === $mediaUuid;
         $vision = $aiCurrent && is_string($metadata->vision_model) && trim($metadata->vision_model) !== '';
 
-        $values = [
+        $values = $visualOnly ? [] : [
             'f1' => $artwork->title,
             'f2' => $artwork->description,
             'f7' => $artwork->provenance?->creator_name,

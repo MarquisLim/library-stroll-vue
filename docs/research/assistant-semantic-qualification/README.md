@@ -1,6 +1,6 @@
-# Research artifacts for R1, R2A, R2B and R2C-1
+# Research artifacts for R1, R2A, R2B, R2C-1 and R2C-2
 
-The public package contains protocol identifiers, the holdout digest, aggregate results and SHA-256 checksums. The development queries and reproduction scripts are versioned in the repository. Raw traces, artwork metadata, account data, media and the holdout prompts stay in the local research directories. The package and named research scripts can be reviewed and committed as ordinary repository changes. [Protocol](protocol.json) · [Aggregates](aggregates.json) · [Checksums](SHA256SUMS) · [R2A report](../../ru/ai-stage-05-04-semantic-qualification.md) · [R2B report](../../ru/ai-stage-05-04-query-understanding-recovery.md) · [R2C-1 report](../../ru/ai-stage-05-04-preselection-qualification.md).
+The public package contains protocol identifiers, the holdout digest, aggregate results and SHA-256 checksums. The development queries and reproduction scripts are versioned in the repository. Raw traces, artwork metadata, account data, media and the holdout prompts stay in the local research directories. The package and named research scripts can be reviewed and committed as ordinary repository changes. [Protocol](protocol.json) · [Aggregates](aggregates.json) · [Checksums](SHA256SUMS) · [R2A report](../../ru/ai-stage-05-04-semantic-qualification.md) · [R2B report](../../ru/ai-stage-05-04-query-understanding-recovery.md) · [R2C-1 report](../../ru/ai-stage-05-04-preselection-qualification.md) · [R2C-2 report](../../ru/ai-stage-05-04-attribute-retrieval.md).
 
 From the repository root, use the existing local Docker stack and verified R1 research directory. The replay creates a new output directory, uses archived retrieval and C10 selections, calls the current Ollama chat model for development queries and checks the catalogue in a read-only MySQL session.
 
@@ -20,12 +20,25 @@ R2C-1 uses the archived R2B structures and selections, plus the larger annotated
 ./scripts/research/run-assistant-preselection.ps1 -Output storage/app/ai-stage-05-04/5.4-2c-r2c-1-replay
 ```
 
+R2C-2 uses the verified R2C-1 directory and runs retrieval, answer selection and HTTP timing separately on the existing models and read-only database. The blind pool contains derivatives of verified public demo originals and uses opaque pair codes. Give reviewers the local `visual/review.html` and its images with no access to `visual/key.local.json`.
+
+```powershell
+$study = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2-replay'
+./scripts/research/run-assistant-attribute.ps1 -Output $study
+./scripts/research/run-assistant-attribute.ps1 -Output $study -Phase Answers
+./scripts/research/run-assistant-attribute.ps1 -Output $study -Phase Http
+./scripts/research/run-assistant-attribute.ps1 -Output $study -Phase Pool
+./scripts/research/run-assistant-attribute.ps1 -Output $study -Phase Metrics
+```
+
+To apply a new review, save local `visual/ratings.local.json` with `queue_sha256` from `visual/queue.json` and a `ratings` map from pair code to `{label, note}`. Valid labels are `full`, `partial`, `irrelevant` and `unjudged`. For example, compute the digest with `(Get-FileHash "$study/visual/queue.json").Hash.ToLowerInvariant()`. The optional `catalog_checks` list uses `{case, original_pair, label, note}` for verified examples that did not reach the pool for that query. Run `Metrics` again after annotation. Local ratings and their key stay in ignored storage.
+
 Generate the public files locally from verified runs. The projector validates the R1 input hashes and reuses the frozen inputs referenced by R2A. The local directories follow the repository's existing ignore rules.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1"
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2"
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 
-[R2A development queries](../../../scripts/research/assistant-semantic-cases.json) · [R2A runner](../../../scripts/research/run-assistant-semantic.ps1) · [R2B development queries](../../../scripts/research/assistant-query-recovery-cases.json) · [R2B runner](../../../scripts/research/run-assistant-query-recovery.ps1) · [R2C-1 controls](../../../scripts/research/assistant-preselection-cases.json) · [R2C-1 runner](../../../scripts/research/run-assistant-preselection.ps1) · [Publication projector](../../../scripts/research/assistant-semantic-publication.mjs).
+[R2A development queries](../../../scripts/research/assistant-semantic-cases.json) · [R2A runner](../../../scripts/research/run-assistant-semantic.ps1) · [R2B development queries](../../../scripts/research/assistant-query-recovery-cases.json) · [R2B runner](../../../scripts/research/run-assistant-query-recovery.ps1) · [R2C-1 controls](../../../scripts/research/assistant-preselection-cases.json) · [R2C-1 runner](../../../scripts/research/run-assistant-preselection.ps1) · [R2C-2 controls](../../../scripts/research/assistant-attribute-cases.json) · [R2C-2 runner](../../../scripts/research/run-assistant-attribute.ps1) · [Publication projector](../../../scripts/research/assistant-semantic-publication.mjs).

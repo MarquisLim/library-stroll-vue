@@ -3232,5 +3232,2376 @@
     ],
     "verified_originals": 101,
     "vision_extended_pairs": 91
+  },
+  "r2c_2": {
+    "archival": {
+      "cases": 11,
+      "full": 9,
+      "shown": 15,
+      "irrelevant": 0,
+      "semantic_refusals": {
+        "numerator": 5,
+        "denominator": 5
+      }
+    },
+    "rank": {
+      "frozen": {
+        "A": {
+          "recall_at10": {
+            "numerator": 11,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 15,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5651354111028339
+          },
+          "ndcg_at10": {
+            "n": 6,
+            "mean": 0.5997398676793203
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 33,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 529,
+          "unjudged_at50": 402
+        },
+        "B": {
+          "recall_at10": {
+            "numerator": 11,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 15,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5651354111028339
+          },
+          "ndcg_at10": {
+            "n": 6,
+            "mean": 0.5997398676793203
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 33,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 529,
+          "unjudged_at50": 402
+        },
+        "C": {
+          "recall_at10": {
+            "numerator": 12,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 15,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.538972632926145
+          },
+          "ndcg_at10": {
+            "n": 1,
+            "mean": 0.7967610662472991
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 1,
+          "irrelevant_at5": 36,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 530,
+          "unjudged_at50": 402
+        },
+        "D": {
+          "recall_at10": {
+            "numerator": 10,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 12,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 10,
+            "denominator": 13
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5149327909968656
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.4648129114888154
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 4,
+          "lost_full_at20": 7,
+          "candidates_at50": 46,
+          "unjudged_at50": 24
+        },
+        "E": {
+          "recall_at10": {
+            "numerator": 16,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 18,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5651354111028339
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.6431569970784826
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 33,
+          "added_full_at20": 4,
+          "lost_full_at20": 1,
+          "candidates_at50": 532,
+          "unjudged_at50": 402
+        },
+        "E_RRF": {
+          "recall_at10": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 12,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 12,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.7862045867974357
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.8001863172604607
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 29,
+          "added_full_at20": 4,
+          "lost_full_at20": 0,
+          "candidates_at50": 532,
+          "unjudged_at50": 401
+        },
+        "Oracle_D": {
+          "recall_at10": {
+            "numerator": 10,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 12,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 10,
+            "denominator": 13
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5149327909968656
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.4648129114888154
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 4,
+          "lost_full_at20": 7,
+          "candidates_at50": 46,
+          "unjudged_at50": 24
+        },
+        "Oracle_E": {
+          "recall_at10": {
+            "numerator": 16,
+            "denominator": 20
+          },
+          "recall_at20": {
+            "numerator": 18,
+            "denominator": 20
+          },
+          "recall_at50": {
+            "numerator": 19,
+            "denominator": 20
+          },
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_first5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "ndcg_at5": {
+            "n": 8,
+            "mean": 0.5651354111028339
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.6431569970784826
+          },
+          "queries": 11,
+          "known_full": 20,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 33,
+          "added_full_at20": 4,
+          "lost_full_at20": 1,
+          "candidates_at50": 532,
+          "unjudged_at50": 402
+        }
+      },
+      "controls": {
+        "A": {
+          "recall_at10": {
+            "numerator": 4,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 8,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 10,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.3220551958008331
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 38,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 435,
+          "unjudged_at50": 361
+        },
+        "B": {
+          "recall_at10": {
+            "numerator": 4,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 8,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 10,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.3220551958008331
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 38,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 435,
+          "unjudged_at50": 361
+        },
+        "C": {
+          "recall_at10": {
+            "numerator": 9,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 9,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.536601543811365
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 31,
+          "added_full_at20": 1,
+          "lost_full_at20": 0,
+          "candidates_at50": 437,
+          "unjudged_at50": 361
+        },
+        "D": {
+          "recall_at10": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 7,
+            "denominator": 7
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.2857142857142857
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.2586373757636098
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 4,
+          "lost_full_at20": 5,
+          "candidates_at50": 7,
+          "unjudged_at50": 0
+        },
+        "E": {
+          "recall_at10": {
+            "numerator": 9,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.3220551958008331
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 38,
+          "added_full_at20": 4,
+          "lost_full_at20": 0,
+          "candidates_at50": 437,
+          "unjudged_at50": 361
+        },
+        "E_RRF": {
+          "recall_at10": {
+            "numerator": 9,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.5230337718797032
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 33,
+          "added_full_at20": 4,
+          "lost_full_at20": 0,
+          "candidates_at50": 437,
+          "unjudged_at50": 361
+        },
+        "Oracle_D": {
+          "recall_at10": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 7,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 7,
+            "denominator": 7
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.2857142857142857
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.2586373757636098
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 4,
+          "lost_full_at20": 5,
+          "candidates_at50": 7,
+          "unjudged_at50": 0
+        },
+        "Oracle_E": {
+          "recall_at10": {
+            "numerator": 9,
+            "denominator": 12
+          },
+          "recall_at20": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "recall_at50": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "precision_at5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "full_among_first5": {
+            "numerator": 2,
+            "denominator": 45
+          },
+          "ndcg_at5": {
+            "n": 7,
+            "mean": 0.3220551958008331
+          },
+          "ndcg_at10": {
+            "n": 0,
+            "mean": null
+          },
+          "queries": 9,
+          "known_full": 12,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 38,
+          "added_full_at20": 4,
+          "lost_full_at20": 0,
+          "candidates_at50": 437,
+          "unjudged_at50": 361
+        }
+      },
+      "all": {
+        "A": {
+          "recall_at10": {
+            "numerator": 15,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 23,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 27,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.45169797729523353
+          },
+          "ndcg_at10": {
+            "n": 6,
+            "mean": 0.5997398676793203
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 71,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 964,
+          "unjudged_at50": 763
+        },
+        "B": {
+          "recall_at10": {
+            "numerator": 15,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 23,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 27,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.45169797729523353
+          },
+          "ndcg_at10": {
+            "n": 6,
+            "mean": 0.5997398676793203
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 71,
+          "added_full_at20": 0,
+          "lost_full_at20": 0,
+          "candidates_at50": 964,
+          "unjudged_at50": 763
+        },
+        "C": {
+          "recall_at10": {
+            "numerator": 21,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 24,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 29,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 17,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 17,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 14,
+            "mean": 0.537787088368755
+          },
+          "ndcg_at10": {
+            "n": 1,
+            "mean": 0.7967610662472991
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 1,
+          "irrelevant_at5": 67,
+          "added_full_at20": 1,
+          "lost_full_at20": 0,
+          "candidates_at50": 967,
+          "unjudged_at50": 763
+        },
+        "D": {
+          "recall_at10": {
+            "numerator": 17,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 19,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 26,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 17,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.40796415519832835
+          },
+          "ndcg_at10": {
+            "n": 14,
+            "mean": 0.36172514362621255
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 8,
+          "lost_full_at20": 12,
+          "candidates_at50": 53,
+          "unjudged_at50": 24
+        },
+        "E": {
+          "recall_at10": {
+            "numerator": 25,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 30,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 31,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.45169797729523353
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.6431569970784826
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 71,
+          "added_full_at20": 8,
+          "lost_full_at20": 1,
+          "candidates_at50": 969,
+          "unjudged_at50": 763
+        },
+        "E_RRF": {
+          "recall_at10": {
+            "numerator": 26,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 31,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 31,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 19,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 19,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.6633915398358271
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.8001863172604607
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 62,
+          "added_full_at20": 8,
+          "lost_full_at20": 0,
+          "candidates_at50": 969,
+          "unjudged_at50": 762
+        },
+        "Oracle_D": {
+          "recall_at10": {
+            "numerator": 17,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 19,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 26,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 17,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.40796415519832835
+          },
+          "ndcg_at10": {
+            "n": 14,
+            "mean": 0.36172514362621255
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 0,
+          "added_full_at20": 8,
+          "lost_full_at20": 12,
+          "candidates_at50": 53,
+          "unjudged_at50": 24
+        },
+        "Oracle_E": {
+          "recall_at10": {
+            "numerator": 25,
+            "denominator": 32
+          },
+          "recall_at20": {
+            "numerator": 30,
+            "denominator": 32
+          },
+          "recall_at50": {
+            "numerator": 31,
+            "denominator": 32
+          },
+          "precision_at5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "full_among_first5": {
+            "numerator": 11,
+            "denominator": 100
+          },
+          "ndcg_at5": {
+            "n": 15,
+            "mean": 0.45169797729523353
+          },
+          "ndcg_at10": {
+            "n": 7,
+            "mean": 0.6431569970784826
+          },
+          "queries": 20,
+          "known_full": 32,
+          "unjudged_at5": 0,
+          "irrelevant_at5": 71,
+          "added_full_at20": 8,
+          "lost_full_at20": 1,
+          "candidates_at50": 969,
+          "unjudged_at50": 763
+        }
+      }
+    },
+    "final": {
+      "frozen": {
+        "B": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 9,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 9,
+              "denominator": 15
+            },
+            "partial": {
+              "numerator": 6,
+              "denominator": 15
+            },
+            "unknown": {
+              "numerator": 59,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.637,
+              "p95_ms": 4.451
+            },
+            "composer": null,
+            "shown": 15,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 9,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 9,
+              "denominator": 15
+            },
+            "partial": {
+              "numerator": 6,
+              "denominator": 15
+            },
+            "unknown": {
+              "numerator": 59,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.637,
+              "p95_ms": 4.451
+            },
+            "composer": {
+              "n": 3,
+              "p50_ms": 1984.28,
+              "p95_ms": 2186.802
+            },
+            "shown": 15,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 3,
+            "context_bytes": 4186
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 9,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "unknown": {
+              "numerator": 59,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.637,
+              "p95_ms": 4.451
+            },
+            "composer": null,
+            "shown": 9,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        },
+        "E": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 13,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 13,
+              "denominator": 19
+            },
+            "partial": {
+              "numerator": 6,
+              "denominator": 19
+            },
+            "unknown": {
+              "numerator": 55,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 13
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.673,
+              "p95_ms": 4.134
+            },
+            "composer": null,
+            "shown": 19,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 11,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 11,
+              "denominator": 17
+            },
+            "partial": {
+              "numerator": 6,
+              "denominator": 17
+            },
+            "unknown": {
+              "numerator": 55,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.673,
+              "p95_ms": 4.134
+            },
+            "composer": {
+              "n": 5,
+              "p50_ms": 1763.722,
+              "p95_ms": 1965.503
+            },
+            "shown": 17,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 5,
+            "context_bytes": 6054
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 13,
+              "denominator": 55
+            },
+            "full_among_shown": {
+              "numerator": 13,
+              "denominator": 13
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 13
+            },
+            "unknown": {
+              "numerator": 55,
+              "denominator": 110
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 13
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 11
+            },
+            "qualification": {
+              "n": 11,
+              "p50_ms": 2.673,
+              "p95_ms": 4.134
+            },
+            "composer": null,
+            "shown": 13,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        }
+      },
+      "controls": {
+        "B": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 2,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 2,
+              "denominator": 19
+            },
+            "partial": {
+              "numerator": 18,
+              "denominator": 19
+            },
+            "unknown": {
+              "numerator": 53,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.922,
+              "p95_ms": 3.862
+            },
+            "composer": null,
+            "shown": 19,
+            "irrelevant": 13,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 3,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 3,
+              "denominator": 15
+            },
+            "partial": {
+              "numerator": 14,
+              "denominator": 15
+            },
+            "unknown": {
+              "numerator": 53,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.922,
+              "p95_ms": 3.862
+            },
+            "composer": {
+              "n": 5,
+              "p50_ms": 1061.248,
+              "p95_ms": 1960.278
+            },
+            "shown": 15,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 5,
+            "context_bytes": 6120
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 1,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "unknown": {
+              "numerator": 53,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.922,
+              "p95_ms": 3.862
+            },
+            "composer": null,
+            "shown": 1,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        },
+        "E": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 8,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 8,
+              "denominator": 21
+            },
+            "partial": {
+              "numerator": 14,
+              "denominator": 21
+            },
+            "unknown": {
+              "numerator": 51,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.579,
+              "p95_ms": 2.837
+            },
+            "composer": null,
+            "shown": 21,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 4,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 4,
+              "denominator": 16
+            },
+            "partial": {
+              "numerator": 13,
+              "denominator": 16
+            },
+            "unknown": {
+              "numerator": 51,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.579,
+              "p95_ms": 2.837
+            },
+            "composer": {
+              "n": 6,
+              "p50_ms": 840.09,
+              "p95_ms": 1758.095
+            },
+            "shown": 16,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 6,
+            "context_bytes": 7084
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 7,
+              "denominator": 45
+            },
+            "full_among_shown": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "unknown": {
+              "numerator": 51,
+              "denominator": 90
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "retained_r2c1": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 9
+            },
+            "qualification": {
+              "n": 9,
+              "p50_ms": 2.579,
+              "p95_ms": 2.837
+            },
+            "composer": null,
+            "shown": 7,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        }
+      },
+      "all": {
+        "B": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 11,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 11,
+              "denominator": 34
+            },
+            "partial": {
+              "numerator": 24,
+              "denominator": 34
+            },
+            "unknown": {
+              "numerator": 112,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.637,
+              "p95_ms": 3.862
+            },
+            "composer": null,
+            "shown": 34,
+            "irrelevant": 13,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 12,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 12,
+              "denominator": 30
+            },
+            "partial": {
+              "numerator": 20,
+              "denominator": 30
+            },
+            "unknown": {
+              "numerator": 112,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.637,
+              "p95_ms": 3.862
+            },
+            "composer": {
+              "n": 8,
+              "p50_ms": 1667.655,
+              "p95_ms": 2186.802
+            },
+            "shown": 30,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 8,
+            "context_bytes": 10306
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 10,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 10,
+              "denominator": 10
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "unknown": {
+              "numerator": 112,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.637,
+              "p95_ms": 3.862
+            },
+            "composer": null,
+            "shown": 10,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        },
+        "E": {
+          "ranked": {
+            "precision_at5": {
+              "numerator": 21,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 21,
+              "denominator": 40
+            },
+            "partial": {
+              "numerator": 20,
+              "denominator": 40
+            },
+            "unknown": {
+              "numerator": 106,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.579,
+              "p95_ms": 3.696
+            },
+            "composer": null,
+            "shown": 40,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          },
+          "composer": {
+            "precision_at5": {
+              "numerator": 15,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 15,
+              "denominator": 33
+            },
+            "partial": {
+              "numerator": 19,
+              "denominator": 33
+            },
+            "unknown": {
+              "numerator": 106,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 14
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.579,
+              "p95_ms": 3.696
+            },
+            "composer": {
+              "n": 11,
+              "p50_ms": 1018.249,
+              "p95_ms": 1965.503
+            },
+            "shown": 33,
+            "irrelevant": 9,
+            "unjudged": 0,
+            "composer_calls": 11,
+            "context_bytes": 13138
+          },
+          "strict": {
+            "precision_at5": {
+              "numerator": 20,
+              "denominator": 100
+            },
+            "full_among_shown": {
+              "numerator": 20,
+              "denominator": 20
+            },
+            "partial": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "unknown": {
+              "numerator": 106,
+              "denominator": 200
+            },
+            "false_supported": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "retained_r2c1": {
+              "numerator": 9,
+              "denominator": 9
+            },
+            "refusals": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "technical": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "qualification": {
+              "n": 20,
+              "p50_ms": 2.579,
+              "p95_ms": 3.696
+            },
+            "composer": null,
+            "shown": 20,
+            "irrelevant": 0,
+            "unjudged": 0,
+            "composer_calls": 0,
+            "context_bytes": 0
+          }
+        }
+      }
+    },
+    "evidence": {
+      "B": {
+        "pairs": 200,
+        "expanded": 167,
+        "f1_to_f2": 6,
+        "partial_to_contradicted": 0,
+        "full_to_compact_lost": 6,
+        "versions": {
+          "F1": {
+            "supported": 12,
+            "partial": 40,
+            "unknown": 112,
+            "contradicted": 18,
+            "irrelevant": 18
+          },
+          "F2": {
+            "supported": 13,
+            "partial": 41,
+            "unknown": 106,
+            "contradicted": 18,
+            "irrelevant": 22
+          },
+          "F3": {
+            "supported": 6,
+            "partial": 45,
+            "unknown": 149,
+            "contradicted": 0,
+            "irrelevant": 0
+          }
+        }
+      },
+      "E": {
+        "pairs": 200,
+        "expanded": 170,
+        "f1_to_f2": 6,
+        "partial_to_contradicted": 0,
+        "full_to_compact_lost": 12,
+        "versions": {
+          "F1": {
+            "supported": 25,
+            "partial": 37,
+            "unknown": 106,
+            "contradicted": 16,
+            "irrelevant": 16
+          },
+          "F2": {
+            "supported": 26,
+            "partial": 38,
+            "unknown": 100,
+            "contradicted": 16,
+            "irrelevant": 20
+          },
+          "F3": {
+            "supported": 13,
+            "partial": 46,
+            "unknown": 141,
+            "contradicted": 0,
+            "irrelevant": 0
+          }
+        }
+      },
+      "r2c1_controls": {
+        "pairs": 20,
+        "expanded": 11,
+        "f1_to_f2": 2,
+        "partial_to_contradicted": 1,
+        "full_to_compact_lost": 3,
+        "versions": {
+          "F1": {
+            "supported": 3,
+            "partial": 11,
+            "unknown": 1,
+            "contradicted": 5,
+            "irrelevant": 0
+          },
+          "F2": {
+            "supported": 4,
+            "partial": 9,
+            "unknown": 1,
+            "contradicted": 6,
+            "irrelevant": 0
+          },
+          "F3": {
+            "supported": 0,
+            "partial": 14,
+            "unknown": 6,
+            "contradicted": 0,
+            "irrelevant": 0
+          }
+        }
+      }
+    },
+    "components": {
+      "A": {
+        "dense": {
+          "n": 20,
+          "p50_ms": 74.342,
+          "p95_ms": 96.543
+        },
+        "wall": null,
+        "metadata_load": null,
+        "metadata_score": null,
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 0,
+          "qdrant": 20,
+          "ollama": 20,
+          "visibility": 20,
+          "ai_http": 20
+        }
+      },
+      "B": {
+        "dense": null,
+        "wall": {
+          "n": 20,
+          "p50_ms": 113.287,
+          "p95_ms": 149.136
+        },
+        "metadata_load": null,
+        "metadata_score": null,
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 182,
+          "qdrant": 20,
+          "ollama": 20,
+          "visibility": 20,
+          "ai_http": 20
+        }
+      },
+      "C": {
+        "dense": null,
+        "wall": {
+          "n": 20,
+          "p50_ms": 371.468,
+          "p95_ms": 480.925
+        },
+        "metadata_load": {
+          "n": 20,
+          "p50_ms": 143.258,
+          "p95_ms": 164.341
+        },
+        "metadata_score": {
+          "n": 20,
+          "p50_ms": 115.989,
+          "p95_ms": 135.108
+        },
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 176,
+          "qdrant": 20,
+          "ollama": 20,
+          "visibility": 20,
+          "ai_http": 20
+        }
+      },
+      "D": {
+        "dense": null,
+        "wall": {
+          "n": 20,
+          "p50_ms": 330.605,
+          "p95_ms": 436.686
+        },
+        "metadata_load": {
+          "n": 16,
+          "p50_ms": 143.739,
+          "p95_ms": 180.783
+        },
+        "metadata_score": {
+          "n": 16,
+          "p50_ms": 203.383,
+          "p95_ms": 294.178
+        },
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 99,
+          "qdrant": 0,
+          "ollama": 0,
+          "visibility": 0,
+          "ai_http": 0
+        }
+      },
+      "E": {
+        "dense": null,
+        "wall": null,
+        "metadata_load": null,
+        "metadata_score": null,
+        "estimated_component_wall": {
+          "n": 20,
+          "p50_ms": 459.401,
+          "p95_ms": 540.731
+        },
+        "backend_counts": {
+          "mysql": 281,
+          "qdrant": 20,
+          "ollama": 20,
+          "visibility": 20,
+          "ai_http": 20
+        }
+      },
+      "Oracle_D": {
+        "dense": null,
+        "wall": {
+          "n": 20,
+          "p50_ms": 358.352,
+          "p95_ms": 423.376
+        },
+        "metadata_load": {
+          "n": 20,
+          "p50_ms": 141.895,
+          "p95_ms": 149.964
+        },
+        "metadata_score": {
+          "n": 20,
+          "p50_ms": 209.907,
+          "p95_ms": 265.032
+        },
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 115,
+          "qdrant": 0,
+          "ollama": 0,
+          "visibility": 0,
+          "ai_http": 0
+        }
+      },
+      "parser_controls": {
+        "dense": null,
+        "wall": {
+          "n": 9,
+          "p50_ms": 0.323,
+          "p95_ms": 4845.78
+        },
+        "metadata_load": null,
+        "metadata_score": null,
+        "estimated_component_wall": null,
+        "backend_counts": {
+          "mysql": 0,
+          "qdrant": 0,
+          "ollama": 3,
+          "visibility": 0,
+          "ai_http": 3
+        },
+        "llm_calls": 3
+      }
+    },
+    "live": {
+      "B_ranked": {
+        "wall": {
+          "n": 6,
+          "p50_ms": 159.789,
+          "p95_ms": 381.799
+        },
+        "attribute": null,
+        "qualification": {
+          "n": 6,
+          "p50_ms": 0.709,
+          "p95_ms": 10.638
+        },
+        "composer": null,
+        "success": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "composer_calls": 0,
+        "parser_calls": 0,
+        "backend_counts": {
+          "mysql": 362,
+          "qdrant": 6,
+          "ollama": 6,
+          "visibility": 6,
+          "ai_http": 6
+        }
+      },
+      "E_ranked": {
+        "wall": {
+          "n": 6,
+          "p50_ms": 478.143,
+          "p95_ms": 620.137
+        },
+        "attribute": {
+          "n": 6,
+          "p50_ms": 305.95,
+          "p95_ms": 438.485
+        },
+        "qualification": {
+          "n": 6,
+          "p50_ms": 0.8,
+          "p95_ms": 3.589
+        },
+        "composer": null,
+        "success": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "composer_calls": 0,
+        "parser_calls": 0,
+        "backend_counts": {
+          "mysql": 409,
+          "qdrant": 6,
+          "ollama": 6,
+          "visibility": 6,
+          "ai_http": 6
+        }
+      },
+      "E_composer": {
+        "wall": {
+          "n": 6,
+          "p50_ms": 1066.038,
+          "p95_ms": 2578.194
+        },
+        "attribute": {
+          "n": 6,
+          "p50_ms": 277.363,
+          "p95_ms": 421.541
+        },
+        "qualification": {
+          "n": 6,
+          "p50_ms": 0.653,
+          "p95_ms": 3.573
+        },
+        "composer": {
+          "n": 5,
+          "p50_ms": 1492.18,
+          "p95_ms": 1993.309
+        },
+        "success": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "composer_calls": 5,
+        "parser_calls": 0,
+        "backend_counts": {
+          "mysql": 409,
+          "qdrant": 6,
+          "ollama": 11,
+          "visibility": 6,
+          "ai_http": 11
+        }
+      }
+    },
+    "funnel": [
+      {
+        "case": "D01",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "D02",
+        "known": 2,
+        "dense50": 2,
+        "hybrid20": 2,
+        "e20": 2,
+        "rag10": 2,
+        "admitted": 2,
+        "ranked": 2,
+        "composer": 2
+      },
+      {
+        "case": "D03",
+        "known": 11,
+        "dense50": 11,
+        "hybrid20": 10,
+        "e20": 10,
+        "rag10": 8,
+        "admitted": 8,
+        "ranked": 5,
+        "composer": 5
+      },
+      {
+        "case": "D04",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "D07",
+        "known": 2,
+        "dense50": 1,
+        "hybrid20": 0,
+        "e20": 2,
+        "rag10": 2,
+        "admitted": 2,
+        "ranked": 2,
+        "composer": 1
+      },
+      {
+        "case": "D08",
+        "known": 1,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "C01",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "C02",
+        "known": 2,
+        "dense50": 2,
+        "hybrid20": 2,
+        "e20": 2,
+        "rag10": 2,
+        "admitted": 2,
+        "ranked": 2,
+        "composer": 2
+      },
+      {
+        "case": "C03",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "C08",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "C10",
+        "known": 2,
+        "dense50": 1,
+        "hybrid20": 1,
+        "e20": 2,
+        "rag10": 2,
+        "admitted": 2,
+        "ranked": 2,
+        "composer": 1
+      },
+      {
+        "case": "N16",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N17",
+        "known": 2,
+        "dense50": 1,
+        "hybrid20": 0,
+        "e20": 2,
+        "rag10": 2,
+        "admitted": 2,
+        "ranked": 2,
+        "composer": 1
+      },
+      {
+        "case": "N18",
+        "known": 1,
+        "dense50": 1,
+        "hybrid20": 1,
+        "e20": 1,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N19",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N20",
+        "known": 1,
+        "dense50": 1,
+        "hybrid20": 1,
+        "e20": 1,
+        "rag10": 1,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N21",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N22",
+        "known": 0,
+        "dense50": 0,
+        "hybrid20": 0,
+        "e20": 0,
+        "rag10": 0,
+        "admitted": 0,
+        "ranked": 0,
+        "composer": 0
+      },
+      {
+        "case": "N23",
+        "known": 1,
+        "dense50": 1,
+        "hybrid20": 1,
+        "e20": 1,
+        "rag10": 1,
+        "admitted": 1,
+        "ranked": 1,
+        "composer": 1
+      },
+      {
+        "case": "N24",
+        "known": 7,
+        "dense50": 6,
+        "hybrid20": 5,
+        "e20": 7,
+        "rag10": 5,
+        "admitted": 5,
+        "ranked": 5,
+        "composer": 2
+      }
+    ],
+    "branch_fallback": {
+      "D": {
+        "ambiguous_query": 2,
+        "unresolved_query_terms": 2
+      },
+      "Oracle_D": {}
+    },
+    "pool": {
+      "pairs": 1179,
+      "indexed_demo": 491,
+      "originals": 334,
+      "missing": 0,
+      "manual": {
+        "full": 19,
+        "partial": 20,
+        "irrelevant": 62,
+        "unjudged": 1
+      },
+      "dense_equal": {
+        "numerator": 20,
+        "denominator": 20
+      }
+    }
   }
 }
