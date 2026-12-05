@@ -13,7 +13,7 @@ final class AssistantSemanticQualification
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
     public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false,
-        bool $visionV1Matching = false): array
+        bool $visionV1Matching = false, array $typedEvidence = [], array $typedBlocks = []): array
     {
         $conditions = array_filter($this->evidence->conditions($structure, semantic: true),
             fn ($condition) => ! str_contains($condition['mode'], 'preferred'));
@@ -31,7 +31,8 @@ final class AssistantSemanticQualification
 
         $decisions = [];
         foreach ($snapshots as $source => $snapshot) {
-            $full = $this->evaluate($snapshot, $conditions, $primary, $coverage, visionV1Matching: $visionV1Matching);
+            $full = $this->evaluate($snapshot, $conditions, $primary, $coverage, visionV1Matching: $visionV1Matching,
+                typedEvidence: $typedEvidence[$source] ?? null, typedBlocks: $typedBlocks);
             $packedDecision = $comparePacking
                 ? $this->evaluate($snapshot, $conditions, $primary, $coverage, $excerpts[$source] ?? [], $visionV1Matching)
                 : null;
@@ -114,10 +115,15 @@ final class AssistantSemanticQualification
     }
 
     private function evaluate(array $snapshot, array $conditions, array $primary, string $coverage, ?array $excerpts = null,
-        bool $visionV1Matching = false): array
+        bool $visionV1Matching = false, ?AssistantTypedVisualEvidence $typedEvidence = null, array $typedBlocks = []): array
     {
         $grounded = $coverage === 'complete';
         $checks = $this->evidence->evaluateFacts($snapshot, $conditions, $excerpts, $visionV1Matching);
+        if ($typedEvidence !== null) {
+            foreach ($checks as $key => $check) {
+                $checks[$key] = $typedEvidence->compare($conditions[$key], $check, $typedBlocks);
+            }
+        }
         $states = array_column($checks, 'state');
         $main = array_intersect_key($checks, array_fill_keys($primary, true));
         $mainStates = array_column($main, 'state');

@@ -69,11 +69,25 @@ node scripts/research/assistant-vision-r3a-freeze.mjs "$runs/5.4-2c-r1" "$runs/5
 node scripts/research/assistant-vision-r3a-metrics.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2f" $vision
 ```
 
+R3B verifies the R3A originals and metadata revisions, then runs paired image-only and image-plus-V1 extraction with the installed Vision model. Freeze `reference.local.json` using the same R3A aliases before extraction. It contains an explicitly non-independent development reference for format, background and named subject roles. The compare phase uses the existing strict qualifier and Reserve implementation. `TypedR3B` measures the isolated HTTP research endpoint. The optional `ResourceProbe` uses the first three frozen originals. If host monitoring is available, record UTC samples with `time`, `gpu_percent`, `gpu_used_mib` and `host_used_mib` in local `resource-samples.ndjson`. Keep the reference, model responses, original bytes and blind review packet in ignored storage.
+
+```powershell
+$runs = 'storage/app/ai-stage-05-04'
+$typed = "$runs/5.4-2c-r3b-replay"
+New-Item -ItemType Directory -Path $typed
+Copy-Item -LiteralPath "$runs/5.4-2c-r3b/reference.local.json" -Destination $typed
+./scripts/research/run-assistant-typed-visual.ps1 -Output $typed -Phase Export
+./scripts/research/run-assistant-typed-visual.ps1 -Output $typed -Phase Extract
+./scripts/research/run-assistant-typed-visual.ps1 -Output $typed -Phase Compare
+./scripts/research/run-assistant-attribute.ps1 -Output $typed -Phase TypedR3B
+node scripts/research/assistant-typed-visual-metrics.mjs "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r3a" $typed
+```
+
 Generate the public files locally from verified runs. The projector checks the frozen source and review queue checksums. The local directories follow the repository's existing ignore rules.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f" "$runs/5.4-2c-r3a"
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f" "$runs/5.4-2c-r3a" "$runs/5.4-2c-r3b"
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 

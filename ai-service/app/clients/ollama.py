@@ -2,12 +2,13 @@ import asyncio
 import base64
 import json
 import time
-from typing import TypeVar
+from typing import Callable, TypeVar
 
 import httpx
 from pydantic import BaseModel
 
 from app.config import settings
+from app.prompts.typed_visual import TYPED_VISUAL_PROMPT
 from app.schemas.assistant import (
     AssistantComposePlan,
     AssistantComposeRequest,
@@ -22,6 +23,7 @@ from app.schemas.assistant import (
 from app.schemas.metadata import ArtworkMetadata
 from app.schemas.query_understanding import QueryUnderstandingPlan, QueryUnderstandingRequest
 from app.schemas.responses import AssistantNormalizeResponse
+from app.schemas.typed_visual import TypedVisualMetadata
 
 METADATA_JSON_SCHEMA = {
     "type": "object",
@@ -400,8 +402,10 @@ class OllamaClient:
             return await self._vision_request(user_prompt, image_b64, attempts, retry_reason=exc.reason)
 
     async def _vision_request(
-        self, prompt: str, image: str, attempts: list[dict], retry_reason: str | None = None,
-    ) -> ArtworkMetadata:
+        self, prompt: str, image: str, attempts: list[dict], retry_reason: str | None = None, *,
+        system: str = ANALYSIS_SYSTEM_PROMPT, schema: dict | None = None,
+        validator: Callable[[dict], BaseModel] | None = None,
+    ) -> ArtworkMetadata | TypedVisualMetadata:
         is_retry = retry_reason is not None
         timeout = settings.ollama_vision_retry_timeout if is_retry else settings.ollama_vision_timeout
         options = {
@@ -418,12 +422,12 @@ class OllamaClient:
                 response = await self._client.post("/api/chat", json={
                     "model": settings.ollama_vision_model,
                     "messages": [
-                        {"role": "system", "content": ANALYSIS_SYSTEM_PROMPT},
+                        {"role": "system", "content": system},
                         {"role": "user", "content": prompt, "images": [image]},
                     ],
                     "stream": False,
                     "think": False,
-                    "format": VISION_RETRY_JSON_SCHEMA if is_retry else METADATA_JSON_SCHEMA,
+                    "format": schema if schema is not None else (VISION_RETRY_JSON_SCHEMA if is_retry else METADATA_JSON_SCHEMA),
                     "keep_alive": settings.ollama_keep_alive,
                     "options": options,
                 }, timeout=timeout)
@@ -446,9 +450,12 @@ class OllamaClient:
                 message = data.get("message")
                 try:
                     content = json.loads(message["content"])
-                    if not isinstance(content, dict) or not set(METADATA_JSON_SCHEMA["required"]).issubset(content):
+                    if not isinstance(content, dict) or not set((schema or METADATA_JSON_SCHEMA)["required"]).issubset(content):
                         raise VisionOutputError("missing_required_fields")
-                    result = ArtworkMetadata.model_validate(content, strict=True).deduplicated()
+                    result = (validator(content) if validator is not None
+                              else ArtworkMetadata.model_validate(content, strict=True).deduplicated())
+                except json.JSONDecodeError:
+                    raise VisionOutputError("invalid_json" if schema is not None else "invalid_structured_metadata") from None
                 except (TypeError, KeyError, ValueError) as exc:
                     if isinstance(exc, VisionOutputError):
                         raise
@@ -463,6 +470,23 @@ class OllamaClient:
             raise
         finally:
             stats["elapsed_ms"] = int((time.monotonic() - started) * 1000)
+
+    async def analyze_typed_image(
+        self, image_bytes: bytes, *, hints: dict | None = None, attempts: list[dict] | None = None,
+    ) -> TypedVisualMetadata:
+        if not image_bytes:
+            raise VisionOutputError("image_required")
+        user = "Inspect the supplied image and extract the visual record."
+        if hints is not None:
+            user += "\nOptional V1 hints: " + json.dumps(hints, ensure_ascii=False, separators=(",", ":"))
+        image = base64.b64encode(image_bytes).decode("ascii")
+        attempts = [] if attempts is None else attempts
+        options = {"system": TYPED_VISUAL_PROMPT, "schema": TypedVisualMetadata.model_json_schema(),
+                   "validator": TypedVisualMetadata.model_validate}
+        try:
+            return await self._vision_request(user, image, attempts, **options)
+        except VisionOutputError as exc:
+            return await self._vision_request(user, image, attempts, retry_reason=exc.reason, **options)
 
     async def analyze_text(
         self,

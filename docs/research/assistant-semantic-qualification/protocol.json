@@ -286,5 +286,36 @@
       "metrics.json": "7306591ef2e8de5e571d341b67f1c6ea9dfaa4687100e76b0c89827760d085ab",
       "wire.ndjson": "4e35ef9a24d9482464aa87421813c62fb1cf637ad155444ecb1795c4c61833be"
     }
+  },
+  "r3b": {
+    "upstream_panel_sha256": "a19c31252a042d182ff3337ac5f6d731d28dd61fd15ad4045dbfb8417e7ccb86",
+    "upstream_metadata_sha256": "89f7b167440473472759cdce49c22f6a07a8455c474675a89ca15de7f3161ece",
+    "visual_queue_sha256": "b0ea8631aa4a8dd6bde3b0fc9192fd5775bcc2011b8ca917983daa7089966af7",
+    "inputs_sha256": "d73f7b02b18d8dc758815d7f03bf6341ae7893690ad20ef106ee628e33a9001d",
+    "local_reference_sha256": "68a4fe60a55872fa0ba473f4a917673abe6b0561f24c682c84847833d73c96dd",
+    "protocol_sha256": "43d773c331c0477e3ff39b394ba6e9add42a9b2493d29233dd27c297b735661b",
+    "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+    "prompt_version": "typed-visual-v2.1",
+    "schema_version": 2,
+    "development_panel": 47,
+    "paired_runs": 94,
+    "holdout_executed": false,
+    "qualification": "F2 + typed factors, Strict ranked",
+    "candidate_baseline": "Hybrid + Reserve/D1",
+    "modes": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "Oracle"
+    ],
+    "independent_review": "pending",
+    "application_storage": "isolated",
+    "artifact_sha256": {
+      "factors.ndjson": "3ad23a6b405e469c884af00d7f24309dedeb8e5c51e4b5b4a84521b648be07ec",
+      "metrics.json": "33232efd355f4f725efdca56c0ec1c384d61450d6fd188a2eba24dff4983ee10",
+      "vision.ndjson": "c757c7d874445881373858d274b5fa3018cf94a756a445564515fca45c953837",
+      "wire.ndjson": "9dc0dfb0e856504cb2d660be217f995b7a6abb3c565766355e68fa97bef4bf2a"
+    }
   }
 }

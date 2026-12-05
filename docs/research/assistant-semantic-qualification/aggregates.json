@@ -13798,5 +13798,2585 @@
       "submissions": 0
     },
     "verified_originals": 116
+  },
+  "r3b": {
+    "format": {
+      "A": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 4
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 40
+        },
+        "f1": 0.13636363636363635,
+        "false_positive": 1,
+        "false_negative": 37,
+        "unknown": {
+          "numerator": 41,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "predicted_on_unjudged": 2,
+        "invalid": 0,
+        "macro_f1": 0.05,
+        "coverage": {
+          "photo": 3,
+          "painting": 0,
+          "drawing": 0,
+          "engraving": 0,
+          "illustration": 3,
+          "render": 0,
+          "mixed": 0,
+          "other": 0,
+          "unknown": 41
+        },
+        "matrix": {
+          "photo": {
+            "photo": 3,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 1,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 17
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 7
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 3
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 5
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 4
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 21
+            },
+            "f1": 0.25,
+            "false_positive": 0,
+            "false_negative": 18
+          },
+          "painting": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 7
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 3
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 5
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "f1": 0,
+            "false_positive": 1,
+            "false_negative": 4
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "false_positive": 0,
+            "false_negative": 0
+          }
+        }
+      },
+      "B": {
+        "precision": {
+          "numerator": 13,
+          "denominator": 13
+        },
+        "recall": {
+          "numerator": 13,
+          "denominator": 40
+        },
+        "f1": 0.49056603773584906,
+        "false_positive": 0,
+        "false_negative": 27,
+        "unknown": {
+          "numerator": 33,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "predicted_on_unjudged": 1,
+        "invalid": 0,
+        "macro_f1": 0.488095238095238,
+        "coverage": {
+          "photo": 7,
+          "painting": 1,
+          "drawing": 2,
+          "engraving": 1,
+          "illustration": 3,
+          "render": 0,
+          "mixed": 0,
+          "other": 0,
+          "unknown": 33
+        },
+        "matrix": {
+          "photo": {
+            "photo": 7,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 14
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 1,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 6
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 1,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 2
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 1,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 4
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 3,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 1
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 21
+            },
+            "f1": 0.5,
+            "false_positive": 0,
+            "false_negative": 14
+          },
+          "painting": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 7
+            },
+            "f1": 0.25,
+            "false_positive": 0,
+            "false_negative": 6
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 3
+            },
+            "f1": 0.5,
+            "false_positive": 0,
+            "false_negative": 2
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 5
+            },
+            "f1": 0.3333333333333333,
+            "false_positive": 0,
+            "false_negative": 4
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 4
+            },
+            "f1": 0.8571428571428571,
+            "false_positive": 0,
+            "false_negative": 1
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "false_positive": 0,
+            "false_negative": 0
+          }
+        }
+      },
+      "C": {
+        "precision": {
+          "numerator": 26,
+          "denominator": 31
+        },
+        "recall": {
+          "numerator": 26,
+          "denominator": 40
+        },
+        "f1": 0.7323943661971831,
+        "false_positive": 5,
+        "false_negative": 14,
+        "unknown": {
+          "numerator": 9,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "predicted_on_unjudged": 7,
+        "invalid": 8,
+        "macro_f1": 0.6024908424908424,
+        "coverage": {
+          "photo": 21,
+          "painting": 8,
+          "drawing": 3,
+          "engraving": 2,
+          "illustration": 1,
+          "render": 3,
+          "mixed": 0,
+          "other": 0,
+          "unknown": 9
+        },
+        "matrix": {
+          "photo": {
+            "photo": 17,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 4
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 5,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 2
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 1,
+            "drawing": 1,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 1
+          },
+          "engraving": {
+            "photo": 1,
+            "painting": 0,
+            "drawing": 1,
+            "engraving": 2,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 1
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 1,
+            "render": 2,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 1
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 17,
+              "denominator": 18
+            },
+            "recall": {
+              "numerator": 17,
+              "denominator": 21
+            },
+            "f1": 0.8717948717948718,
+            "false_positive": 1,
+            "false_negative": 4
+          },
+          "painting": {
+            "precision": {
+              "numerator": 5,
+              "denominator": 6
+            },
+            "recall": {
+              "numerator": 5,
+              "denominator": 7
+            },
+            "f1": 0.7692307692307693,
+            "false_positive": 1,
+            "false_negative": 2
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 2
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 3
+            },
+            "f1": 0.4,
+            "false_positive": 1,
+            "false_negative": 2
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 2,
+              "denominator": 2
+            },
+            "recall": {
+              "numerator": 2,
+              "denominator": 5
+            },
+            "f1": 0.5714285714285714,
+            "false_positive": 0,
+            "false_negative": 3
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "f1": 0.4,
+            "false_positive": 0,
+            "false_negative": 3
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 2
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": 0,
+            "false_positive": 2,
+            "false_negative": 0
+          }
+        }
+      },
+      "D": {
+        "precision": {
+          "numerator": 38,
+          "denominator": 40
+        },
+        "recall": {
+          "numerator": 38,
+          "denominator": 40
+        },
+        "f1": 0.95,
+        "false_positive": 2,
+        "false_negative": 2,
+        "unknown": {
+          "numerator": 1,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "predicted_on_unjudged": 6,
+        "invalid": 1,
+        "macro_f1": 0.9180952380952381,
+        "coverage": {
+          "photo": 24,
+          "painting": 8,
+          "drawing": 2,
+          "engraving": 7,
+          "illustration": 3,
+          "render": 2,
+          "mixed": 0,
+          "other": 0,
+          "unknown": 1
+        },
+        "matrix": {
+          "photo": {
+            "photo": 21,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 7,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 1,
+            "drawing": 2,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 5,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 3,
+            "render": 1,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "recall": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "painting": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 8
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "f1": 0.9333333333333333,
+            "false_positive": 1,
+            "false_negative": 0
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 2,
+              "denominator": 2
+            },
+            "recall": {
+              "numerator": 2,
+              "denominator": 3
+            },
+            "f1": 0.8,
+            "false_positive": 0,
+            "false_negative": 1
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "recall": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 4
+            },
+            "f1": 0.8571428571428571,
+            "false_positive": 0,
+            "false_negative": 1
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": 0,
+            "false_positive": 1,
+            "false_negative": 0
+          }
+        }
+      },
+      "Oracle": {
+        "precision": {
+          "numerator": 40,
+          "denominator": 40
+        },
+        "recall": {
+          "numerator": 40,
+          "denominator": 40
+        },
+        "f1": 1,
+        "false_positive": 0,
+        "false_negative": 0,
+        "unknown": {
+          "numerator": 7,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "predicted_on_unjudged": 0,
+        "invalid": 0,
+        "macro_f1": 1,
+        "coverage": {
+          "photo": 21,
+          "painting": 7,
+          "drawing": 3,
+          "engraving": 5,
+          "illustration": 4,
+          "render": 0,
+          "mixed": 0,
+          "other": 0,
+          "unknown": 7
+        },
+        "matrix": {
+          "photo": {
+            "photo": 21,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 7,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 3,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 5,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 4,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "mixed": 0,
+            "other": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "recall": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "painting": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "recall": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "recall": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "false_positive": 0,
+            "false_negative": 0
+          }
+        }
+      }
+    },
+    "background": {
+      "A": {
+        "precision": {
+          "numerator": 7,
+          "denominator": 7
+        },
+        "recall": {
+          "numerator": 7,
+          "denominator": 36
+        },
+        "f1": 0.32558139534883723,
+        "false_positive": 0,
+        "false_negative": 29,
+        "state_accuracy": {
+          "numerator": 7,
+          "denominator": 28
+        },
+        "color_pairs": 25,
+        "unjudged": 19,
+        "affirmative_on_ambiguous": 0,
+        "coverage": {
+          "known": 7,
+          "ambiguous": 0,
+          "absent": 0,
+          "unknown": 40
+        },
+        "matrix": {
+          "known": {
+            "known": 7,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 17
+          },
+          "ambiguous": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "absent": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "B": {
+        "precision": {
+          "numerator": 7,
+          "denominator": 7
+        },
+        "recall": {
+          "numerator": 7,
+          "denominator": 36
+        },
+        "f1": 0.32558139534883723,
+        "false_positive": 0,
+        "false_negative": 29,
+        "state_accuracy": {
+          "numerator": 7,
+          "denominator": 28
+        },
+        "color_pairs": 25,
+        "unjudged": 19,
+        "affirmative_on_ambiguous": 0,
+        "coverage": {
+          "known": 7,
+          "ambiguous": 0,
+          "absent": 0,
+          "unknown": 40
+        },
+        "matrix": {
+          "known": {
+            "known": 7,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 17
+          },
+          "ambiguous": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "absent": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "C": {
+        "precision": {
+          "numerator": 16,
+          "denominator": 22
+        },
+        "recall": {
+          "numerator": 16,
+          "denominator": 36
+        },
+        "f1": 0.5517241379310345,
+        "false_positive": 6,
+        "false_negative": 20,
+        "state_accuracy": {
+          "numerator": 16,
+          "denominator": 28
+        },
+        "color_pairs": 25,
+        "unjudged": 19,
+        "affirmative_on_ambiguous": 1,
+        "coverage": {
+          "known": 31,
+          "ambiguous": 3,
+          "absent": 0,
+          "unknown": 13
+        },
+        "matrix": {
+          "known": {
+            "known": 15,
+            "ambiguous": 2,
+            "absent": 0,
+            "unknown": 7
+          },
+          "ambiguous": {
+            "known": 1,
+            "ambiguous": 1,
+            "absent": 0,
+            "unknown": 1
+          },
+          "absent": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "D": {
+        "precision": {
+          "numerator": 23,
+          "denominator": 35
+        },
+        "recall": {
+          "numerator": 23,
+          "denominator": 36
+        },
+        "f1": 0.647887323943662,
+        "false_positive": 12,
+        "false_negative": 13,
+        "state_accuracy": {
+          "numerator": 22,
+          "denominator": 28
+        },
+        "color_pairs": 25,
+        "unjudged": 19,
+        "affirmative_on_ambiguous": 2,
+        "coverage": {
+          "known": 40,
+          "ambiguous": 3,
+          "absent": 0,
+          "unknown": 4
+        },
+        "matrix": {
+          "known": {
+            "known": 21,
+            "ambiguous": 2,
+            "absent": 0,
+            "unknown": 1
+          },
+          "ambiguous": {
+            "known": 2,
+            "ambiguous": 1,
+            "absent": 0,
+            "unknown": 0
+          },
+          "absent": {
+            "known": 1,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "unknown": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "Oracle": {
+        "precision": {
+          "numerator": 36,
+          "denominator": 36
+        },
+        "recall": {
+          "numerator": 36,
+          "denominator": 36
+        },
+        "f1": 1,
+        "false_positive": 0,
+        "false_negative": 0,
+        "state_accuracy": {
+          "numerator": 28,
+          "denominator": 28
+        },
+        "color_pairs": 25,
+        "unjudged": 19,
+        "affirmative_on_ambiguous": 0,
+        "coverage": {
+          "known": 24,
+          "ambiguous": 3,
+          "absent": 1,
+          "unknown": 19
+        },
+        "matrix": {
+          "known": {
+            "known": 24,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "ambiguous": {
+            "known": 0,
+            "ambiguous": 3,
+            "absent": 0,
+            "unknown": 0
+          },
+          "absent": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 1,
+            "unknown": 0
+          },
+          "unknown": {
+            "known": 0,
+            "ambiguous": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    "subjects": {
+      "A": {
+        "precision": {
+          "numerator": 20,
+          "denominator": 30
+        },
+        "recall": {
+          "numerator": 20,
+          "denominator": 33
+        },
+        "f1": 0.6349206349206349,
+        "false_positive": 10,
+        "false_negative": 13,
+        "unknown": {
+          "numerator": 4,
+          "denominator": 34
+        },
+        "named_pairs": 34,
+        "primary_false_positive": 10,
+        "unjudged_images": 24,
+        "matrix": {
+          "primary": {
+            "primary": 20,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "secondary": {
+            "primary": 7,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "incidental": {
+            "primary": 3,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "absent": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        "per_role": {
+          "primary": {
+            "precision": {
+              "numerator": 20,
+              "denominator": 30
+            },
+            "recall": {
+              "numerator": 20,
+              "denominator": 23
+            },
+            "f1": 0.7547169811320755,
+            "false_positive": 10,
+            "false_negative": 3
+          },
+          "secondary": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 7
+          },
+          "incidental": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 3
+          }
+        }
+      },
+      "B": {
+        "precision": {
+          "numerator": 20,
+          "denominator": 29
+        },
+        "recall": {
+          "numerator": 20,
+          "denominator": 33
+        },
+        "f1": 0.6451612903225806,
+        "false_positive": 9,
+        "false_negative": 13,
+        "unknown": {
+          "numerator": 5,
+          "denominator": 34
+        },
+        "named_pairs": 34,
+        "primary_false_positive": 9,
+        "unjudged_images": 24,
+        "matrix": {
+          "primary": {
+            "primary": 20,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "secondary": {
+            "primary": 7,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "incidental": {
+            "primary": 2,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "absent": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        "per_role": {
+          "primary": {
+            "precision": {
+              "numerator": 20,
+              "denominator": 29
+            },
+            "recall": {
+              "numerator": 20,
+              "denominator": 23
+            },
+            "f1": 0.7692307692307693,
+            "false_positive": 9,
+            "false_negative": 3
+          },
+          "secondary": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 7
+          },
+          "incidental": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 3
+          }
+        }
+      },
+      "C": {
+        "precision": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "recall": {
+          "numerator": 5,
+          "denominator": 33
+        },
+        "f1": 0.2631578947368421,
+        "false_positive": 0,
+        "false_negative": 28,
+        "unknown": {
+          "numerator": 29,
+          "denominator": 34
+        },
+        "named_pairs": 34,
+        "primary_false_positive": 0,
+        "unjudged_images": 24,
+        "matrix": {
+          "primary": {
+            "primary": 4,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 19
+          },
+          "secondary": {
+            "primary": 0,
+            "secondary": 1,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 6
+          },
+          "incidental": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "absent": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        "per_role": {
+          "primary": {
+            "precision": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "recall": {
+              "numerator": 4,
+              "denominator": 23
+            },
+            "f1": 0.2962962962962963,
+            "false_positive": 0,
+            "false_negative": 19
+          },
+          "secondary": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 7
+            },
+            "f1": 0.25,
+            "false_positive": 0,
+            "false_negative": 6
+          },
+          "incidental": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 3
+          }
+        }
+      },
+      "D": {
+        "precision": {
+          "numerator": 21,
+          "denominator": 22
+        },
+        "recall": {
+          "numerator": 21,
+          "denominator": 33
+        },
+        "f1": 0.7636363636363637,
+        "false_positive": 1,
+        "false_negative": 12,
+        "unknown": {
+          "numerator": 12,
+          "denominator": 34
+        },
+        "named_pairs": 34,
+        "primary_false_positive": 0,
+        "unjudged_images": 24,
+        "matrix": {
+          "primary": {
+            "primary": 17,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 6
+          },
+          "secondary": {
+            "primary": 0,
+            "secondary": 4,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 3
+          },
+          "incidental": {
+            "primary": 0,
+            "secondary": 1,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 2
+          },
+          "absent": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 1
+          },
+          "unknown": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        "per_role": {
+          "primary": {
+            "precision": {
+              "numerator": 17,
+              "denominator": 17
+            },
+            "recall": {
+              "numerator": 17,
+              "denominator": 23
+            },
+            "f1": 0.85,
+            "false_positive": 0,
+            "false_negative": 6
+          },
+          "secondary": {
+            "precision": {
+              "numerator": 4,
+              "denominator": 5
+            },
+            "recall": {
+              "numerator": 4,
+              "denominator": 7
+            },
+            "f1": 0.6666666666666666,
+            "false_positive": 1,
+            "false_negative": 3
+          },
+          "incidental": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "false_positive": 0,
+            "false_negative": 3
+          }
+        }
+      },
+      "Oracle": {
+        "precision": {
+          "numerator": 33,
+          "denominator": 33
+        },
+        "recall": {
+          "numerator": 33,
+          "denominator": 33
+        },
+        "f1": 1,
+        "false_positive": 0,
+        "false_negative": 0,
+        "unknown": {
+          "numerator": 0,
+          "denominator": 34
+        },
+        "named_pairs": 34,
+        "primary_false_positive": 0,
+        "unjudged_images": 24,
+        "matrix": {
+          "primary": {
+            "primary": 23,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "secondary": {
+            "primary": 0,
+            "secondary": 7,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          },
+          "incidental": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 3,
+            "absent": 0,
+            "unknown": 0
+          },
+          "absent": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 1,
+            "unknown": 0
+          },
+          "unknown": {
+            "primary": 0,
+            "secondary": 0,
+            "incidental": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        "per_role": {
+          "primary": {
+            "precision": {
+              "numerator": 23,
+              "denominator": 23
+            },
+            "recall": {
+              "numerator": 23,
+              "denominator": 23
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "secondary": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          },
+          "incidental": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "f1": 1,
+            "false_positive": 0,
+            "false_negative": 0
+          }
+        }
+      }
+    },
+    "frozen": {
+      "A": {
+        "full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 21,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 100,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 3.602,
+          "p95_ms": 6.677
+        }
+      },
+      "B": {
+        "full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 21,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 96,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.762,
+          "p95_ms": 9.673
+        }
+      },
+      "C_type": {
+        "full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 21,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 96,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 1,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.41,
+          "p95_ms": 6.116
+        }
+      },
+      "C_type_background": {
+        "full": {
+          "numerator": 19,
+          "denominator": 19
+        },
+        "precision_at5": {
+          "numerator": 19,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 19,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 19,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 98,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 2,
+        "typed_confirmations": 1,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.326,
+          "p95_ms": 5.89
+        }
+      },
+      "C_all": {
+        "full": {
+          "numerator": 19,
+          "denominator": 19
+        },
+        "precision_at5": {
+          "numerator": 19,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 19,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 19,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 98,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 2,
+        "typed_confirmations": 1,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.603,
+          "p95_ms": 6.252
+        }
+      },
+      "D_type": {
+        "full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 21,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 96,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 2,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.332,
+          "p95_ms": 5.784
+        }
+      },
+      "D_type_background": {
+        "full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 21,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 94,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 2,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.27,
+          "p95_ms": 6.192
+        }
+      },
+      "D_all": {
+        "full": {
+          "numerator": 20,
+          "denominator": 20
+        },
+        "precision_at5": {
+          "numerator": 20,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 20,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 20,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 95,
+          "denominator": 200
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 1,
+        "typed_confirmations": 2,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 4.444,
+          "p95_ms": 6.963
+        }
+      },
+      "Oracle": {
+        "full": {
+          "numerator": 22,
+          "denominator": 22
+        },
+        "precision_at5": {
+          "numerator": 22,
+          "denominator": 100
+        },
+        "known_in_window": {
+          "numerator": 22,
+          "denominator": 25
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "qualified_unknown": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        }
+      }
+    },
+    "diagnostic_controls": {
+      "A": {
+        "full": {
+          "numerator": 5,
+          "denominator": 7
+        },
+        "precision_at5": {
+          "numerator": 5,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 5,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 5,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 20,
+          "denominator": 48
+        },
+        "unjudged": 0,
+        "false_supported": 2,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.594,
+          "p95_ms": 3.61
+        }
+      },
+      "B": {
+        "full": {
+          "numerator": 6,
+          "denominator": 7
+        },
+        "precision_at5": {
+          "numerator": 6,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 6,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 19,
+          "denominator": 48
+        },
+        "unjudged": 0,
+        "false_supported": 1,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.404,
+          "p95_ms": 3.571
+        }
+      },
+      "C_type": {
+        "full": {
+          "numerator": 10,
+          "denominator": 13
+        },
+        "precision_at5": {
+          "numerator": 10,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 12,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 2,
+        "conflicts": 0,
+        "typed_confirmations": 14,
+        "typed_proof_cards": 6,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.39,
+          "p95_ms": 4.342
+        }
+      },
+      "C_type_background": {
+        "full": {
+          "numerator": 8,
+          "denominator": 11
+        },
+        "precision_at5": {
+          "numerator": 8,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 8,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 5,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 11,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 2,
+        "conflicts": 2,
+        "typed_confirmations": 14,
+        "typed_proof_cards": 5,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.404,
+          "p95_ms": 3.932
+        }
+      },
+      "C_all": {
+        "full": {
+          "numerator": 8,
+          "denominator": 11
+        },
+        "precision_at5": {
+          "numerator": 8,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 8,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 5,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 11,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 2,
+        "conflicts": 2,
+        "typed_confirmations": 14,
+        "typed_proof_cards": 5,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.418,
+          "p95_ms": 3.831
+        }
+      },
+      "D_type": {
+        "full": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "precision_at5": {
+          "numerator": 10,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 12,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 1,
+        "conflicts": 0,
+        "typed_confirmations": 13,
+        "typed_proof_cards": 5,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.36,
+          "p95_ms": 3.62
+        }
+      },
+      "D_type_background": {
+        "full": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "precision_at5": {
+          "numerator": 10,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 8,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 1,
+        "conflicts": 0,
+        "typed_confirmations": 13,
+        "typed_proof_cards": 5,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.401,
+          "p95_ms": 3.422
+        }
+      },
+      "D_all": {
+        "full": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "precision_at5": {
+          "numerator": 10,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 10,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 8,
+          "denominator": 48
+        },
+        "unjudged": 1,
+        "false_supported": 1,
+        "conflicts": 0,
+        "typed_confirmations": 13,
+        "typed_proof_cards": 5,
+        "qualification_ms": {
+          "n": 7,
+          "p50_ms": 0.396,
+          "p95_ms": 3.887
+        }
+      },
+      "Oracle": {
+        "full": {
+          "numerator": 12,
+          "denominator": 12
+        },
+        "precision_at5": {
+          "numerator": 12,
+          "denominator": 40
+        },
+        "known_in_window": {
+          "numerator": 12,
+          "denominator": 12
+        },
+        "retained": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "qualified_unknown": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "unjudged": 0,
+        "false_supported": 0,
+        "conflicts": 0,
+        "typed_confirmations": 0,
+        "typed_proof_cards": 0,
+        "qualification_ms": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        }
+      }
+    },
+    "attribute": {
+      "C": {
+        "added_branch": 3,
+        "different_rag_windows": 3,
+        "final_full": 20,
+        "final_cards": 22,
+        "final_false_supported": 0,
+        "final_unjudged": 2,
+        "before10": {
+          "numerator": 25,
+          "denominator": 32
+        },
+        "after10": {
+          "numerator": 26,
+          "denominator": 32
+        },
+        "before20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "after20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "retained": {
+          "numerator": 19,
+          "denominator": 21
+        },
+        "bounded_branch_ms": {
+          "n": 20,
+          "p50_ms": 13.958,
+          "p95_ms": 20.288
+        }
+      },
+      "D": {
+        "added_branch": 6,
+        "different_rag_windows": 4,
+        "final_full": 22,
+        "final_cards": 26,
+        "final_false_supported": 0,
+        "final_unjudged": 4,
+        "before10": {
+          "numerator": 25,
+          "denominator": 32
+        },
+        "after10": {
+          "numerator": 27,
+          "denominator": 32
+        },
+        "before20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "after20": {
+          "numerator": 31,
+          "denominator": 32
+        },
+        "retained": {
+          "numerator": 20,
+          "denominator": 21
+        },
+        "bounded_branch_ms": {
+          "n": 20,
+          "p50_ms": 14.371,
+          "p95_ms": 22.869
+        }
+      }
+    },
+    "extraction": {
+      "C": {
+        "valid": {
+          "numerator": 39,
+          "denominator": 47
+        },
+        "attempts": 56,
+        "retries": 9,
+        "panel_wall_ms": 206270.34399999995,
+        "elapsed": {
+          "n": 47,
+          "p50_ms": 2679.158,
+          "p95_ms": 11519.091
+        },
+        "image_bytes": {
+          "n": 47,
+          "p50_bytes": 122490,
+          "p95_bytes": 572185
+        },
+        "request_base64_bytes": {
+          "n": 47,
+          "p50_bytes": 163320,
+          "p95_bytes": 762916
+        },
+        "hints_utf8_bytes": {
+          "n": 47,
+          "p50_bytes": 0,
+          "p95_bytes": 0
+        },
+        "metadata_bytes": {
+          "n": 39,
+          "p50_bytes": 843,
+          "p95_bytes": 1200
+        },
+        "error_counts": {
+          "invalid_structured_metadata": 8,
+          "invalid_json": 0,
+          "missing_required_fields": 0,
+          "generation_limit": 0,
+          "TimeoutError": 0,
+          "ReadTimeout": 0,
+          "HTTPStatusError": 0
+        },
+        "attempt_outcomes": {
+          "vision": 39,
+          "invalid_structured_metadata": 16,
+          "invalid_json": 0,
+          "missing_required_fields": 0,
+          "generation_limit": 1,
+          "TimeoutError": 0,
+          "ReadTimeout": 0,
+          "HTTPStatusError": 0
+        }
+      },
+      "D": {
+        "valid": {
+          "numerator": 46,
+          "denominator": 47
+        },
+        "attempts": 49,
+        "retries": 2,
+        "panel_wall_ms": 145347.191,
+        "elapsed": {
+          "n": 47,
+          "p50_ms": 2134.27,
+          "p95_ms": 6659.614
+        },
+        "image_bytes": {
+          "n": 47,
+          "p50_bytes": 122490,
+          "p95_bytes": 572185
+        },
+        "request_base64_bytes": {
+          "n": 47,
+          "p50_bytes": 163320,
+          "p95_bytes": 762916
+        },
+        "hints_utf8_bytes": {
+          "n": 47,
+          "p50_bytes": 450,
+          "p95_bytes": 625
+        },
+        "metadata_bytes": {
+          "n": 46,
+          "p50_bytes": 924,
+          "p95_bytes": 1091
+        },
+        "error_counts": {
+          "invalid_structured_metadata": 1,
+          "invalid_json": 0,
+          "missing_required_fields": 0,
+          "generation_limit": 0,
+          "TimeoutError": 0,
+          "ReadTimeout": 0,
+          "HTTPStatusError": 0
+        },
+        "attempt_outcomes": {
+          "vision": 46,
+          "invalid_structured_metadata": 2,
+          "invalid_json": 0,
+          "missing_required_fields": 0,
+          "generation_limit": 1,
+          "TimeoutError": 0,
+          "ReadTimeout": 0,
+          "HTTPStatusError": 0
+        }
+      }
+    },
+    "http": {
+      "B": {
+        "real_http": {
+          "n": 16,
+          "p50_ms": 532.569,
+          "p95_ms": 1452.014
+        },
+        "kernel": {
+          "n": 16,
+          "p50_ms": 422.243,
+          "p95_ms": 708.156
+        },
+        "hybrid": {
+          "n": 16,
+          "p50_ms": 97.597,
+          "p95_ms": 214.776
+        },
+        "attribute": {
+          "n": 16,
+          "p50_ms": 287.069,
+          "p95_ms": 467.646
+        },
+        "load_and_verify": {
+          "n": 16,
+          "p50_ms": 5.296,
+          "p95_ms": 6.411
+        },
+        "qualification": {
+          "n": 16,
+          "p50_ms": 2.171,
+          "p95_ms": 11.711
+        },
+        "errors": 0,
+        "four_format_requests": {
+          "unjudged": 12,
+          "shown": 16,
+          "requests": 8,
+          "correct_of_judged": {
+            "numerator": 4,
+            "denominator": 4
+          }
+        }
+      },
+      "C": {
+        "real_http": {
+          "n": 16,
+          "p50_ms": 501.99,
+          "p95_ms": 1267.727
+        },
+        "kernel": {
+          "n": 16,
+          "p50_ms": 401.681,
+          "p95_ms": 630.656
+        },
+        "hybrid": {
+          "n": 16,
+          "p50_ms": 103.462,
+          "p95_ms": 308.174
+        },
+        "attribute": {
+          "n": 16,
+          "p50_ms": 270.863,
+          "p95_ms": 458.393
+        },
+        "load_and_verify": {
+          "n": 16,
+          "p50_ms": 17.747,
+          "p95_ms": 28.262
+        },
+        "qualification": {
+          "n": 16,
+          "p50_ms": 1.973,
+          "p95_ms": 11.694
+        },
+        "errors": 0,
+        "four_format_requests": {
+          "unjudged": 14,
+          "shown": 18,
+          "requests": 8,
+          "correct_of_judged": {
+            "numerator": 4,
+            "denominator": 4
+          }
+        }
+      },
+      "D": {
+        "real_http": {
+          "n": 16,
+          "p50_ms": 571.434,
+          "p95_ms": 1316.696
+        },
+        "kernel": {
+          "n": 16,
+          "p50_ms": 442.08,
+          "p95_ms": 686.808
+        },
+        "hybrid": {
+          "n": 16,
+          "p50_ms": 132.674,
+          "p95_ms": 211.396
+        },
+        "attribute": {
+          "n": 16,
+          "p50_ms": 276.547,
+          "p95_ms": 465.834
+        },
+        "load_and_verify": {
+          "n": 16,
+          "p50_ms": 17.463,
+          "p95_ms": 44.314
+        },
+        "qualification": {
+          "n": 16,
+          "p50_ms": 2.057,
+          "p95_ms": 13.755
+        },
+        "errors": 0,
+        "four_format_requests": {
+          "unjudged": 14,
+          "shown": 18,
+          "requests": 8,
+          "correct_of_judged": {
+            "numerator": 4,
+            "denominator": 4
+          }
+        }
+      }
+    },
+    "live_windows_equal": {
+      "numerator": 8,
+      "denominator": 8
+    },
+    "live_outputs_equal": {
+      "numerator": 6,
+      "denominator": 8
+    },
+    "resource_probe": {
+      "images": 3,
+      "analyses": 6,
+      "all_samples": 34,
+      "active_samples": 33,
+      "gpu_percent": {
+        "n": 33,
+        "min": 6,
+        "median": 57,
+        "max": 100
+      },
+      "gpu_used_mib": {
+        "n": 33,
+        "min": 3455,
+        "median": 7902,
+        "max": 8723
+      },
+      "host_used_mib": {
+        "n": 33,
+        "min": 17248.4,
+        "median": 18090.8,
+        "max": 18505.5
+      }
+    },
+    "verified_originals": 120,
+    "verified_index_points": 511,
+    "review": {
+      "images": 47,
+      "submissions": 0
+    }
   }
 }

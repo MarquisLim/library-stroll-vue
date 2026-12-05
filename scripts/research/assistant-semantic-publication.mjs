@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F and R3A')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a, r3b] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F, R3A and R3B')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -428,6 +428,83 @@ if (r3a) {
         wire:{ profiles:records(study.wire.profiles,['A','B'],wire),
             ...records(study.wire,['identical_retrieval','identical_output'],ratio) },
         review:keys(review,['count','submissions']),verified_originals:number(study.verified.all_originals),
+    }
+}
+if (r3b) {
+    assert(r3a)
+    const data = json(read(r3b,'metrics.json'))
+    const inputBytes = read(r3b,'inputs.json')
+    const inputs = json(inputBytes)
+    const factors = read(r3b,'factors.ndjson').toString().trim().split('\n')
+    const start = JSON.parse(factors[0])
+    const end = JSON.parse(factors.at(-1))
+    const vision = read(r3b,'vision.ndjson').toString().trim().split('\n')
+    const extraction = JSON.parse(vision[0])
+    assert.equal(inputs.holdout_executed,false)
+    assert.equal(inputs.holdout_sha256,frozen.r1_holdout_sha256)
+    assert.equal(start.holdout_sha256,inputs.holdout_sha256)
+    assert.equal(inputs.panel_sha256,sha(read(r3a,'frozen.json')))
+    assert.equal(inputs.metadata_sha256,sha(read(r3a,'metadata.ndjson')))
+    assert.equal(inputs.queue_sha256,sha(read(r3a,'review/packet/queue.json')))
+    assert.equal(start.input_sha256,sha(inputBytes))
+    assert.equal(extraction.inputs_sha256,start.input_sha256)
+    assert.equal(start.protocol_sha256,sha(readFileSync(new URL('assistant-typed-visual-protocol.json',import.meta.url))))
+    assert.equal(start.vision_sha256,sha(read(r3b,'vision.ndjson')))
+    assert.equal(start.reference_sha256,sha(read(r3b,'reference.local.json')))
+    assert.equal(JSON.parse(vision.at(-1)).analyses,94)
+    assert.equal(end.regressions,20)
+    assert.equal(end.panel,47)
+    assert.deepEqual(data.integrity,json(read(r3b,'wire-integrity-before.json')))
+    assert.deepEqual(data.integrity,json(read(r3b,'wire-integrity-after.json')))
+    assert.deepEqual(data.integrity,json(read(r3a,'wire-integrity-after.json')))
+    assert.equal(data.reference.independent_human,false)
+    const modelModes = ['A','B','C','D','Oracle']
+    const variants = ['A','B','C_type','C_type_background','C_all','D_type','D_type_background','D_all','Oracle']
+    const types = ['photo','painting','drawing','engraving','illustration','render','mixed','other','unknown']
+    const states = ['known','ambiguous','absent','unknown']
+    const roles = ['primary','secondary','incidental','absent','unknown']
+    const numbers = (record, labels) => Object.fromEntries(labels.map(label=>[label,number(record[label]??0)]))
+    const score = item => ({ ...records(item,['precision','recall'],ratio), f1:item.f1===null?null:number(item.f1),
+        ...keys(item,['false_positive','false_negative']) })
+    const maybeLatency = value => value.n ? latency(value) : {n:0,p50_ms:null,p95_ms:null}
+    const volume = value => keys(value,['n','p50_bytes','p95_bytes'])
+    const fusion = item => ({ ...records(item,['full','precision_at5','known_in_window','retained','qualified_unknown'],ratio),
+        ...keys(item,['unjudged','false_supported','conflicts','typed_confirmations','typed_proof_cards']), qualification_ms:maybeLatency(item.qualification_ms) })
+    files['protocol.json'].r3b = {
+        upstream_panel_sha256:digest(inputs.panel_sha256),upstream_metadata_sha256:digest(inputs.metadata_sha256),visual_queue_sha256:digest(inputs.queue_sha256),
+        inputs_sha256:digest(start.input_sha256),local_reference_sha256:digest(start.reference_sha256),protocol_sha256:digest(start.protocol_sha256),
+        model_digest:digest(extraction.digest),prompt_version:'typed-visual-v2.1',schema_version:2,development_panel:47,paired_runs:94,holdout_executed:false,
+        qualification:'F2 + typed factors, Strict ranked',candidate_baseline:'Hybrid + Reserve/D1', modes:modelModes,
+        independent_review:'pending',application_storage:'isolated',
+        artifact_sha256:Object.fromEntries(['factors.ndjson','metrics.json','vision.ndjson','wire.ndjson'].map(name=>[name,digest(sha(read(r3b,name)))])),
+    }
+    files['aggregates.json'].r3b = {
+        format:records(data.format,modelModes,value=>({ ...score(value),unknown:ratio(value.unknown),
+            ...keys(value,['macro_classes','predicted_on_unjudged','invalid']),macro_f1:number(value.macro_f1),
+            coverage:numbers(value.coverage,types),matrix:records(value.matrix,types.slice(0,6),row=>keys(row,types)),
+            per_type:records(value.per_type,types.slice(0,6),score) })),
+        background:records(data.background,modelModes,value=>({ ...score(value),state_accuracy:ratio(value.state_accuracy),
+            ...keys(value,['color_pairs','unjudged','affirmative_on_ambiguous']),coverage:numbers(value.coverage,states),
+            matrix:records(value.matrix,states,row=>keys(row,states)) })),
+        subjects:records(data.subjects,modelModes,value=>({ ...score(value),unknown:ratio(value.unknown),
+            ...keys(value,['named_pairs','primary_false_positive','unjudged_images']),matrix:records(value.matrix,roles,row=>keys(row,roles)),
+            per_role:records(value.per_role,roles.slice(0,3),score) })),
+        frozen:records(data.fixed,variants,fusion), diagnostic_controls:records(data.diagnostic_controls,variants,fusion),
+        attribute:records(data.attribute,['C','D'],value=>({ ...keys(value,['added_branch','different_rag_windows','final_full','final_cards','final_false_supported','final_unjudged']),
+            ...records(value,['before10','after10','before20','after20','retained'],ratio),bounded_branch_ms:latency(value.bounded_branch_ms) })),
+        extraction:records(data.extraction,['C','D'],value=>({ valid:ratio(value.valid),...keys(value,['attempts','retries','panel_wall_ms']),elapsed:latency(value.elapsed),
+            ...records(value,['image_bytes','request_base64_bytes','hints_utf8_bytes','metadata_bytes'],volume),
+            error_counts:numbers(value.errors,['invalid_structured_metadata','invalid_json','missing_required_fields','generation_limit','TimeoutError','ReadTimeout','HTTPStatusError']),
+            attempt_outcomes:numbers(value.attempt_outcomes,['vision','invalid_structured_metadata','invalid_json','missing_required_fields','generation_limit','TimeoutError','ReadTimeout','HTTPStatusError']) })),
+        http:records(data.live,['B','C','D'],value=>({ ...records(value,['real_http','kernel','hybrid','attribute','load_and_verify','qualification'],maybeLatency),
+            errors:number(value.errors),four_format_requests:{ ...keys(value.four_format_requests,['unjudged','shown','requests']),
+                correct_of_judged:ratio(value.four_format_requests.correct_of_judged) } })),
+        live_windows_equal:ratio({numerator:data.live_pairs.filter(pair=>pair.same_window).length,denominator:data.live_pairs.length}),
+        live_outputs_equal:ratio({numerator:data.live_pairs.filter(pair=>pair.same_output).length,denominator:data.live_pairs.length}),
+        resource_probe:data.resource_probe===null?null:{ ...keys(data.resource_probe,['images','analyses','all_samples','active_samples']),
+            ...records(data.resource_probe,['gpu_percent','gpu_used_mib','host_used_mib'],row=>row.n?keys(row,['n','min','median','max']):{n:0,min:null,median:null,max:null}) },
+        verified_originals:number(data.verified_originals),verified_index_points:number(data.integrity.points),
+        review:keys(data.reference,['images','submissions']),
     }
 }
 mkdirSync(output, { recursive: true })

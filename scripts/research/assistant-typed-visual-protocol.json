@@ -1,0 +1,18 @@
+{
+  "version":1,
+  "variant_order":"alternate C-D and D-C by frozen alias order",
+  "candidate_factors":["B", "type", "type_background", "all"],
+  "qualification":"F2, Strict, ranked, 10 candidates and at most 5 cards",
+  "branch_factor":"keep archived Hybrid and D1, append at most 4 newly supported panel candidates before the existing Reserve function",
+  "live_cases":["D03","D08","N18","C10","V01","V02","V03","V04"],
+  "controls":[
+    {"id":"T01","query":"Жёлтый фон","ids":[281,292,344,294,288,317,291],"known_full":[292,344],"judged":[281,292,344,294,288,317,291]},
+    {"id":"T02","query":"Photo on a yellow background","ids":[344,281,292,294,288,317,291],"known_full":[292],"judged":[281,292,344,294,288,317,291]},
+    {"id":"T03","query":"Фото на чёрном фоне","ids":[288,281,294,344,292,317,291],"known_full":[294],"judged":[281,292,344,294,288,317,291]},
+    {"id":"T04","query":"Find outfits","ids":[35,481,219,483,317,379],"known_full":[481,483],"judged":[35,481,219,483,317,379]},
+    {"id":"T05","query":"Find a man wearing a costume","ids":[35,481,219,483,317,379],"known_full":[35],"judged":[35,481,219,483,317]},
+    {"id":"T06","query":"Find cormorants","ids":[281,286,288,292,294,282],"known_full":[286],"judged":[281,286,288,292,294,282]},
+    {"id":"T07","query":"Find photos","ids":[421,344,288,292,294,35,481,363,323],"known_full":[288,292,294],"judged":[421,344,288,292,294,35,363]},
+    {"id":"T08","query":"Синий фон","ids":[347,360,363,317,344,281],"known_full":[317],"judged":[317,344,281]}
+  ]
+}
