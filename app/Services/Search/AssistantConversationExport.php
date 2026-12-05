@@ -31,7 +31,8 @@ final class AssistantConversationExport
                 $row = $this->turn($turn, $user, $extended);
                 $assistant = ['role' => 'assistant', 'turn_id' => $turn->id, 'sequence' => $turn->sequence,
                     'created_at' => $turn->created_at->toISOString(), 'status' => $turn->result_status,
-                    'answer' => $row['answer'], 'source_status' => $row['source_status'], ...$turn->replyPayload(), ...$turn->contextPayload()];
+                    'answer' => $row['answer'], 'source_status' => $row['source_status'], ...$turn->replyPayload(), ...$turn->contextPayload(),
+                    ...$turn->executionPayload($row['source_status'])];
                 if (isset($row['natural_answer'])) {
                     $assistant['natural_answer'] = $row['natural_answer'];
                 }

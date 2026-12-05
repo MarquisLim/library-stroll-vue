@@ -34,6 +34,7 @@ class HybridSearchService
         ?Closure $assistantVisibility = null,
         ?Closure $assistantDocuments = null,
         ?Closure $assistantConstraintOrder = null,
+        ?AssistantSearchExplanation $execution = null,
     ): array {
         $trace = AssistantSearchDiagnostics::current();
         $lexicalLimit = config('ai.search.lexical_limit', 50);
@@ -41,12 +42,22 @@ class HybridSearchService
         $rrfK = config('ai.search.rrf_k', 60);
 
         $trace?->used($query);
-        $start = $trace ? hrtime(true) : 0;
-        [$lexicalIds, $lexicalRows, $lexicalDetails] = $this->lexicalCandidates($query, $filters, $lexicalLimit, $assistantVisibility);
+        $profile = $execution?->options->search;
+        $lexicalOnly = $profile === 'lexical';
+        $denseOnly = $profile === 'dense';
+        $start = $trace || $execution ? hrtime(true) : 0;
+        [$lexicalIds, $lexicalRows, $lexicalDetails] = $denseOnly ? [[], [], ['strategy' => 'dense']]
+            : $this->lexicalCandidates($query, $filters, $lexicalLimit, $assistantVisibility);
+        if (! $denseOnly) {
+            $execution?->branch('lexical', $start, fallback: ($lexicalDetails['fallback_reason'] ?? null) === null ? null : 'title_lookup',
+                method: $lexicalDetails['strategy']);
+        }
         if ($trace) {
             $trace->data['filters'] = ['lexical_and_hybrid' => $filters, 'dense' => null, 'qdrant' => null,
                 'assistant_visibility' => ['public', 'policy_view', 'ai_indexing_enabled', 'available_image']];
-            $trace->stage('lexical', $start, count($lexicalIds), ['limit' => $lexicalLimit, ...$lexicalDetails]);
+            if (! $denseOnly) {
+                $trace->stage('lexical', $start, count($lexicalIds), ['limit' => $lexicalLimit, ...$lexicalDetails]);
+            }
             foreach ($lexicalIds as $rank => $id) {
                 $row = $lexicalRows[$rank] ?? null;
                 $trace->candidate($id, ['lexical_rank' => $rank + 1,
@@ -55,10 +66,10 @@ class HybridSearchService
         }
 
         $semanticIds = [];
-        if (config('ai.enabled')) {
-            $semanticIds = $this->semanticSearch($query, $filters, $semanticLimit);
-            if ($assistantDocuments === null && config('ai.rerank_enabled') && $semanticIds !== []) {
-                $semanticIds = $this->rerankSemanticResults($query, $semanticIds);
+        if (! $lexicalOnly && config('ai.enabled')) {
+            $semanticIds = $this->semanticSearch($query, $filters, $semanticLimit, $execution, $denseOnly);
+            if ($profile === null && $assistantDocuments === null && config('ai.rerank_enabled') && $semanticIds !== []) {
+                $semanticIds = $this->rerankSemanticResults($query, $semanticIds, $execution);
             }
         }
 
@@ -82,14 +93,22 @@ class HybridSearchService
 
         $finalLimit = $lexicalLimit + $semanticLimit;
         $start = $trace ? hrtime(true) : 0;
-        $fused = $this->rrf->fuse($rankedLists, $rrfK, $finalLimit);
-        if ($trace) {
+        $singleBranch = $denseOnly || $lexicalOnly;
+        $fused = $singleBranch ? [] : $this->rrf->fuse($rankedLists, $rrfK, $finalLimit);
+        if (! $singleBranch) {
+            $execution?->fused('base', 'rrf', $rrfK);
+        }
+        if ($trace && ! $singleBranch) {
             $trace->stage('rrf', $start, count($fused), ['k' => $rrfK, 'limit' => $finalLimit]);
             foreach ($fused as $rank => $row) {
                 $trace->candidate($row['id'], ['rrf_score' => $row['score'], 'rrf_rank' => $rank + 1]);
             }
         }
-        $fusedIds = array_column($fused, 'id');
+        $fusedIds = match (true) {
+            $denseOnly => array_values(array_unique($semanticIds)),
+            $lexicalOnly => $lexicalIds,
+            default => array_column($fused, 'id'),
+        };
 
         if (empty($fusedIds)) {
             return ['artworks' => collect(), 'total' => 0];
@@ -99,6 +118,7 @@ class HybridSearchService
         if ($assistantDocuments !== null) {
             $result = $this->assistantReranker->rerank($query, $fusedIds, $assistantDocuments, config('ai.assistant_colbert_depth'), 'post_rrf');
             $fusedIds = $result['ids'];
+            $execution?->legacyReranking('post_rrf', $result['fallback_reason'] === null);
             $trace?->colbert($result);
             if ($result['fallback_reason'] === null) {
                 $baseline .= '+colbert_post_rrf';
@@ -137,7 +157,8 @@ class HybridSearchService
         }
 
         if ($trace) {
-            $trace->stage('hybrid', $start, $total, ['page_count' => $paged->count(), 'page' => $page, 'page_size' => $perPage]);
+            $trace->stage($singleBranch ? 'ranked_candidates' : 'hybrid', $start, $total,
+                ['page_count' => $paged->count(), 'page' => $page, 'page_size' => $perPage]);
             foreach ($sorted as $rank => $work) {
                 $trace->candidate($work->id, ['hybrid_rank' => $rank + 1]);
             }
@@ -208,10 +229,10 @@ class HybridSearchService
     /**
      * @return int[]
      */
-    private function semanticSearch(string $query, array $filters, int $limit): array
+    private function semanticSearch(string $query, array $filters, int $limit, ?AssistantSearchExplanation $execution, bool $denseOnly): array
     {
         $trace = AssistantSearchDiagnostics::current();
-        $start = $trace ? hrtime(true) : 0;
+        $start = $trace || $execution ? hrtime(true) : 0;
         try {
             $aiClient = app(AiServiceClient::class);
             $semanticFilters = [];
@@ -228,6 +249,7 @@ class HybridSearchService
                 $trace->data['filters']['dense'] = $semanticFilters;
             }
             $result = $aiClient->search($query, $limit, $semanticFilters);
+            $execution?->branch('dense', $start);
             if ($trace) {
                 $trace->stage('dense', $start, count($result->results),
                     ['limit' => $limit, 'service_ms' => $result->latencyMs, 'scope' => 'after_fastapi_visibility']);
@@ -241,9 +263,11 @@ class HybridSearchService
 
             return $result->artworkIds();
         } catch (\Throwable $e) {
+            $fallback = $denseOnly ? 'dense_unavailable' : 'lexical_only_fallback';
+            $execution?->branch('dense', $start, 'unavailable', $fallback);
             $trace?->stage('dense', $start);
-            $trace?->error('dense', 'lexical_only_fallback', $e instanceof RequestException ? $e->response->status() : null);
-            Log::warning('Semantic search failed, using lexical only.', [
+            $trace?->error('dense', $fallback, $e instanceof RequestException ? $e->response->status() : null);
+            Log::warning($denseOnly ? 'Semantic search failed.' : 'Semantic search failed, using lexical only.', [
                 'exception_type' => $e::class,
             ]);
 
@@ -255,7 +279,7 @@ class HybridSearchService
      * @param  int[]  $denseIds
      * @return int[]
      */
-    private function rerankSemanticResults(string $query, array $denseIds): array
+    private function rerankSemanticResults(string $query, array $denseIds, ?AssistantSearchExplanation $execution): array
     {
         $candidates = array_slice($denseIds, 0, self::RERANK_LIMIT);
         $count = count($candidates);
@@ -276,6 +300,7 @@ class HybridSearchService
                 throw new \UnexpectedValueException('Invalid ColBERT candidate permutation.');
             }
         } catch (\Throwable $e) {
+            $execution?->legacyReranking('dense', false);
             Log::warning('ColBERT reranking failed. Using Dense order.', [
                 'candidates' => $count,
                 'reason' => $e::class,
@@ -289,6 +314,7 @@ class HybridSearchService
             'latency_ms' => $result->latencyMs,
         ]);
 
+        $execution?->legacyReranking('dense', true);
         return [...$rerankedIds, ...array_slice($denseIds, $count)];
     }
 

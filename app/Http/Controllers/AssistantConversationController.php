@@ -54,7 +54,7 @@ class AssistantConversationController extends Controller
             $debug = AssistantSearchDiagnostics::requested($request);
             [$page, $size] = $this->pagination($request);
             $turns = $owned->turns()->useWritePdo()->orderByDesc('sequence')->simplePaginate($size, [
-                'id', 'sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'reply_code', 'context_state', 'created_at', 'updated_at',
+                'id', 'sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'reply_code', 'context_state', 'execution', 'created_at', 'updated_at',
                 ...($debug ? ['diagnostics'] : []),
             ], 'page', $page);
             $references = $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => [
@@ -97,7 +97,8 @@ class AssistantConversationController extends Controller
     {
         $result = $sources->restore($turn->citations(), $resolved, $turn->user_query, $turn->context_state['displayed'] ?? null, $visible);
 
-        return $result + AssistantNaturalAnswer::render($turn->context_state['natural'] ?? null, $result, $resolved);
+        return $result + AssistantNaturalAnswer::render($turn->context_state['natural'] ?? null, $result, $resolved)
+            + $turn->executionPayload($result['source_status']);
     }
 
     public function export(Request $request, string $conversation, AssistantConversationExport $export): Response

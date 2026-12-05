@@ -21,7 +21,8 @@ class AssistantArtworkSearch
     ) {}
 
     /** @return Collection<int, Artwork> */
-    public function retrieve(string $query, User $user, bool $withMetadata = false, ?array $structure = null, array $excludedIds = []): Collection
+    public function retrieve(string $query, User $user, bool $withMetadata = false, ?array $structure = null, array $excludedIds = [],
+        ?AssistantSearchExplanation $execution = null): Collection
     {
         $loadMetadata = fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true);
         $ordering = config('ai.assistant_constraint_reranking_enabled')
@@ -35,17 +36,13 @@ class AssistantArtworkSearch
             : null;
         $existingDepth = config('ai.search.lexical_limit', 50) + config('ai.search.semantic_limit', 50);
         $depth = self::CANDIDATE_LIMIT + min(count($excludedIds), max(0, min(100, $existingDepth) - self::CANDIDATE_LIMIT));
-        if (config('ai.assistant_lexical_metadata_enabled')) {
-            $documents = config('ai.assistant_colbert_post_rrf_enabled') ? $loadMetadata : null;
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth,
-                assistantVisibility: fn (Collection $ids) => $this->visible($ids, $user)->pluck('id'),
-                assistantDocuments: $documents, assistantConstraintOrder: $ordering);
-        } elseif ($ordering !== null) {
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth,
-                assistantConstraintOrder: $ordering);
-        } else {
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth);
-        }
+        $metadataLexical = config('ai.assistant_lexical_metadata_enabled');
+        $visibility = $metadataLexical ? fn (Collection $ids) => $this->visible($ids, $user)->pluck('id') : null;
+        $documents = $metadataLexical && $execution?->options->search === null && config('ai.assistant_colbert_post_rrf_enabled')
+            ? $loadMetadata : null;
+        $options = array_filter(['assistantVisibility' => $visibility, 'assistantDocuments' => $documents,
+            'assistantConstraintOrder' => $ordering, 'execution' => $execution]);
+        $candidates = $this->search->search($query, ['type' => 'image'], 1, $depth, ...$options);
         $ranked = $candidates['artworks']->take($depth)->pluck('id')->unique();
         $ids = $ranked->diff($excludedIds)->take(self::CANDIDATE_LIMIT);
 
@@ -73,14 +70,15 @@ class AssistantArtworkSearch
     }
 
     /** @return Collection<int, Artwork> */
-    public function augment(string $query, ?array $structure, Collection $baseline, User $user, array $excludedIds): Collection
+    public function augment(string $query, ?array $structure, Collection $baseline, User $user, array $excludedIds,
+        ?string $mode = null, ?AssistantSearchExplanation $execution = null): Collection
     {
         $trace = AssistantSearchDiagnostics::current();
         $started = hrtime(true);
         $baseline = $baseline->reject(fn (Artwork $work) => in_array($work->id, $excludedIds, true))->values();
         $baselineIds = $baseline->pluck('id')->all();
-        $mode = config('ai.assistant_attribute_fusion') === 'rrf' ? 'rrf' : 'reserve';
-        $fullSummary = config('ai.assistant_attribute_full_summary_enabled')
+        $mode ??= config('ai.assistant_attribute_fusion') === 'rrf' ? 'rrf' : 'reserve';
+        $fullSummary = $execution?->options->search === null && config('ai.assistant_attribute_full_summary_enabled')
             && config('ai.assistant_rag_full_evidence') === AssistantCanonicalEvidence::SUMMARY;
         try {
             [$ranked, $metadata] = $this->attributes->rank($query, $structure,
@@ -90,15 +88,35 @@ class AssistantArtworkSearch
             $extraWorks = $extra->isEmpty() ? collect() : $this->visible($extra->values(), $user, withMetadata: true)->keyBy('id');
             $works = $baseline->keyBy('id')->union($extraWorks);
             $merging = hrtime(true);
-            $merged = $this->attributes->merge($baselineIds, array_values(array_intersect($ranked, $works->keys()->all())), self::CANDIDATE_LIMIT, $mode);
+            $eligible = array_values(array_intersect($ranked, $works->keys()->all()));
+            $merged = $eligible === [] ? array_slice($baselineIds, 0, self::CANDIDATE_LIMIT)
+                : $this->attributes->merge($baselineIds, $eligible, self::CANDIDATE_LIMIT, $mode);
             $trace?->stage('attribute_fusion', $merging, count($merged), ['mode' => $mode,
                 'hybrid_count' => count($baselineIds), 'attribute_count' => count($ranked)]);
         } catch (Throwable $error) {
+            $execution?->branch('attribute', $started, 'unavailable', 'attribute_unavailable');
             $trace?->error('attribute_retrieval', 'branch_unavailable');
             $trace?->stage('attribute_retrieval', $started, 0, ['fallback' => 'branch_unavailable', 'mode' => $mode]);
             Log::warning('Assistant attribute retrieval unavailable.', ['exception_type' => $error::class]);
 
             return $baseline;
+        }
+
+        $fallback = match ($metadata['fallback']) {
+            null => null,
+            'time_budget', 'corpus_limit' => 'attribute_budget',
+            default => 'attribute_query_unsupported',
+        };
+        $state = match ($fallback) {
+            null => 'completed',
+            'attribute_budget' => 'unavailable',
+            default => 'skipped',
+        };
+        $execution?->branch('attribute', $started, $state,
+            $fallback ?? ($eligible === [] ? 'attribute_no_candidates' : null),
+            $fullSummary ? AssistantCanonicalEvidence::SUMMARY : 'short');
+        if ($eligible !== []) {
+            $execution?->fused('attribute', $mode, $mode === 'rrf' ? (int) config('ai.search.rrf_k') : null);
         }
 
         $added = array_diff($merged, $baselineIds);

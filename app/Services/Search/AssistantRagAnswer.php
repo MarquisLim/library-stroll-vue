@@ -26,26 +26,35 @@ class AssistantRagAnswer
         private ?int $sourceWindow = null,
     ) {}
 
-    public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = [], bool $structureAttempted = false): array
+    public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = [],
+        bool $structureAttempted = false, ?AssistantSearchExplanation $execution = null): array
     {
         $baselineStructure = $structure;
         $parseFailure = null;
-        $attribute = config('ai.assistant_attribute_retrieval_enabled')
+        $options = $execution?->options ?? new AssistantProfileOptions;
+        $fusion = $options->attributeFusion;
+        $attribute = $fusion !== null
             && ($this->composition ?? AssistantAnswerComposer::SELECTION) === AssistantAnswerComposer::SELECTION
             && ($this->packing ?? AssistantRagContext::COMPACT) === AssistantRagContext::COMPACT
             && config('ai.assistant_rag_selection_enabled') && config('ai.assistant_rag_semantic_qualification_enabled')
             && in_array(config('ai.assistant_rag_preselection'), [AssistantSemanticQualification::PRESELECT_COMPOSER,
                 AssistantSemanticQualification::PRESELECT_RANKED], true);
         if ($attribute) {
-            [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
+            [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
             $structureAttempted = true;
         }
-        $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $baselineStructure, excludedIds: $excludedIds);
-        if ($attribute) {
-            $candidates = $this->search->augment($query, $structure, $candidates, $user, $excludedIds);
+        $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $baselineStructure,
+            excludedIds: $excludedIds, execution: $execution);
+        if ($options->search === 'dense' && $execution?->denseUnavailable()) {
+            return $this->semanticEmpty('qualification_unavailable', 'dense_unavailable');
         }
+        if ($attribute) {
+            $candidates = $this->search->augment($query, $structure, $candidates, $user, $excludedIds, $fusion, $execution);
+        }
+        $execution?->candidates($candidates->count());
+
         return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted,
-            parseFailure: $parseFailure);
+            parseFailure: $parseFailure, execution: $execution);
     }
 
     public function previous(string $query, int $limit, User $user, array $scope): array
@@ -80,7 +89,8 @@ class AssistantRagAnswer
     }
 
     private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null,
-        ?array $structure = null, bool $structureAttempted = false, ?string $parseFailure = null): array
+        ?array $structure = null, bool $structureAttempted = false, ?string $parseFailure = null,
+        ?AssistantSearchExplanation $execution = null): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
@@ -116,7 +126,7 @@ class AssistantRagAnswer
             if ($preselect) {
                 $snapshots = $this->context->windowSnapshots($input, $strategy, $window);
                 if ($snapshots !== [] && $parseFailure === null) {
-                    [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
+                    [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
                 }
                 if ($structure !== null && $snapshots !== []) {
                     $started = hrtime(true);
@@ -131,6 +141,9 @@ class AssistantRagAnswer
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
                 }
                 $eligible = AssistantSemanticQualification::eligibleForPolicy($admitted, $policy);
+                if ($decisions !== []) {
+                    $execution?->qualified($decisions, $eligible, $version, $policy, $profile, $visionV1Matching);
+                }
                 $packing = $trace ? hrtime(true) : 0;
                 $facts = $profile === AssistantSemanticQualification::PRESELECT_COMPOSER
                     ? $this->context->packCompact($query, array_replace($eligible, array_intersect_key($snapshots, $eligible)))
@@ -252,7 +265,7 @@ class AssistantRagAnswer
                     default => 'not_selected_by_composer',
                 }, $policy);
             } else {
-                [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
+                [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
                 if ($structure === null) {
                     return $this->semanticEmpty('qualification_unavailable', $parseFailure);
                 }
@@ -365,7 +378,7 @@ class AssistantRagAnswer
         $cards = $preselect ? collect($selected)->mapWithKeys(fn ($ref) => [$ref => $sources->get($ref)]) : $sources->only($selected);
 
         $claims = [];
-        if ($version === AssistantCanonicalEvidence::SUMMARY && AssistantNaturalClaims::enabled() && $structure !== null) {
+        if ($version === AssistantCanonicalEvidence::SUMMARY && AssistantNaturalClaims::enabled($execution?->options->naturalMode) && $structure !== null) {
             $conditions = app(AssistantConstraintEvidence::class)->conditions($structure, semantic: true);
             $referenceById = array_column($references, null, 'artwork_id');
             foreach ($cards as $source => $artwork) {
@@ -382,7 +395,7 @@ class AssistantRagAnswer
             + ($policy === 'grouped' ? ['result_groups' => AssistantSemanticQualification::groups($plan['selections'], $decisions)] : []);
     }
 
-    private function structure(string $query, ?array $structure, bool $attempted): array
+    private function structure(string $query, ?array $structure, bool $attempted, ?AssistantSearchExplanation $execution): array
     {
         if ($structure !== null || $attempted) {
             return [$structure, $structure === null ? 'structure_previous_attempt_failed' : null];
@@ -390,6 +403,7 @@ class AssistantRagAnswer
 
         $started = hrtime(true);
         $parsed = $this->understanding->extract($query, recovery: (bool) config('ai.assistant_query_recovery_enabled'));
+        $execution?->parsed($parsed['structure'], $parsed['method']);
         AssistantSearchDiagnostics::current()?->queryUnderstanding($query, $parsed, $started);
 
         return [$parsed['structure'], $parsed['structure'] === null ? 'structure_'.$parsed['fallback_reason'] : null];

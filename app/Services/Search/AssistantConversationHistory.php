@@ -68,6 +68,7 @@ class AssistantConversationHistory
         ?array $fallbackSourceIds = null,
         ?string $replyCode = null,
         ?array $contextState = null,
+        ?array $execution = null,
     ): AssistantTurn {
         abort_unless(config('ai.assistant_enabled') && config('ai.assistant_history_enabled'), 404);
         if ($status === 'informational'
@@ -76,7 +77,7 @@ class AssistantConversationHistory
             throw ValidationException::withMessages(['reply_code' => 'Invalid informational reply.']);
         }
 
-        return DB::transaction(function () use ($owner, $id, $query, $status, $requestedLimit, $references, $expectedSequence, $verify, $diagnostics, $fallbackSourceIds, $replyCode, $contextState) {
+        return DB::transaction(function () use ($owner, $id, $query, $status, $requestedLimit, $references, $expectedSequence, $verify, $diagnostics, $fallbackSourceIds, $replyCode, $contextState, $execution) {
             $conversation = $owner->assistantConversations()->lockForUpdate()->find($id) ?? abort(404);
             $data = $this->validatedTurn($query, $status, $requestedLimit, $references);
             $turns = $conversation->turns();
@@ -102,7 +103,7 @@ class AssistantConversationHistory
                 }
             }
             $turn = $turns->create(['sequence' => $last + 1, ...$data,
-                'diagnostics' => $diagnostics, 'fallback_source_ids' => $fallbackSourceIds, 'reply_code' => $replyCode,
+                'diagnostics' => $diagnostics, 'fallback_source_ids' => $fallbackSourceIds, 'reply_code' => $replyCode, 'execution' => $execution,
                 ...($contextState === null ? [] : ['context_state' => $contextState])]);
             $conversation->touch();
 

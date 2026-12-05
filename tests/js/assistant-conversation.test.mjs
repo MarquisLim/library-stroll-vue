@@ -137,6 +137,31 @@ test('restores chronological history and deduplicates older and repeated pages',
     assert.equal(chat.turns.value[0].reply.fragments.length, 1)
 })
 
+test('captures the selected profiles at send time and restores public execution from history', async t => {
+    let create
+    let sent
+    const execution = { schema_version: 1, search: { requested_profile: 'intelligent', effective_profile: 'hybrid' },
+        answer: { requested_mode: 'deterministic', effective_mode: 'deterministic' } }
+    const { chat } = fixture(t, {
+        create: () => new Promise(resolve => { create = resolve }),
+        send: async (_id, _query, _signal, _debug, profiles) => {
+            sent = profiles
+            return { ...response(1), execution }
+        },
+        show: async id => historyPage(id, [{ ...saved(1), execution }]),
+    })
+    chat.draft.value = 'Птицы у воды'
+    const profiles = { search_profile: 'intelligent', answer_mode: 'deterministic' }
+    const request = chat.send(profiles)
+    profiles.search_profile = 'lexical'
+    create({ conversation: { id: first } })
+    await request
+    assert.deepEqual(sent, { search_profile: 'intelligent', answer_mode: 'deterministic' })
+    assert.deepEqual(chat.turns.value[0].reply.execution, execution)
+    await chat.loadHistory()
+    assert.deepEqual(chat.turns.value[0].reply.execution, execution)
+})
+
 test('overlapping history uses the newest server version after access is revoked', async t => {
     const { chat } = fixture(t, {
         show: async (id, page) => page === 1

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\AiServiceClient;
+use App\DTOs\AiSearchResult;
 use App\Models\Artwork;
 use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
@@ -14,9 +16,12 @@ use App\Services\Search\AssistantAttributeRetrieval;
 use App\Services\Search\AssistantCanonicalEvidence;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantNaturalClaims;
+use App\Services\Search\AssistantProfileOptions;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\AssistantSavedSources;
+use App\Services\Search\AssistantSearchExplanation;
 use App\Services\Search\HybridSearchService;
+use Fiber;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -25,6 +30,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -70,6 +76,156 @@ class AssistantTurnTest extends TestCase
         } finally {
             parent::tearDown();
         }
+    }
+
+    public function test_explicit_profiles_run_the_selected_branches_and_keep_answer_selection_independent(): void
+    {
+        $this->enableProfiles();
+        $query = 'Найди птиц на жёлтом фоне';
+        $dense = $this->vision('Vector bird', 'A bird against a yellow background.', ['bird']);
+        $lexical = $this->vision($query, 'A bird against a yellow background.', ['bird']);
+        $attribute = $this->vision('Extra bird', 'A bird against a yellow background.', ['bird']);
+        $this->mock(AiServiceClient::class)->shouldReceive('search')->with($query, 50, ['media_type' => 'image'])
+            ->times(7)->andReturn($this->vectorResult($dense));
+        Http::fake([self::NATURAL => Http::sequence()
+            ->push(['version' => 'grounded-v1', 'locale' => 'ru', 'style' => 'contextual', 'claims' => ['c1']], 200, ['X-Assistant-Model-Calls' => '1'])
+            ->push([], 503)]);
+        $this->actingAs($this->owner);
+
+        $post = fn (array $profiles = []) => $this->postJson($this->url(), ['query' => $query, ...$profiles])
+            ->assertCreated()->assertJsonPath('status', 'ok')->assertJsonMissingPath('diagnostics');
+        $implicit = $post();
+        $recommended = $post(['search_profile' => 'intelligent', 'answer_mode' => 'deterministic'])
+            ->assertJsonPath('execution.search.effective_profile', 'intelligent')
+            ->assertJsonPath('execution.answer.llm_calls', 0);
+        $this->assertSame($implicit->json('sources'), $recommended->json('sources'));
+        $this->assertContains($attribute->id, array_column($recommended->json('sources'), 'artwork_id'));
+
+        $post(['search_profile' => 'dense'])->assertJsonCount(1, 'execution.search.branches')
+            ->assertJsonPath('execution.search.branches.0.id', 'dense')->assertJsonPath('sources.0.artwork_id', $dense->id);
+        $post(['search_profile' => 'lexical'])->assertJsonCount(1, 'execution.search.branches')
+            ->assertJsonPath('execution.search.branches.0.id', 'lexical')->assertJsonPath('sources.0.artwork_id', $lexical->id);
+        $hybrid = $post(['search_profile' => 'hybrid'])->assertJsonCount(2, 'execution.search.branches');
+        $planned = $post(['search_profile' => 'hybrid', 'answer_mode' => 'planned'])
+            ->assertJsonPath('execution.answer.effective_mode', 'planned')->assertJsonPath('execution.answer.llm_calls', 1);
+        $fallback = $post(['search_profile' => 'hybrid', 'answer_mode' => 'planned'])
+            ->assertJsonPath('execution.answer.effective_mode', 'deterministic')
+            ->assertJsonPath('execution.answer.fallback', 'answer_planner_unavailable')
+            ->assertJsonPath('execution.answer.llm_calls', null);
+        $this->assertSame($hybrid->json('sources'), $planned->json('sources'));
+        $this->assertSame($hybrid->json('sources'), $fallback->json('sources'));
+
+        // The experimental profile uses the same configured k for both actual fusions.
+        $post(['search_profile' => 'attribute_rrf'])->assertJsonPath('execution.search.effective_profile', 'attribute_rrf')
+            ->assertJsonPath('execution.search.fusion.0.k', 47)->assertJsonPath('execution.search.fusion.1.k', 47);
+        Http::assertSentCount(2);
+    }
+
+    public function test_profiles_are_validated_against_server_capabilities(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_attribute_rrf_profile_enabled' => false, 'ai.assistant_answer_planning_enabled' => false]);
+        Http::fake();
+        $this->neverSearch();
+        $this->actingAs($this->owner);
+        foreach ([
+            ['search_profile' => 'attribute_rrf', 'answer_mode' => 'adaptive'],
+            ['search_profile' => 'DENSE', 'answer_mode' => ['deterministic']],
+            ['search_profile' => ' dense ', 'answer_mode' => null],
+        ] as $options) {
+            $this->postJson($this->url(), ['query' => 'Hello', ...$options])->assertUnprocessable()
+                ->assertJsonValidationErrors(['payload.search_profile', 'payload.answer_mode']);
+        }
+        $this->postJson($this->url(), ['query' => 'Hello', 'rrf_k' => 1])->assertUnprocessable()->assertJsonValidationErrors('payload');
+        $this->postJson('/assistant/search', ['query' => 'Hello', 'search_profile' => 'lexical'])->assertUnprocessable();
+        Http::assertNothingSent();
+    }
+
+    public function test_profile_changes_apply_to_continuation_but_previous_cards_use_saved_sources(): void
+    {
+        $this->enableProfiles();
+        $query = 'Найди птиц на жёлтом фоне';
+        $first = $this->vision($query, 'A bird against a yellow background.', ['bird']);
+        $next = $this->vision('Another bird', 'A bird against a yellow background.', ['bird']);
+        $this->mock(AiServiceClient::class)->shouldReceive('search')->with($query, 50, ['media_type' => 'image'])
+            ->once()->andReturn($this->vectorResult($first, $next));
+        Http::fake();
+        $this->actingAs($this->owner);
+
+        $this->postJson($this->url(), ['query' => $query, 'search_profile' => 'lexical'])->assertCreated()
+            ->assertJsonPath('sources.0.artwork_id', $first->id);
+        $this->postJson($this->url(), ['query' => 'Привет', 'search_profile' => 'hybrid', 'answer_mode' => 'adaptive'])->assertCreated()
+            ->assertJsonPath('status', 'informational')->assertJsonPath('execution.search.branches', [])
+            ->assertJsonPath('execution.answer.effective_mode', 'deterministic');
+        $this->postJson($this->url(), ['query' => 'Опиши первую картинку', 'search_profile' => 'dense'])->assertCreated()
+            ->assertJsonPath('sources.0.artwork_id', $first->id)->assertJsonPath('execution.search.branches', []);
+        $continued = $this->postJson($this->url(), ['query' => 'Покажи ещё', 'search_profile' => 'dense'])->assertCreated()
+            ->assertJsonPath('execution.search.changed_from', 'lexical')->assertJsonPath('execution.search.effective_profile', 'dense')
+            ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $next->id);
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.execution', $continued->json('execution'))
+            ->assertJsonPath('turns.3.execution.search.effective_profile', 'lexical');
+        $export = json_decode($this->get($this->url(false).'/export')->assertOk()->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($continued->json('execution'), $export['messages'][7]['execution']);
+
+        $next->is_private = true;
+        $next->saveQuietly();
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.sources', [])
+            ->assertJsonMissingPath('turns.0.execution.search.qualification');
+        $export = $this->get($this->url(false).'/export')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('Another bird', $export);
+        Http::assertNothingSent();
+    }
+
+    public function test_dense_failure_reports_the_effective_profile_and_retry_starts_fresh(): void
+    {
+        $this->enableProfiles();
+        $query = 'Найди птиц на жёлтом фоне';
+        $work = $this->vision($query, 'A bird against a yellow background.', ['bird']);
+        $attribute = $this->vision('An attribute result', 'A bird against a yellow background.', ['bird']);
+        $client = $this->mock(AiServiceClient::class);
+        $client->shouldReceive('search')->times(3)->ordered()->andThrow(new \RuntimeException('private-service/path'));
+        $client->shouldReceive('search')->once()->ordered()->andReturn($this->vectorResult($work));
+        $this->actingAs($this->owner);
+        $dense = $this->postJson($this->url(), ['query' => $query, 'search_profile' => 'dense'])->assertCreated()
+            ->assertJsonPath('status', 'qualification_unavailable')->assertJsonCount(1, 'execution.search.branches')
+            ->assertJsonPath('execution.search.effective_profile', null)->assertJsonPath('execution.search.fallbacks.0', 'dense_unavailable');
+        $this->assertStringNotContainsString('private-service', $dense->getContent());
+        $this->postJson($this->url(), ['query' => $query, 'search_profile' => 'hybrid'])->assertCreated()
+            ->assertJsonPath('status', 'ok')->assertJsonPath('execution.search.effective_profile', 'lexical')
+            ->assertJsonPath('execution.search.fallbacks.0', 'lexical_only_fallback');
+        $composite = $this->postJson($this->url(), ['query' => $query, 'search_profile' => 'intelligent'])->assertCreated()
+            ->assertJsonPath('execution.search.effective_profile', 'lexical_reserve')
+            ->assertJsonPath('execution.search.fallbacks.0', 'lexical_only_fallback');
+        $this->assertContains($attribute->id, array_column($composite->json('sources'), 'artwork_id'));
+        $this->postJson($this->url(), ['query' => $query, 'search_profile' => 'dense'])->assertCreated()
+            ->assertJsonPath('execution.search.effective_profile', 'dense')->assertJsonPath('execution.search.fallbacks', []);
+    }
+
+    public function test_interleaved_searches_on_shared_services_keep_each_users_profile(): void
+    {
+        $this->enableProfiles();
+        $query = 'Найди птиц на жёлтом фоне';
+        $work = $this->vision($query, 'A bird against a yellow background.', ['bird']);
+        $other = User::factory()->create();
+        $this->mock(AiServiceClient::class)->shouldReceive('search')->once()->andReturnUsing(function () use ($work) {
+            Fiber::suspend();
+
+            return $this->vectorResult($work);
+        });
+        $rag = app(AssistantRagAnswer::class);
+        $run = function (User $user, string $profile) use ($rag, $query) {
+            $execution = new AssistantSearchExplanation(new AssistantProfileOptions($profile, 'deterministic'));
+            $result = $rag->search($query, 5, $user, execution: $execution);
+
+            return array_column($execution->finish('new_search', $result)['search']['branches'], 'id');
+        };
+        $dense = new Fiber(fn () => $run($this->owner, 'dense'));
+        $dense->start();
+        $this->assertSame(['lexical'], $run($other, 'lexical'));
+        $dense->resume();
+        $this->assertSame(['dense'], $dense->getReturn());
+        $this->assertSame('reserve', config('ai.assistant_attribute_fusion'));
+        $this->assertSame('deterministic', config('ai.assistant_natural_mode'));
     }
 
     public function test_first_turn_persists_only_checked_citations_and_reconstructs_them_on_read(): void
@@ -207,12 +363,12 @@ class AssistantTurnTest extends TestCase
         $works = collect(range(1, 4))->map(fn ($i) => $this->image('Work '.$i));
         $search = $this->mock(HybridSearchService::class);
         foreach (['Найди драконов', 'Найди драконов, красных'] as $query) {
-            $search->shouldReceive('search')->once()->ordered()->with($query, ['type' => 'image'], 1, 20)
+            $search->shouldReceive('search')->once()->ordered()->with($query, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
                 ->andReturn(['artworks' => $works->take(1), 'total' => 1]);
         }
         $effective = 'Найди драконов, красных, На белом фоне';
         foreach ([20, 22] as $depth) {
-            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $depth)
+            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $depth, null, null, null, Mockery::type(AssistantSearchExplanation::class))
                 ->andReturn(['artworks' => $works, 'total' => 4]);
         }
         Http::fake([
@@ -247,7 +403,7 @@ class AssistantTurnTest extends TestCase
         config(['ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_query_recovery_enabled' => true]);
         $search = $this->mock(HybridSearchService::class);
         foreach (['Найди птиц', 'Теперь найди тарелки', 'Найди птиц у воды', 'Найди наряды'] as $query) {
-            $search->shouldReceive('search')->once()->ordered()->with($query, ['type' => 'image'], 1, 20)
+            $search->shouldReceive('search')->once()->ordered()->with($query, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
                 ->andReturn(['artworks' => collect(), 'total' => 0]);
         }
         Http::fake();
@@ -273,10 +429,10 @@ class AssistantTurnTest extends TestCase
             'source_media_uuid' => $work->getFirstMedia('artworks')->uuid, 'vision_model' => 'vision-fixture',
             'summary' => 'A red bird sits on a branch.', 'objects' => ['bird']]);
         $search = $this->mock(HybridSearchService::class);
-        $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц', ['type' => 'image'], 1, 20)
+        $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц', ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
             ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
         foreach ([20, 21] as $depth) {
-            $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц, красных', ['type' => 'image'], 1, $depth)
+            $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц, красных', ['type' => 'image'], 1, $depth, null, null, null, Mockery::type(AssistantSearchExplanation::class))
                 ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
         }
         Http::fake([self::COMPOSE => Http::response($this->plan('s1', 'f1'))]);
@@ -487,7 +643,7 @@ class AssistantTurnTest extends TestCase
         $partial = $this->vision('Unknown background', 'A bird is perched on a branch.', ['bird']);
         $supported = $this->vision('Confirmed', 'A bird against a yellow background.', ['bird']);
         $service = $this->mock(HybridSearchService::class);
-        $service->shouldReceive('search')->with($query, ['type' => 'image'], 1, 20)->twice()->andReturn(
+        $service->shouldReceive('search')->with($query, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))->twice()->andReturn(
             ['artworks' => collect([$partial, $supported]), 'total' => 2], ['artworks' => collect([$partial]), 'total' => 1]);
         Http::fake([self::COMPOSE => function ($request) {
             $this->assertSame(['s2'], array_values(array_unique(array_column($request['facts'], 'source_ref'))));
@@ -519,7 +675,7 @@ class AssistantTurnTest extends TestCase
             ['Теперь найди тарелки', 'Теперь найди тарелки', $plate, [$plate]],
         ];
         foreach ($turns as [$input, $effective, , $candidates]) {
-            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $input === 'Покажи ещё' ? 22 : 20)
+            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $input === 'Покажи ещё' ? 22 : 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
                 ->andReturn(['artworks' => collect($candidates), 'total' => count($candidates)]);
         }
         Http::fake();
@@ -544,7 +700,7 @@ class AssistantTurnTest extends TestCase
         AssistantTurn::factory()->for($this->conversation, 'conversation')->create(['sequence' => 1,
             'context_state' => ['theme' => ['start' => 1, 'last' => 1, 'original' => $query, 'effective' => $query,
                 'subject' => $query, 'conditions' => [], 'seen' => $seen], 'displayed' => [], 'anchor' => null]]);
-        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 40)
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 40, null, null, null, Mockery::type(AssistantSearchExplanation::class))
             ->andReturn(['artworks' => $works, 'total' => 23]);
         Http::fake();
         $response = $this->actingAs($this->owner)->postJson($this->url(), ['query' => 'Show more'])->assertCreated()
@@ -1096,7 +1252,7 @@ class AssistantTurnTest extends TestCase
     {
         config(['ai.assistant_context_enabled' => false]);
         Http::fake();
-        $this->mock(HybridSearchService::class)->shouldReceive('search')->twice()->with(self::FIRST, ['type' => 'image'], 1, 20)
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->twice()->with(self::FIRST, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
             ->andReturn(['artworks' => collect(), 'total' => 0]);
 
         $this->actingAs($this->owner);
@@ -1249,9 +1405,25 @@ class AssistantTurnTest extends TestCase
             'ai.assistant_rag_preselection' => $profile]);
     }
 
+    private function enableProfiles(): void
+    {
+        $this->enablePreselection('ranked');
+        config(['ai.enabled' => true, 'ai.assistant_natural_mode' => 'deterministic',
+            'ai.assistant_answer_planning_enabled' => true, 'ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::SUMMARY,
+            'ai.assistant_vision_v1_matching_enabled' => true, 'ai.assistant_rag_partial_policy' => 'strict',
+            'ai.assistant_attribute_retrieval_enabled' => true, 'ai.assistant_attribute_rrf_profile_enabled' => true,
+            'ai.assistant_attribute_fusion' => 'reserve',
+            'ai.search.rrf_k' => 47, 'ai.search.semantic_limit' => 50, 'ai.assistant_lexical_metadata_enabled' => false]);
+    }
+
+    private function vectorResult(Artwork ...$works): AiSearchResult
+    {
+        return new AiSearchResult(array_map(fn (Artwork $work) => ['artwork_id' => $work->id], $works), 'fixture', 0);
+    }
+
     private function search(string $query, array $matches): void
     {
-        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20)
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class))
             ->andReturn(['artworks' => collect($matches), 'total' => count($matches)]);
     }
 

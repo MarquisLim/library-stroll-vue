@@ -23,9 +23,9 @@ class AssistantTurn extends Model
         'informational',
     ];
 
-    protected $fillable = ['sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state'];
+    protected $fillable = ['sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state', 'execution'];
 
-    protected $hidden = ['user_query', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state'];
+    protected $hidden = ['user_query', 'source_references', 'diagnostics', 'fallback_source_ids', 'reply_code', 'context_state', 'execution'];
 
     protected function casts(): array
     {
@@ -38,6 +38,7 @@ class AssistantTurn extends Model
             'fallback_source_ids' => 'array',
             'reply_code' => 'encrypted',
             'context_state' => 'encrypted:array',
+            'execution' => 'encrypted:array',
         ];
     }
 
@@ -63,5 +64,18 @@ class AssistantTurn extends Model
         $notice = $this->context_state['notice'] ?? null;
 
         return $notice === null ? [] : ['context_notice' => $notice];
+    }
+
+    public function executionPayload(?string $sourceStatus = null): array
+    {
+        $execution = $this->execution;
+        if ($execution === null) {
+            return [];
+        }
+        if (in_array($sourceStatus, ['partial', 'unavailable'], true)) {
+            unset($execution['search']['candidates'], $execution['search']['qualification']);
+        }
+
+        return ['execution' => $execution];
     }
 }

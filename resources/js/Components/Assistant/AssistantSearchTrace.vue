@@ -8,6 +8,7 @@ const stages = {
     resolver_context: 'Контекст диалога', resolver: 'Выбор прежних источников', dialogue_plan: 'Определение действия',
     normalizer: 'Нормализация', lexical: 'Лексический поиск', dense: 'Dense Search',
     rrf: 'Объединение RRF', colbert: 'Ранжирование ColBERT', constraints: 'Проверка условий', hybrid: 'Hybrid Search', assistant_visibility: 'Доступные изображения',
+    ranked_candidates: 'Ранжированные кандидаты',
     previous_sources: 'Источники из диалога', rag_pack: 'Подготовка фактов', composer: 'Выбор фактов',
     rag_recheck: 'Проверка источников', final: 'Итоговые карточки',
 }

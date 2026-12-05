@@ -327,7 +327,7 @@ final class AssistantSearchDiagnostics
     {
         $capture = hrtime(true);
         $this->stage('final', $capture, count($sources), ['status' => $status]);
-        $this->data['execution'] = ['retrieval_started' => $this->data['stages']['lexical'] !== null,
+        $this->data['execution'] = ['retrieval_started' => $this->data['stages']['lexical'] !== null || $this->data['stages']['dense'] !== null,
             'composer_started' => $this->data['stages']['composer'] !== null];
         foreach ($sources as $index => $source) {
             $this->candidate($source['artwork_id'], ['final' => true, 'final_rank' => $index + 1]);

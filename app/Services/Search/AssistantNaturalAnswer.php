@@ -25,11 +25,12 @@ final class AssistantNaturalAnswer
         $plan = ['version' => self::VERSION, 'locale' => $locale, 'status' => $result['status'],
             'action' => $action, 'reason' => $reason, 'reply' => $reply, 'style' => 'direct',
             'claims' => array_slice($claims, 0, self::MAX_CLAIMS)];
-        $metrics = ['mode' => $mode, 'requests' => 0, 'model_calls' => 0, 'fallback' => null];
+        $metrics = ['mode' => $mode, 'effective_mode' => 'deterministic', 'requests' => 0, 'model_calls' => 0, 'fallback' => null];
         $complex = $action === 'compare_previous' || ($action === 'describe_previous' && count($claims) > 1);
         if ($claims !== [] && ($mode === 'planned' || ($mode === 'adaptive' && $complex))) {
             [$proposal, $metrics] = $this->propose($plan, $claims, $query, $effective, count($result['sources']), $metrics);
             if ($proposal !== null) {
+                $metrics['effective_mode'] = 'planned';
                 $plan['style'] = $proposal['style'];
                 $plan['claims'] = array_map(fn ($id) => $claims[(int) substr($id, 1) - 1], $proposal['claims']);
             }
@@ -57,6 +58,7 @@ final class AssistantNaturalAnswer
             return [null, $metrics];
         }
         $metrics['requests'] = 1;
+        $metrics['model_calls'] = null;
         $started = hrtime(true);
         try {
             $response = Http::acceptJson()->withHeaders(['X-Assistant-Debug' => '1', 'X-AI-Service-Key' => $key])

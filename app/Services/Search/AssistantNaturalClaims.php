@@ -26,9 +26,9 @@ final class AssistantNaturalClaims
 
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
-    public static function enabled(): bool
+    public static function enabled(?string $mode = null): bool
     {
-        return in_array(config('ai.assistant_natural_mode'), ['deterministic', 'planned', 'adaptive'], true);
+        return in_array($mode ?? config('ai.assistant_natural_mode'), ['deterministic', 'planned', 'adaptive'], true);
     }
 
     public static function search(string $source, array $reference, array $decision, array $conditions): array

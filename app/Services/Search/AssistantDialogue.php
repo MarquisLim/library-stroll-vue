@@ -99,7 +99,7 @@ final class AssistantDialogue
         };
     }
 
-    public function previous(array &$plan, string $query, int $limit, User $user, string $conversation): array
+    public function previous(array &$plan, string $query, int $limit, User $user, string $conversation, ?string $answerMode = null): array
     {
         $anchor = $plan['anchor'];
         if ($plan['turn'] !== null) {
@@ -185,7 +185,7 @@ final class AssistantDialogue
             $result['sources'][] = ['source_ref' => $source, ...AssistantArtworkSearch::card($work)];
             $result['answer'][] = ['source_ref' => $source, 'fact_ref' => $ref, 'text' => $this->facts->render($ref, $facts[$ref]['value'], query: $query)];
             $result['references'][] = AssistantSavedSources::reference($work, $snapshot, $ref);
-            if (AssistantNaturalClaims::enabled()) {
+            if (AssistantNaturalClaims::enabled($answerMode)) {
                 $offers = app(AssistantNaturalClaims::class)->previous($query, $plan['action'], $source, $work, $snapshot);
                 $result['natural_claims'] = [...($result['natural_claims'] ?? []), ...$offers];
             }

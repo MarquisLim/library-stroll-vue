@@ -131,5 +131,6 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
         ...(naturalAnswer ? { naturalAnswer } : {}),
         ...(possibleResults.length ? { possibleResults, possibleHeading: english ? 'Possible matches' : 'Возможные совпадения' } : {}),
+        ...(data.execution?.schema_version === 1 ? { execution: data.execution } : {}),
         ...(Object.hasOwn(data, 'diagnostics') ? { diagnostics: data.diagnostics } : {}) }
 }

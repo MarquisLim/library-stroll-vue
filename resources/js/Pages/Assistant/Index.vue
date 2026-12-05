@@ -9,7 +9,8 @@ import AssistantWelcome from '@/Components/Assistant/AssistantWelcome.vue'
 import { useAssistantConversation } from '@/composables/useAssistantConversation.js'
 import { useAssistantSearch } from '@/composables/useAssistantSearch.js'
 
-const props = defineProps({ historyEnabled: Boolean, dialogueEnabled: Boolean, contextEnabled: Boolean, debugAvailable: Boolean, dialogueQueryLimit: { type: Number, default: 500 } })
+const props = defineProps({ historyEnabled: Boolean, dialogueEnabled: Boolean, contextEnabled: Boolean, debugAvailable: Boolean,
+    assistantProfiles: Object, dialogueQueryLimit: { type: Number, default: 500 } })
 const local = reactive(useAssistantSearch())
 const history = reactive(useAssistantConversation(undefined, props.dialogueQueryLimit))
 const debug = ref(false)

@@ -31,6 +31,7 @@ use App\Http\Controllers\User\BlockController;
 use App\Http\Controllers\User\UserController;
 use App\Http\Middleware\AuthorizeAssistantSearch;
 use App\Services\Search\AssistantSearchDiagnostics;
+use App\Services\Search\AssistantProfiles;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -64,6 +65,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'auth:web',
             'dialogueEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled'),
             'contextEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled') && config('ai.assistant_context_enabled'),
             'dialogueQueryLimit' => config('ai.assistant_history.max_query_chars'),
+            'assistantProfiles' => fn () => app(AssistantProfiles::class)->catalog(),
             ...(AssistantSearchDiagnostics::allowed(request()->user()) ? ['debugAvailable' => true] : []),
         ]))
             ->name('assistant.index');

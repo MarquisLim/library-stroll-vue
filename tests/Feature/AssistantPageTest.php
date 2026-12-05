@@ -30,6 +30,12 @@ class AssistantPageTest extends TestCase
         $this->get(route('assistant.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Assistant/Index')
             ->where('canUseAssistant', true)
+            ->where('assistantProfiles.schema_version', 1)
+            ->where('assistantProfiles.search_profiles.0.id', 'intelligent')
+            ->where('assistantProfiles.search_profiles.0.available', false)
+            ->where('assistantProfiles.answer_modes.0.id', 'deterministic')
+            ->where('assistantProfiles.answer_modes.0.available', false)
+            ->where('assistantProfiles.teaching.rrf.formula', 'RRF(d) = sum(1 / (k + rank_i(d)))')
             ->missing('ai')
             ->missing('assistant'));
 
