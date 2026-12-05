@@ -80,13 +80,14 @@ final class AssistantSemanticQualification
         return $groups['supported'] + $groups['partial'];
     }
 
+    public static function eligibleForPolicy(array $selections, string $policy): array
+    {
+        return $policy === 'strict' ? array_filter($selections, fn ($selection) => $selection['match'] === 'supported') : $selections;
+    }
+
     public static function output(array $selections, string $policy, int $limit): array
     {
-        if ($policy === 'strict') {
-            $selections = array_filter($selections, fn ($selection) => $selection['match'] === 'supported');
-        }
-
-        return array_slice(array_values($selections), 0, min($limit, 5));
+        return array_slice(array_values(self::eligibleForPolicy($selections, $policy)), 0, min($limit, 5));
     }
 
     public static function groups(array $selections, array $decisions): array

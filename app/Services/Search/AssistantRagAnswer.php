@@ -106,7 +106,7 @@ class AssistantRagAnswer
         $configuredPolicy = config('ai.assistant_rag_partial_policy');
         $policy = $preselect && in_array($configuredPolicy, ['strict', 'grouped'], true) ? $configuredPolicy : 'mixed';
         $qualificationSnapshots = [];
-        $decisions = $admitted = [];
+        $decisions = $admitted = $eligible = [];
         $initial = $candidates->mapWithKeys(fn (Artwork $artwork, int $index) => ['s'.($index + 1) => $artwork]);
         $refs = $initial->map(fn (Artwork $artwork) => $artwork->id);
         if ($evidence === null) {
@@ -129,9 +129,10 @@ class AssistantRagAnswer
                     $admitted = $this->qualification->admitted($decisions, $version === null ? null : $snapshots);
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
                 }
+                $eligible = AssistantSemanticQualification::eligibleForPolicy($admitted, $policy);
                 $packing = $trace ? hrtime(true) : 0;
                 $facts = $profile === AssistantSemanticQualification::PRESELECT_COMPOSER
-                    ? $this->context->packCompact($query, array_replace($admitted, array_intersect_key($snapshots, $admitted)))
+                    ? $this->context->packCompact($query, array_replace($eligible, array_intersect_key($snapshots, $eligible)))
                     : [];
             } else {
                 [$facts, $snapshots] = $this->context->prepare($query, $input, $strategy, $window);
@@ -174,8 +175,8 @@ class AssistantRagAnswer
         if ($preselect && $snapshots !== [] && $parseFailure !== null) {
             return $this->semanticEmpty('qualification_unavailable', $parseFailure);
         }
-        if ($preselect && $admitted !== [] && $profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $facts === []) {
-            $trace?->qualifications($decisions, $initial, [], 'no_fact_packed');
+        if ($preselect && $eligible !== [] && $profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $facts === []) {
+            $trace?->qualifications($decisions, $initial, [], 'no_fact_packed', $policy);
 
             return $this->semanticEmpty('qualification_unavailable', 'no_packed_evidence');
         }
@@ -197,7 +198,7 @@ class AssistantRagAnswer
             return $this->result('insufficient_evidence', [], $initial->take($limit), [], $scope ?? []);
         }
 
-        $runComposer = ! $preselect || ($profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $admitted !== []);
+        $runComposer = ! $preselect || ($profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $eligible !== []);
         $started = hrtime(true);
         $plan = match (true) {
             ! $runComposer => ['action' => $admitted === [] ? 'insufficient_evidence' : 'compose',
@@ -205,6 +206,9 @@ class AssistantRagAnswer
             $improved => $this->composer->compose($query, $facts, $strategy, $mode),
             default => $this->composer->compose($query, $facts, $strategy),
         };
+        if ($preselect && ! $runComposer) {
+            $trace?->stage('source_selection', $started, count($plan['selections']));
+        }
         if ($improved && ! $semantic && ($plan['action'] ?? null) === 'compose') {
             if ($mode === AssistantAnswerComposer::SELECTION) {
                 $plan['selections'] = array_map(fn ($selection) => $selection + ['match' => 'supported'], array_slice($plan['selections'], 0, $limit));
@@ -229,20 +233,22 @@ class AssistantRagAnswer
         if ($semantic) {
             if ($plan === null) {
                 if ($preselect) {
-                    $trace?->qualifications($decisions, $initial, [], 'composer_failed');
+                    $trace?->qualifications($decisions, $initial, [], 'composer_failed', $policy);
                 }
                 return $this->semanticEmpty('qualification_unavailable', 'composer_failed');
             }
             if ($preselect) {
                 if ($runComposer) {
+                    $selecting = hrtime(true);
                     $selected = array_fill_keys(array_column($plan['selections'], 'source_ref'), true);
                     $plan['selections'] = AssistantSemanticQualification::output(array_intersect_key($admitted, $selected), $policy, $limit);
+                    $trace?->stage('source_selection', $selecting, count($plan['selections']));
                 }
                 $trace?->qualifications($decisions, $initial, array_column($plan['selections'], 'source_ref'), match (true) {
                     ! $runComposer => 'outside_ranked_limit',
                     $plan['action'] !== 'compose' => 'composer_abstained',
                     default => 'not_selected_by_composer',
-                });
+                }, $policy);
             } else {
                 [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted);
                 if ($structure === null) {
@@ -273,12 +279,13 @@ class AssistantRagAnswer
             if ($sources->isEmpty()) {
                 return $this->semanticEmpty('no_results', 'no_candidates');
             }
-            if ($policy === 'strict' && $admitted !== [] && ! in_array('supported', array_column($admitted, 'match'), true)) {
+            $visibleAdmitted = array_intersect_key($admitted, $sources->all());
+            if ($policy === 'strict' && $visibleAdmitted !== [] && ! in_array('supported', array_column($visibleAdmitted, 'match'), true)) {
                 return $this->semanticEmpty('insufficient_evidence', 'only_partial_matches');
             }
             $visibleDecisions = array_intersect_key($decisions, $sources->all());
             if ($preselect && $runComposer && $plan['action'] === 'insufficient_evidence'
-                && ($visibleAdmitted = array_intersect_key($admitted, $sources->all())) !== []) {
+                && $visibleAdmitted !== []) {
                 return $this->semanticEmpty('insufficient_evidence', in_array('supported', array_column($visibleAdmitted, 'match'), true)
                     ? 'composer_abstained_with_supported' : 'composer_abstained_with_partial');
             }

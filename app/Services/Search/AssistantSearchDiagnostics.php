@@ -33,6 +33,7 @@ final class AssistantSearchDiagnostics
         $flags = ['enabled', 'assistant_enabled', 'assistant_llm_enabled', 'assistant_rag_enabled',
             'assistant_rag_selection_enabled', 'assistant_rag_evidence_enabled', 'assistant_rag_semantic_qualification_enabled',
             'assistant_query_recovery_enabled', 'assistant_attribute_retrieval_enabled',
+            'assistant_attribute_full_summary_enabled',
             'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',
@@ -50,13 +51,14 @@ final class AssistantSearchDiagnostics
             'llm_calls' => array_fill_keys(['intent', 'normalizer', 'resolver', 'composer'], 0),
             'filters' => null,
             'stages' => array_fill_keys(['recent_history', 'intent', 'query_understanding', 'resolver_context', 'resolver', 'normalizer', 'lexical', 'dense',
-                'rrf', 'colbert', 'constraints', 'hybrid', 'assistant_visibility', 'attribute_retrieval',
-                'previous_sources', 'rag_pack', 'composer', 'rag_recheck', 'final'], null),
+                'rrf', 'colbert', 'constraints', 'hybrid', 'assistant_visibility', 'attribute_retrieval', 'attribute_fusion',
+                'previous_sources', 'rag_pack', 'composer', 'source_selection', 'rag_recheck', 'final'], null),
             'dense_service' => null,
             'rag' => null,
             'performance' => ['total_ms' => null, 'capture_ms' => null],
             'configuration' => [
                 'flags' => array_combine($flags, array_map(fn ($flag) => (bool) config('ai.'.$flag), $flags)),
+                'attribute_fusion' => config('ai.assistant_attribute_fusion') === 'rrf' ? 'rrf' : 'reserve',
                 'rag_preselection' => match (config('ai.assistant_rag_preselection')) {
                     AssistantSemanticQualification::PRESELECT_COMPOSER => AssistantSemanticQualification::PRESELECT_COMPOSER,
                     AssistantSemanticQualification::PRESELECT_RANKED => AssistantSemanticQualification::PRESELECT_RANKED,
@@ -246,7 +248,7 @@ final class AssistantSearchDiagnostics
         }
     }
 
-    public function qualifications(array $decisions, Collection $sources, array $selected, string $eligibleOmission = 'not_selected_by_composer'): void
+    public function qualifications(array $decisions, Collection $sources, array $selected, string $eligibleOmission = 'not_selected_by_composer', string $policy = 'mixed'): void
     {
         $rows = [];
         foreach ($decisions as $source => $decision) {
@@ -264,7 +266,12 @@ final class AssistantSearchDiagnostics
             $row = [...$decision, 'artwork_id' => $work->id, 'source_ref' => $source, 'facts' => $facts,
                 'metadata_schema_version' => $work->aiMetadata?->metadata_schema_version,
                 'prompt_version' => $work->aiMetadata?->prompt_version,
-                'exclusion_reason' => $kept ? null : ($eligible ? $eligibleOmission : $decision['reason'])];
+                'exclusion_reason' => match (true) {
+                    $kept => null,
+                    $policy === 'strict' && $decision['state'] === 'partial' => 'excluded_by_partial_policy',
+                    $eligible => $eligibleOmission,
+                    default => $decision['reason'],
+                }];
             if (! $eligible) {
                 $this->exclude($work->id, 'semantic_'.$decision['state']);
             }

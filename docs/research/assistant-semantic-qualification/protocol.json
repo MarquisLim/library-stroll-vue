@@ -216,5 +216,48 @@
     "controls": 9,
     "holdout_executed": false,
     "visual_review": "pending_independent_human_review"
+  },
+  "r2c_2f": {
+    "source_r2c_2_sha256": "5f13cf8bf6959914b5a7362777fc2a632276507a79df9caeaaa9f0fbb0a537e5",
+    "source_r2c_2r_sha256": "49ada9e64b55257301b85b060dcc3ba0cf915d8d9d05ed2f4d5dc82c999d2716",
+    "retrieval_sha256": "4e4802e9fdfd03ffde664851ac6f3fbad0122c0d366a43648a90c36a3fd1398c",
+    "visual_queue_sha256": "38795cd269577eeb83f34a73dcffd5afb173bfcae9bc83f1696de6345d89f3f4",
+    "supplemental_queue_sha256": "7028f281f91ccc45c03b88f7d5623a3c6467956391717ff9c7f30e5d96221366",
+    "holdout_executed": false,
+    "evidence": "vision-summary-v2",
+    "policy": "strict",
+    "selection": "ranked",
+    "branch_evidence": "short",
+    "candidate_budget": 50,
+    "http_candidate_budget": 20,
+    "rag_window": 10,
+    "displayed_maximum": 5,
+    "rrf_k": 60,
+    "bootstrap_iterations": 10000,
+    "bootstrap_seed": 2542026,
+    "nDCG_gains": [
+      3,
+      1,
+      0
+    ],
+    "variants": [
+      "Hybrid",
+      "Hybrid+Reserve",
+      "Hybrid+two-level-RRF"
+    ],
+    "diagnostic_factors": [
+      "mixed",
+      "strict-composer-on-C",
+      "full-summary-retrieval"
+    ],
+    "provisional_profile": "Hybrid+Reserve/D1/F2/Strict/ranked",
+    "visual_review": "pending_independent_human_review",
+    "artifact_sha256": {
+      "factors.ndjson": "4a9f5ed45969c6ce22ea6aab5b4b5a207d5cededf16c798d79493dcec3407505",
+      "http.ndjson": "fd9fa60378876d93f8f1dfea22f54a2110c678b3fc35c49529d65ab29d028ab4",
+      "wire.ndjson": "73eec62f9f8863262360092e9d3a0ebd3c67c4a903ca63fc066d7355f4f64fa6",
+      "metrics.json": "ba6ab8c214af7bb420d8979474a56f42bd8de1b4eae40ae416c676cbb6c4b5d9",
+      "wire-metrics.json": "c8379e1a9762705c7a134f477261a606dcfa30d6b8dbab52890b6f199bfdb412"
+    }
   }
 }

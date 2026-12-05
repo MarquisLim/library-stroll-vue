@@ -3,7 +3,9 @@ param(
     [string]$R1 = 'storage/app/ai-stage-05-04/5.4-2c-r1',
     [string]$R2C1 = 'storage/app/ai-stage-05-04/5.4-2c-r2c-1',
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Retrieve','Answers','Http','Pool','Metrics')][string]$Phase = 'Retrieve'
+    [ValidateSet('Retrieve','Answers','Http','Pool','Metrics','FusionHttp','Fusion','FusionWire')][string]$Phase = 'Retrieve',
+    [string]$FusionBaseline = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2',
+    [string]$FusionEvidence = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2r'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,8 +14,9 @@ $destination = [IO.Path]::GetFullPath($Output).Replace('\', '/')
 $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm')
 $sidecar = "assistant-attribute-$PID"
 $startedSidecar = $false
-$outputs = @{ Retrieve = 'retrieval'; Answers = 'answers'; Http = 'http' }
-$script = @{ Retrieve = 'assistant-attribute-retrieval.php'; Answers = 'assistant-attribute-answers.php'; Http = 'assistant-attribute-http.php' }[$Phase]
+$outputs = @{ Retrieve = 'retrieval'; Answers = 'answers'; Http = 'http'; FusionHttp = 'http'; Fusion = 'factors'; FusionWire = 'wire' }
+$script = @{ Retrieve = 'assistant-attribute-retrieval.php'; Answers = 'assistant-attribute-answers.php'; Http = 'assistant-attribute-http.php';
+    FusionHttp = 'assistant-attribute-http.php'; Fusion = 'assistant-fusion-benchmark.php'; FusionWire = 'assistant-fusion-wire.php' }[$Phase]
 
 Push-Location $root
 try {
@@ -84,17 +87,32 @@ with httpx.Client(base_url=settings.qdrant_url, headers=headers, timeout=10) as 
 encoded = json.dumps(sorted(points, key=lambda point: str(point['id'])), sort_keys=True, separators=(',', ':')).encode()
 print(json.dumps({'models': digests, 'points': len(points), 'qdrant_sha256': hashlib.sha256(encoded).hexdigest()}))
 '@
-    $digest = (Get-Content -Raw "$destination/inputs.json" | ConvertFrom-Json).digests
+    $fusionPhase = $Phase -in @('Fusion','FusionHttp','FusionWire')
+    $frozen = if ($fusionPhase) { (Resolve-Path $FusionBaseline).Path.Replace('\', '/') } else { $destination }
+    $digest = (Get-Content -Raw "$frozen/inputs.json" | ConvertFrom-Json).digests
     $before = $verify | docker exec -i $sidecar python - $digest.chat $digest.embedding $digest.vision
     if ($LASTEXITCODE -ne 0) { throw 'Model or index verification failed.' }
     $before | Set-Content -Encoding utf8 "$destination/$($outputs[$Phase])-integrity-before.json"
     $prior = (Resolve-Path $R2C1).Path.Replace('\', '/')
-    $php = @('-T', '-v', "${root}/scripts/research:/audit:ro", '-v', "${destination}:/data:ro", '-v', "${prior}:/r2c1:ro",
+    $extra = @()
+    if ($fusionPhase) {
+        $archive = (Resolve-Path $R1).Path.Replace('\', '/')
+        $evidence = (Resolve-Path $FusionEvidence).Path.Replace('\', '/')
+        $extra = @('-v', "${archive}:/r1:ro", '-v', "${evidence}:/r2c2r:ro")
+    }
+    $php = @('-T', '-v', "${root}/scripts/research:/audit:ro", '-v', "${frozen}:/data:ro", '-v', "${prior}:/r2c1:ro",
         '-v', "${root}/app:/var/www/html/app:ro", '-v', "${root}/config:/var/www/html/config:ro",
         '-v', "${root}/routes:/var/www/html/routes:ro", '-e', "AI_SERVICE_URL=http://${sidecar}:8001",
-        '-e', 'APP_CONFIG_CACHE=/tmp/attribute-config.php', '-e', 'CACHE_STORE=array', '-e', 'SESSION_DRIVER=array', 'app', 'php')
-    docker @compose @php "/audit/$script" | Set-Content -Encoding utf8 $target
-    if ($LASTEXITCODE -ne 0) { throw 'The research phase did not complete.' }
+        '-e', 'APP_CONFIG_CACHE=/tmp/attribute-config.php', '-e', 'CACHE_STORE=array', '-e', 'SESSION_DRIVER=array') + $extra + @('app', 'php')
+    if ($Phase -eq 'FusionHttp') {
+        foreach ($profile in @('A','B','C','C_D2')) {
+            docker @compose @php "/audit/$script" "--fusion=$profile" | Add-Content -Encoding utf8 $target
+            if ($LASTEXITCODE -ne 0) { throw "HTTP profile $profile did not complete." }
+        }
+    } else {
+        docker @compose @php "/audit/$script" | Set-Content -Encoding utf8 $target
+        if ($LASTEXITCODE -ne 0) { throw 'The research phase did not complete.' }
+    }
     $last = Get-Content -LiteralPath $target -Tail 1 | ConvertFrom-Json
     if ($last.kind -ne 'completed') { throw 'The research phase did not emit a completion marker.' }
     $after = $verify | docker exec -i $sidecar python - $digest.chat $digest.embedding $digest.vision

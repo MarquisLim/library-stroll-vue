@@ -6,6 +6,7 @@ use App\Models\Artwork;
 use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
 use App\Models\User;
+use App\Services\AiService\AssistantQueryRules;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use App\Services\AiService\ArtworkIndexingService;
@@ -231,10 +232,11 @@ class AssistantTurnTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_attribute_retrieval_adds_only_current_public_sources_with_a_bound_background(): void
+    #[DataProvider('attributeModes')]
+    public function test_attribute_retrieval_adds_only_current_public_sources_with_a_bound_background(string $mode): void
     {
         $this->enablePreselection('ranked');
-        config(['ai.assistant_attribute_retrieval_enabled' => true]);
+        config(['ai.assistant_attribute_retrieval_enabled' => true, 'ai.assistant_attribute_fusion' => $mode]);
         $query = 'Yellow background';
         $palette = $this->vision('Yellow object', 'A yellow bird against a black background.', ['bird']);
         $palette->aiMetadata()->update(['colors' => '["yellow"]']);
@@ -253,6 +255,38 @@ class AssistantTurnTest extends TestCase
             ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $supported->id)
             ->assertJsonPath('sources.0.source_ref', 's2')->assertJsonPath('answer.0.match', 'supported');
         Http::assertNothingSent();
+    }
+
+    public static function attributeModes(): array
+    {
+        return ['reserve' => ['reserve'], 'rrf' => ['rrf']];
+    }
+
+    public function test_attribute_rrf_deduplicates_preserves_ties_and_falls_back_to_hybrid(): void
+    {
+        $search = app(AssistantAttributeRetrieval::class);
+        $this->assertSame([2, 1, 4], $search->merge([1, 2, 2, 3], [4, 2, 4], 3, 'rrf'));
+        $this->assertSame([3, 2], $search->merge([3, 3, 2, 1], [], 2, 'rrf'));
+    }
+
+    public function test_full_summary_attribute_branch_recovers_late_evidence_and_drops_an_over_budget_result(): void
+    {
+        $artwork = $this->vision('Bright', str_repeat('A textured study. ', 20).' A bird against a yellow background.', ['bird']);
+        $query = 'Yellow background';
+        $structure = AssistantQueryRules::parse($query);
+        $branch = app(AssistantAttributeRetrieval::class);
+        $load = fn () => collect([$artwork->fresh(['aiMetadata', 'media', 'tags'])]);
+
+        $this->assertSame([], $branch->rank($query, $structure, $load, 20)[0]);
+        $this->assertSame([$artwork->id], $branch->rank($query, $structure, $load, 20, fullSummary: true)[0]);
+        [$ids, $stats] = $branch->rank($query, $structure, function () use ($load) {
+            usleep(610_000);
+
+            return $load();
+        }, 20, fullSummary: true);
+        $this->assertSame([], $ids);
+        $this->assertSame('time_budget', $stats['fallback']);
+        $this->assertSame([9, 8], $branch->merge([9, 8, 7], $ids, 2, 'rrf'));
     }
 
     public function test_attribute_retrieval_abstains_before_loading_if_structure_omits_required_conditions(): void
@@ -344,6 +378,30 @@ class AssistantTurnTest extends TestCase
         ];
     }
 
+    public function test_strict_composer_uses_only_supported_sources_and_skips_the_model_for_only_partial_sources(): void
+    {
+        $this->enablePreselection('composer');
+        config(['ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::SUMMARY, 'ai.assistant_rag_partial_policy' => 'strict']);
+        $query = 'Find birds on a yellow background';
+        $partial = $this->vision('Unknown background', 'A bird is perched on a branch.', ['bird']);
+        $supported = $this->vision('Confirmed', 'A bird against a yellow background.', ['bird']);
+        $service = $this->mock(HybridSearchService::class);
+        $service->shouldReceive('search')->with($query, ['type' => 'image'], 1, 20)->twice()->andReturn(
+            ['artworks' => collect([$partial, $supported]), 'total' => 2], ['artworks' => collect([$partial]), 'total' => 1]);
+        Http::fake([self::COMPOSE => function ($request) {
+            $this->assertSame(['s2'], array_values(array_unique(array_column($request['facts'], 'source_ref'))));
+
+            return Http::response($this->plan('s2', 'f3'));
+        }]);
+
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $supported->id)
+            ->assertJsonPath('sources.0.source_ref', 's2')->assertJsonPath('answer.0.fact_ref', 'f3');
+        $this->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonPath('status', 'insufficient_evidence')->assertJsonPath('sources', []);
+        Http::assertSentCount(1);
+    }
+
     public function test_dialogue_replaces_background_and_searches_with_the_validated_effective_query(): void
     {
         $this->enablePreselection('ranked');
@@ -374,9 +432,11 @@ class AssistantTurnTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_continuation_fills_the_window_after_excluding_many_seen_candidates(): void
+    #[DataProvider('attributeModes')]
+    public function test_continuation_fills_the_window_after_excluding_many_seen_candidates(string $mode): void
     {
         $this->enablePreselection('ranked');
+        config(['ai.assistant_attribute_retrieval_enabled' => true, 'ai.assistant_attribute_fusion' => $mode]);
         $query = 'Find birds';
         $works = collect(range(1, 23))->map(fn ($i) => $this->vision('Bird '.$i, 'A bird on a branch.', ['bird']));
         $seen = $works->take(20)->pluck('id')->all();

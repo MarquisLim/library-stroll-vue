@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2, r2c2r] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2 and R2C-2R')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R and R2C-2F')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -281,6 +281,92 @@ if (r2c2r) {
             unknown_photo: keys(run.format.unknown_photo, factors.slice(0,3)) },
         review: { status: 'pending_independent_human_review', ...keys(run.review, ['pairs','submissions']) },
         verified_originals: number(run.verified_originals),
+    }
+}
+if (r2c2f) {
+    assert(r2c2r)
+    const run = json(read(r2c2f, 'metrics.json'))
+    const http = json(read(r2c2f, 'wire-metrics.json'))
+    const paths = [['factors', 'factors.ndjson'], ['http', 'http.ndjson'], ['wire', 'wire.ndjson']]
+    const source = json(read(r2c2, 'manifest.json'))
+    const factorBytes = read(r2c2f, 'factors.ndjson')
+    const start = JSON.parse(factorBytes.toString().trim().split('\n')[0])
+    assert.equal(start.r2c2_manifest_sha256, sha(read(r2c2, 'manifest.json')))
+    assert.equal(start.r2c2r_manifest_sha256, sha(read(r2c2r, 'manifest.json')))
+    assert.equal(start.retrieval_sha256, source.sha256['retrieval.ndjson'])
+    assert.equal(start.holdout_sha256, frozen.r1_holdout_sha256)
+    assert.equal(source.holdout_executed, false)
+    assert.equal(run.review.queue_sha256, source.sha256['visual/queue.json'])
+    for (const [phase] of paths) {
+        const before = json(read(r2c2f, phase+'-integrity-before.json'))
+        const after = json(read(r2c2f, phase+'-integrity-after.json'))
+        assert.deepEqual(before, after)
+        assert.deepEqual(before, run.integrity)
+    }
+    const profiles = ['A','B','C']
+    const groups = ['original','controls','all']
+    const states = ['supported','partial','unknown','contradicted','irrelevant']
+    const backends = ['mysql','qdrant','ollama','visibility','ai_http']
+    const fallback = value => Object.fromEntries(['unresolved_query_terms','ambiguous_query','missing_query_condition','structure_unavailable',
+        'no_visual_target','time_budget','corpus_limit','branch_unavailable']
+        .filter(key => Object.hasOwn(value, key)).map(key => [key, number(value[key])]))
+    const dcg = value => ({ n: number(value.n), mean: value.n ? number(value.mean) : null })
+    const retrieval = value => ({ ...records(value, ['recall_at10','recall_at20','recall_at50','precision_at5'], ratio),
+        ...records(value, ['ndcg_at5','ndcg_at10'], dcg),
+        ...records(value, ['changes_at10','changes_at20','changes_at50'], row => keys(row, ['added_full','lost_full','unjudged'])) })
+    const answer = value => ({
+        ...keys(value, ['shown','recovered_vs_historical','full_in_window','full_admitted','unjudged']),
+        ...records(value, ['precision_at5','full_among_shown','recall_known_full','retention','irrelevant',
+            'false_supported','false_partial','unknown','refusals','technical'], ratio),
+        ...records(value, ['qualification','selection'], latency),
+    })
+    const composition = value => ({ ...answer(value), composer: latency(value.composer), ...keys(value, ['bytes','calls']) })
+    const interval = value => {
+        const { lower, upper, mean } = value
+        assert([lower, upper, mean].every(Number.isFinite))
+        return { ...keys(value, ['n','improved','tied','worsened']), lower, upper, mean }
+    }
+    const maybeLatency = value => value.n ? latency(value) : { n: 0, p50_ms: null, p95_ms: null }
+    const performance = value => ({
+        ...records(value, ['wall','kernel'], maybeLatency), counts: keys(value.counts, backends),
+        phases: records(value.phases, ['query_understanding','hybrid','dense','attribute_retrieval','attribute_fusion','semantic_qualification','source_selection','rag_recheck'], maybeLatency),
+        ...keys(value, ['evidence_bytes','attribute_documents','parser_calls','composer_calls','http_errors','technical_errors']),
+        branch_fallback: fallback(value.branch_fallback),
+    })
+    const review = json(read(r2c2f, 'review/status.json'))
+    const supplementBytes = read(r2c2f, 'review/supplement/queue.json')
+    assert.equal(sha(supplementBytes), review.queue_sha256)
+    assert.equal(review.pairs, run.attribute_unpooled.length)
+    assert.equal(review.status, 'pending_independent_human_review')
+    assert.equal(review.submissions, 0)
+    const supplemental = number(review.pairs)
+    files['protocol.json'].r2c_2f = {
+        source_r2c_2_sha256: digest(start.r2c2_manifest_sha256), source_r2c_2r_sha256: digest(start.r2c2r_manifest_sha256),
+        retrieval_sha256: digest(start.retrieval_sha256), visual_queue_sha256: digest(run.review.queue_sha256),
+        supplemental_queue_sha256: digest(review.queue_sha256), holdout_executed: false,
+        evidence: 'vision-summary-v2', policy: 'strict', selection: 'ranked', branch_evidence: 'short',
+        candidate_budget: 50, http_candidate_budget: 20, rag_window: 10, displayed_maximum: 5, rrf_k: number(start.rrf_k),
+        bootstrap_iterations: 10000, bootstrap_seed: 2542026, nDCG_gains: [3,1,0],
+        variants: ['Hybrid','Hybrid+Reserve','Hybrid+two-level-RRF'], diagnostic_factors: ['mixed','strict-composer-on-C','full-summary-retrieval'],
+        provisional_profile: 'Hybrid+Reserve/D1/F2/Strict/ranked', visual_review: 'pending_independent_human_review',
+        artifact_sha256: Object.fromEntries([...paths.map(([,name]) => name), 'metrics.json', 'wire-metrics.json'].map(name => [name, digest(sha(read(r2c2f, name)))])),
+    }
+    files['aggregates.json'].r2c_2f = {
+        comparisons: records(run.comparative, groups, cohort => ({ queries: number(cohort.queries),
+            retrieval: records(cohort.retrieval, profiles, retrieval), strict: records(cohort.strict, profiles, answer),
+            mixed: records(cohort.mixed, profiles, answer), composer_C: composition(cohort.composer_C),
+            depth20_strict: records(cohort.depth20_strict, profiles, row => ({ ...records(row, ['full_among_shown','retention','irrelevant'], ratio), unjudged: number(row.unjudged) })),
+        })),
+        paired: records(run.paired, ['B_minus_A','C_minus_A','C_minus_B'], row => records(row, ['full_at10','full_strict'], interval)),
+        attribute: records(run.attribute, ['D1','D2'], row => ({ ...records(row, ['elapsed','load','score','verification'], latency),
+            ...keys(row, ['mysql','evidence_bytes','candidates','full']), states: keys(row.states, states), fallback: fallback(row.fallback) })),
+        attribute_added: { all: number(run.attribute_changes.filter(row => row.added).length), full: number(run.attribute_changes.filter(row => row.added && row.label === 'full').length),
+            unjudged: number(run.attribute_changes.filter(row => row.added && row.label === 'unjudged').length), excluded: number(run.attribute_changes.filter(row => !row.added).length),
+            same_D1_as_archive: number(run.d1_same_as_r2c2) },
+        wire_http: records(http, ['A','B','C','C_D2'], row => records(row, ['all','first_rules','first_llm','subsequent_rules','subsequent_llm'], performance)),
+        review: { historical_pairs: number(run.review.historical_pairs), independent_submissions: number(run.review.independent_submissions),
+            supplemental_pairs: supplemental, supplemental_submissions: number(review.submissions) },
+        verified_window_originals: number(start.verified_window_originals), qdrant_points_verified: number(run.integrity.points),
     }
 }
 mkdirSync(output, { recursive: true })

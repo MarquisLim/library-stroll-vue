@@ -77,31 +77,40 @@ class AssistantArtworkSearch
     {
         $trace = AssistantSearchDiagnostics::current();
         $started = hrtime(true);
+        $baseline = $baseline->reject(fn (Artwork $work) => in_array($work->id, $excludedIds, true))->values();
         $baselineIds = $baseline->pluck('id')->all();
+        $mode = config('ai.assistant_attribute_fusion') === 'rrf' ? 'rrf' : 'reserve';
+        $fullSummary = config('ai.assistant_attribute_full_summary_enabled')
+            && config('ai.assistant_rag_full_evidence') === AssistantCanonicalEvidence::SUMMARY;
         try {
             [$ranked, $metadata] = $this->attributes->rank($query, $structure,
-                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT, $excludedIds);
-            $proposed = $this->attributes->reserve($baselineIds, $ranked, self::CANDIDATE_LIMIT);
+                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT, $excludedIds, $fullSummary);
+            $proposed = $mode === 'rrf' ? $ranked : $this->attributes->reserve($baselineIds, $ranked, self::CANDIDATE_LIMIT);
             $extra = collect(array_diff($proposed, $baselineIds));
             $extraWorks = $extra->isEmpty() ? collect() : $this->visible($extra->values(), $user, withMetadata: true)->keyBy('id');
             $works = $baseline->keyBy('id')->union($extraWorks);
-            $merged = $this->attributes->reserve($baselineIds, array_values(array_intersect($ranked, $works->keys()->all())), self::CANDIDATE_LIMIT);
+            $merging = hrtime(true);
+            $merged = $this->attributes->merge($baselineIds, array_values(array_intersect($ranked, $works->keys()->all())), self::CANDIDATE_LIMIT, $mode);
+            $trace?->stage('attribute_fusion', $merging, count($merged), ['mode' => $mode,
+                'hybrid_count' => count($baselineIds), 'attribute_count' => count($ranked)]);
         } catch (Throwable $error) {
             $trace?->error('attribute_retrieval', 'branch_unavailable');
-            $trace?->stage('attribute_retrieval', $started, 0, ['fallback' => 'branch_unavailable']);
+            $trace?->stage('attribute_retrieval', $started, 0, ['fallback' => 'branch_unavailable', 'mode' => $mode]);
             Log::warning('Assistant attribute retrieval unavailable.', ['exception_type' => $error::class]);
 
             return $baseline;
         }
 
         $added = array_diff($merged, $baselineIds);
-        $trace?->stage('attribute_retrieval', $started, count($ranked), [...$metadata, 'added' => count($added),
+        $trace?->stage('attribute_retrieval', $started, count($ranked), [...$metadata, 'mode' => $mode, 'added' => count($added),
             'displaced' => count(array_diff($baselineIds, $merged))]);
         if ($trace !== null) {
             $positions = array_flip($ranked);
+            $hybridPositions = array_flip($baselineIds);
             $trace->retainMetadata($extraWorks);
             foreach ($merged as $rank => $id) {
                 $trace->candidate($id, ['retrieved' => true, 'attribute_merged_rank' => $rank + 1,
+                    'attribute_hybrid_rank' => isset($hybridPositions[$id]) ? $hybridPositions[$id] + 1 : null,
                     'attribute_rank' => isset($positions[$id]) ? $positions[$id] + 1 : null]);
             }
             foreach (array_diff($baselineIds, $merged) as $id) {

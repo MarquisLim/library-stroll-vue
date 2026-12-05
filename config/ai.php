@@ -13,6 +13,8 @@ return [
     'assistant_rag_full_evidence' => env('AI_ASSISTANT_RAG_FULL_EVIDENCE', 'off'),
     'assistant_rag_partial_policy' => env('AI_ASSISTANT_RAG_PARTIAL_POLICY', 'mixed'),
     'assistant_attribute_retrieval_enabled' => (bool) env('AI_ASSISTANT_ATTRIBUTE_RETRIEVAL_ENABLED', false),
+    'assistant_attribute_fusion' => env('AI_ASSISTANT_ATTRIBUTE_FUSION', 'reserve'),
+    'assistant_attribute_full_summary_enabled' => (bool) env('AI_ASSISTANT_ATTRIBUTE_FULL_SUMMARY_ENABLED', false),
     'assistant_history_enabled' => (bool) env('AI_ASSISTANT_HISTORY_ENABLED', false),
     'assistant_context_enabled' => (bool) env('AI_ASSISTANT_CONTEXT_ENABLED', false),
     'assistant_dialogue_v2_enabled' => (bool) env('AI_ASSISTANT_DIALOGUE_V2_ENABLED', false),

@@ -42,11 +42,25 @@ $review = "$runs/5.4-2c-r2c-2r-replay"
 node scripts/research/assistant-evidence-review.mjs agreement "$runs/5.4-2c-r2c-2" "$review/review/agreement.json" "$review/review/reviewer-a.json" "$review/review/reviewer-b.json"
 ```
 
+R2C-2F replays Hybrid, reservation and two-level RRF on the same frozen lists using F2, Strict, ranked selection and a fixed window. The factor run also calls the existing composer on the RRF profile and measures short versus full summary in the attribute branch. `FusionHttp` measures the Laravel kernel and `FusionWire` measures the isolated loopback HTTP path. Each phase uses read-only MySQL and checks the model and index digests. The rating supplement uses verified copies of the archived images with fresh opaque pair codes. Reviewers receive only `review/supplement`. Ratings remain pending until independent reviewer files exist.
+
+```powershell
+$runs = 'storage/app/ai-stage-05-04'
+$fusion = "$runs/5.4-2c-r2c-2f-replay"
+New-Item -ItemType Directory -Path $fusion
+./scripts/research/run-assistant-attribute.ps1 -Output $fusion -Phase Fusion
+./scripts/research/run-assistant-attribute.ps1 -Output $fusion -Phase FusionHttp
+./scripts/research/run-assistant-attribute.ps1 -Output $fusion -Phase FusionWire
+node scripts/research/assistant-fusion-metrics.mjs "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" $fusion
+node scripts/research/assistant-fusion-metrics.mjs "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" $fusion --wire
+node scripts/research/assistant-fusion-review.mjs "$runs/5.4-2c-r2c-2" $fusion
+```
+
 Generate the public files locally from verified runs. The projector checks the frozen source and review queue checksums. The local directories follow the repository's existing ignore rules.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r"
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f"
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 

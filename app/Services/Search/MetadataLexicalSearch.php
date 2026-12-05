@@ -86,7 +86,7 @@ class MetadataLexicalSearch
             'media' => fn ($builder) => $builder->useWritePdo()->where('collection_name', 'artworks'),
             'tags' => fn ($builder) => $builder->useWritePdo()->orderBy('name'),
             'aiMetadata' => fn ($builder) => $builder->useWritePdo()->select([
-                'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model',
+                'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model', 'metadata_schema_version', 'prompt_version',
                 'summary', 'objects', 'themes', 'colors', 'styles', 'tags_ru', 'tags_en',
             ]),
         ]);

@@ -35,8 +35,11 @@ Auth::guard('web')->setUser($user);
 $session = app('session')->driver();
 $session->start();
 $kernel = app(Kernel::class);
-$data = json_decode(file_get_contents('/data/inputs.json'), true, flags: JSON_THROW_ON_ERROR);
-$cases = array_values(array_filter($data['cases'], fn ($case) => in_array($case['id'], $data['http_cases'], true)));
+$data = json_decode(ltrim(file_get_contents('/data/inputs.json'), "\xEF\xBB\xBF"), true, flags: JSON_THROW_ON_ERROR);
+$fusion = isset($argv[1]) && str_starts_with($argv[1], '--fusion=') ? substr($argv[1], 9) : null;
+$httpCases = $fusion === null ? $data['http_cases'] : ['D02', 'D07', 'C10', 'N24', 'N20', 'N21'];
+$cases = array_column($data['cases'], null, 'id');
+$cases = array_values(array_intersect_key($cases, array_fill_keys($httpCases, true)));
 $counts = [];
 DB::listen(function () use (&$counts) {
     $counts['mysql']++;
@@ -50,6 +53,18 @@ Event::listen(ResponseReceived::class, function (ResponseReceived $event) use (&
     }
 });
 $profiles = ['B_ranked' => [false,'ranked'], 'E_ranked' => [true,'ranked'], 'E_composer' => [true,'composer']];
+if ($fusion !== null) {
+    if (! in_array($fusion, ['A', 'B', 'C', 'C_D2'], true) || count($cases) !== count($httpCases)) {
+        throw new RuntimeException('Unexpected HTTP measurement profile or cases');
+    }
+    config(['ai.assistant_rag_full_evidence' => 'vision-summary-v2', 'ai.assistant_rag_partial_policy' => 'strict',
+        'ai.assistant_attribute_fusion' => in_array($fusion, ['C', 'C_D2'], true) ? 'rrf' : 'reserve',
+        'ai.assistant_attribute_full_summary_enabled' => $fusion === 'C_D2',
+        'ai.assistant_query_understanding_enabled' => true, 'ai.assistant_history_enabled' => false,
+        'ai.assistant_dialogue_v2_enabled' => false, 'ai.assistant_context_enabled' => false]);
+    $profiles = [$fusion => [$fusion !== 'A', 'ranked']];
+    $cases = isset($wireCase) ? array_values(array_filter($cases, fn ($case) => $case['id'] === $wireCase)) : [...$cases, ...$cases];
+}
 foreach ($cases as $index => $case) {
     $first = $index % count($profiles);
     $ordered = array_slice($profiles, $first, preserve_keys: true) + array_slice($profiles, 0, $first, true);
@@ -69,8 +84,9 @@ foreach ($cases as $index => $case) {
         $trace = $body['diagnostics'] ?? [];
         print(json_encode(['kind' => 'http', 'id' => $case['id'], 'profile' => $name, 'http' => $response->getStatusCode(),
             'status' => $body['status'] ?? null, 'wall_ms' => $wall, 'counts' => $counts, 'shown' => count($body['sources'] ?? []),
+            'temperature' => $fusion === null ? null : ($index === 0 ? 'first_kernel_request' : 'subsequent'),
             'stages' => array_intersect_key($trace['stages'] ?? [], array_flip(
-                ['hybrid','dense','assistant_visibility','attribute_retrieval','semantic_qualification','rag_pack','composer'])),
+                ['query_understanding','hybrid','dense','assistant_visibility','attribute_retrieval','attribute_fusion','semantic_qualification','source_selection','rag_pack','composer','rag_recheck'])),
             'composer_calls' => $trace['rag']['composer_usage']['model_calls'] ?? ($trace['llm_calls']['composer'] ?? null),
             'query_calls' => $trace['query_understanding']['llm_calls'] ?? null,
             'reason' => $trace['rag']['qualification_outcome']['reason'] ?? null], JSON_THROW_ON_ERROR).PHP_EOL);
