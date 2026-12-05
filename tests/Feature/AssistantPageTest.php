@@ -35,6 +35,7 @@ class AssistantPageTest extends TestCase
             ->where('assistantProfiles.search_profiles.0.available', false)
             ->where('assistantProfiles.answer_modes.0.id', 'deterministic')
             ->where('assistantProfiles.answer_modes.0.available', false)
+            ->where('contextActionsEnabled', false)
             ->where('assistantProfiles.teaching.rrf.formula', 'RRF(d) = sum(1 / (k + rank_i(d)))')
             ->missing('ai')
             ->missing('assistant'));
@@ -63,7 +64,11 @@ class AssistantPageTest extends TestCase
         config(['ai.assistant_rag_enabled' => true, 'ai.assistant_history.max_query_chars' => 120]);
         $this->get(route('assistant.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('historyEnabled', true)->where('dialogueEnabled', true)
-                ->where('contextEnabled', true)->where('dialogueQueryLimit', 120));
+                ->where('contextEnabled', true)->where('contextActionsEnabled', false)->where('dialogueQueryLimit', 120));
+
+        config(['ai.assistant_dialogue_v2_enabled' => true]);
+        $this->get(route('assistant.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('contextActionsEnabled', true));
     }
 
     public function test_unverified_user_can_open_page_and_see_navigation_link(): void

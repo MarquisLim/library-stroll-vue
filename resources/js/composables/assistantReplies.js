@@ -19,6 +19,10 @@ const errors = {
 }
 
 export function assistantError(error) {
+    const invalid = error?.response?.data?.errors
+    if (error?.response?.status === 422 && (invalid?.['payload.search_profile'] || invalid?.['payload.answer_mode'])) {
+        return 'Выбранный режим больше недоступен. Выберите другой режим или настройки сервера.'
+    }
     return errors[error?.response?.status] ?? 'Не удалось связаться с ассистентом. Проверьте подключение.'
 }
 
@@ -70,11 +74,15 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     }
 
     const fragments = []
+    const fragmentKeys = new Set()
     if (status === 'ok' && Array.isArray(data.answer)) {
         for (const fragment of data.answer) {
             const source = references.get(fragment?.source_ref)
             if (!source || typeof fragment.text !== 'string' || !fragment.text.trim()
                 || typeof fragment.fact_ref !== 'string' || !/^f(?:[1-9]|1[01])$/.test(fragment.fact_ref)) continue
+            const key = JSON.stringify([fragment.source_ref, fragment.text.trim()])
+            if (fragmentKeys.has(key)) continue
+            fragmentKeys.add(key)
             fragments.push({ text: fragment.text, source,
                 ...(['supported', 'partial'].includes(fragment.match) ? { match: fragment.match } : {}) })
         }
@@ -108,13 +116,14 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
         message = sourceStatus === 'none' ? 'No search cards are available in this saved turn.'
             : 'I could not prepare a cited answer. These are unverified search results.'
     }
-    if (!informational && Object.hasOwn(contextNotices, data.context_notice)) {
-        message = data.context_notice === 'details_limited' && !fragments.length
+    const contextNotice = !informational && Object.hasOwn(contextNotices, data.context_notice)
+        ? (data.context_notice === 'details_limited' && !fragments.length
             ? (english ? 'The available metadata does not establish the requested detail.' : 'В доступных метаданных нет подтверждения запрошенной детали.')
-            : contextNotices[data.context_notice][Number(english)]
-    }
+            : contextNotices[data.context_notice][Number(english)]) : null
+    if (contextNotice) message = contextNotice
 
     const natural = data.natural_answer
+    const claimKeys = new Set()
     const naturalAnswer = natural?.version === 'grounded-v1' && ['ru', 'en'].includes(natural.locale)
         && typeof natural.intro === 'string' && Array.isArray(natural.claims)
         ? { intro: natural.intro, locale: natural.locale,
@@ -123,13 +132,19 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
                 if (typeof claim?.text !== 'string' || !Array.isArray(claim.sources)
                     || !claim.sources.length || claim.sources.length > 3
                     || !claim.sources.every(ref => references.has(ref))) return []
-                return [{ text: claim.text, sources: claim.sources.map(ref => references.get(ref)) }]
+                const refs = [...new Set(claim.sources)]
+                const key = JSON.stringify([claim.text.trim(), [...refs].sort()])
+                if (claimKeys.has(key)) return []
+                claimKeys.add(key)
+                return [{ text: claim.text, sources: refs.map(ref => references.get(ref)) }]
             }) }
         : null
     const partialSources = new Set(fragments.filter(fragment => fragment.match === 'partial').map(fragment => fragment.source.number))
     const possibleResults = sources.filter(source => status === 'insufficient_evidence' || partialSources.has(source.number))
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
         ...(naturalAnswer ? { naturalAnswer } : {}),
+        ...(naturalAnswer && contextNotice ? { contextNotice } : {}),
+        ...(english ? { locale: 'en' } : (/\p{Script=Cyrillic}/u.test(query) ? { locale: 'ru' } : {})),
         ...(possibleResults.length ? { possibleResults, possibleHeading: english ? 'Possible matches' : 'Возможные совпадения' } : {}),
         ...(data.execution?.schema_version === 1 ? { execution: data.execution } : {}),
         ...(Object.hasOwn(data, 'diagnostics') ? { diagnostics: data.diagnostics } : {}) }

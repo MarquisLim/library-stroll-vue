@@ -64,6 +64,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'auth:web',
             'historyEnabled' => config('ai.assistant_history_enabled'),
             'dialogueEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled'),
             'contextEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled') && config('ai.assistant_context_enabled'),
+            'contextActionsEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled')
+                && config('ai.assistant_context_enabled') && config('ai.assistant_dialogue_v2_enabled'),
             'dialogueQueryLimit' => config('ai.assistant_history.max_query_chars'),
             'assistantProfiles' => fn () => app(AssistantProfiles::class)->catalog(),
             ...(AssistantSearchDiagnostics::allowed(request()->user()) ? ['debugAvailable' => true] : []),

@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/vue3'
 import { ref, watch } from 'vue'
 import { assistantPreviewUrl } from '../../composables/assistantReplies.js'
 
-const props = defineProps({ artwork: { type: Object, required: true }, diagnostics: Object })
+const props = defineProps({ artwork: { type: Object, required: true }, diagnostics: Object, locale: String, match: String, excerpts: Array })
 const metadataLabels = {
     summary: 'Vision Summary', objects: 'Objects', themes: 'Themes', styles: 'Styles', colors: 'Colors',
     mood: 'Mood', tags_ru: 'Tags RU', tags_en: 'Tags EN', analysis_source: 'Источник анализа',
@@ -33,31 +33,45 @@ function imageEvent(event, success) {
         class="group relative flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 transition-colors hover:border-primary/60 hover:bg-primary/5"
         :class="diagnostics ? 'shrink-0' : 'flex-1'"
     >
-        <img
-            v-if="!unavailable"
-            :src="previewUrl"
-            :key="previewUrl"
-            :data-preview="previewUrl"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            class="w-full border-b border-base-300/70 bg-base-200 object-contain"
-            :class="loaded ? 'h-40 sm:h-44' : 'absolute h-px w-px opacity-0'"
-            @load="imageEvent($event, true)"
-            @error="imageEvent($event, false)"
-        >
-        <span class="flex min-w-0 flex-1 items-start gap-3 p-3.5">
-            <span v-if="!loaded || artwork.number" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
-                <span v-if="artwork.number" :aria-label="`Источник ${artwork.number}`">{{ artwork.number }}</span>
-                <PhotoIcon v-else class="h-5 w-5" aria-hidden="true" />
+        <div class="relative flex h-36 w-full items-center justify-center overflow-hidden border-b border-base-300/70 bg-base-200 sm:h-40">
+            <img
+                v-if="!unavailable"
+                :src="previewUrl"
+                :key="previewUrl"
+                :data-preview="previewUrl"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="absolute inset-0 h-full w-full object-contain"
+                :class="{ 'opacity-0': !loaded }"
+                @load="imageEvent($event, true)"
+                @error="imageEvent($event, false)"
+            >
+            <span v-if="!loaded" class="flex flex-col items-center gap-1 px-2 text-center text-xs text-base-content/75">
+                <PhotoIcon class="h-6 w-6" aria-hidden="true" />
+                <span v-if="unavailable">{{ locale === 'en' ? 'Preview unavailable' : 'Превью недоступно' }}</span>
             </span>
+            <span v-if="artwork.number" class="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-lg border border-base-300 bg-base-100 text-sm font-bold text-primary"
+                  :aria-label="`${locale === 'en' ? 'Source' : 'Источник'} ${artwork.number}`">{{ artwork.number }}</span>
+        </div>
+        <span class="flex min-w-0 flex-1 items-start gap-3 p-3">
             <span class="min-w-0 flex-1">
-                <span class="block text-sm font-bold leading-snug [overflow-wrap:anywhere]">{{ artwork.title || 'Без названия' }}</span>
-                <span class="mt-1 block text-xs font-semibold text-base-content/65 group-hover:text-primary">Открыть работу</span>
+                <span class="block text-sm font-bold leading-snug [overflow-wrap:anywhere]">{{ artwork.title || (locale === 'en' ? 'Untitled' : 'Без названия') }}</span>
+                <span v-if="match" class="mt-1.5 inline-block rounded-md bg-base-200 px-1.5 py-0.5 text-xs font-semibold">
+                    {{ match === 'supported' ? (locale === 'en' ? 'Verified match' : 'Подтверждённое совпадение')
+                        : (locale === 'en' ? 'Partial match' : 'Частичное совпадение') }}
+                </span>
+                <span class="mt-1 block text-xs font-semibold text-base-content/75 group-hover:text-primary">{{ locale === 'en' ? 'Open work' : 'Открыть работу' }}</span>
             </span>
             <ArrowUpRightIcon class="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         </span>
     </Link>
+    <details v-if="excerpts?.length" class="mt-1 rounded-lg bg-base-100 px-2.5 text-xs">
+        <summary class="min-h-11 cursor-pointer py-3 font-semibold text-primary">{{ locale === 'en' ? 'Evidence excerpt' : 'Выдержка из источника' }}</summary>
+        <ul class="space-y-1 pb-2 leading-relaxed [overflow-wrap:anywhere]">
+            <li v-for="excerpt in excerpts" :key="excerpt">{{ excerpt }}</li>
+        </ul>
+    </details>
     <div v-if="diagnostics" class="mt-1.5 rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-xs">
         <dl class="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 tabular-nums">
             <dt>Dense Score</dt><dd>{{ score(diagnostics.dense_score, 3) }}</dd>

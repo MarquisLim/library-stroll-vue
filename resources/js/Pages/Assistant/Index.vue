@@ -1,20 +1,30 @@
 <script setup>
-import { ChatBubbleLeftRightIcon, ClockIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import { ArrowDownTrayIcon, ChatBubbleLeftRightIcon, ClockIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import { usePage } from '@inertiajs/vue3'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AssistantComposer from '@/Components/Assistant/AssistantComposer.vue'
 import AssistantMessage from '@/Components/Assistant/AssistantMessage.vue'
 import AssistantSidebar from '@/Components/Assistant/AssistantSidebar.vue'
+import AssistantTools from '@/Components/Assistant/AssistantTools.vue'
 import AssistantWelcome from '@/Components/Assistant/AssistantWelcome.vue'
 import { useAssistantConversation } from '@/composables/useAssistantConversation.js'
 import { useAssistantSearch } from '@/composables/useAssistantSearch.js'
+import { useAssistantPreferences } from '@/composables/useAssistantPreferences.js'
 
 const props = defineProps({ historyEnabled: Boolean, dialogueEnabled: Boolean, contextEnabled: Boolean, debugAvailable: Boolean,
-    assistantProfiles: Object, dialogueQueryLimit: { type: Number, default: 500 } })
+    contextActionsEnabled: Boolean, assistantProfiles: Object, dialogueQueryLimit: { type: Number, default: 500 } })
+const page = usePage()
+const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'ru'
+const { value: selection, select, payload } = useAssistantPreferences(
+    computed(() => props.assistantProfiles), computed(() => page.props.auth?.user?.id),
+    computed(() => props.contextEnabled && props.contextActionsEnabled && props.dialogueEnabled),
+)
 const local = reactive(useAssistantSearch())
 const history = reactive(useAssistantConversation(undefined, props.dialogueQueryLimit))
 const debug = ref(false)
-const exportUrl = computed(() => history.activeId && `/assistant/conversations/${history.activeId}/export${debug.value ? '?debug=1' : ''}`)
+const debugEnabled = computed(() => props.debugAvailable && debug.value)
+const exportUrl = computed(() => history.activeId && `/assistant/conversations/${history.activeId}/export${debugEnabled.value ? '?debug=1' : ''}`)
 const chat = computed(() => props.dialogueEnabled ? history : local)
 const readOnly = computed(() => !!history.activeId && !props.dialogueEnabled)
 const turns = computed(() => readOnly.value ? history.turns : chat.value.turns)
@@ -45,7 +55,7 @@ onMounted(() => {
     if (props.historyEnabled) void history.loadList()
 })
 
-watch(debug, enabled => {
+watch(debugEnabled, enabled => {
     local.debug = history.debug = enabled
     if (!props.debugAvailable) return
     sessionStorage.setItem('assistant-search-debug', enabled ? '1' : '0')
@@ -77,7 +87,7 @@ async function closeSidebar() {
 
 function chooseExample(query) {
     draft.value = query
-    composer.value?.focus()
+    void nextTick(() => composer.value?.focus())
 }
 
 async function newConversation() {
@@ -110,8 +120,13 @@ async function revealLatestTurn() {
 
 function send() {
     if (!chat.value.canSend) return
-    void chat.value.send()
+    if (props.dialogueEnabled) void history.send(payload())
+    else void local.send()
     void revealLatestTurn()
+}
+
+function selectProfile(field, id) {
+    if (!chat.value.pending) select(field, id)
 }
 
 async function openConversation(id) {
@@ -171,34 +186,40 @@ const sidebarProps = computed(() => ({
                     <div class="mx-auto flex w-full max-w-[66rem] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-7 sm:py-4">
                         <div class="flex min-w-0 items-center gap-2 sm:gap-3">
                             <button v-if="historyEnabled" ref="historyToggle" type="button" class="btn btn-ghost min-h-11 w-11 shrink-0 rounded-xl px-0 text-primary"
-                                    aria-label="Открыть или свернуть историю" @click="toggleHistory">
+                                    :aria-label="locale === 'en' ? 'Open or close chat history' : 'Открыть или свернуть историю'" @click="toggleHistory">
                                 <ClockIcon class="h-5 w-5" aria-hidden="true" />
                             </button>
                             <div class="min-w-0">
                                 <h1 class="whitespace-nowrap text-lg font-extrabold leading-tight tracking-tight sm:text-xl">Library Stroll <span class="text-primary">AI</span></h1>
                                 <p class="mt-1 flex items-center gap-1.5 text-xs font-medium text-base-content/70 sm:text-sm">
                                     <component :is="dialogueEnabled ? ChatBubbleLeftRightIcon : MagnifyingGlassIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                    {{ readOnly ? 'Сохранённый диалог' : dialogueEnabled ? 'Диалог с источниками' : 'Поиск изображений' }}
+                                    {{ locale === 'en'
+                                        ? (readOnly ? 'Saved conversation' : dialogueEnabled ? 'Chat with sources' : 'Image search')
+                                        : (readOnly ? 'Сохранённый диалог' : dialogueEnabled ? 'Диалог с источниками' : 'Поиск изображений') }}
                                 </p>
                             </div>
                         </div>
                         <div class="ml-auto flex shrink-0 flex-wrap justify-end gap-1 sm:gap-2">
-                            <a v-if="exportUrl" :href="exportUrl" class="btn btn-ghost min-h-11 rounded-xl px-2 text-xs sm:px-3 sm:text-sm" download>
-                                Экспорт JSON
+                            <a v-if="exportUrl" :href="exportUrl" class="btn btn-ghost min-h-11 rounded-xl px-2 text-xs sm:px-3 sm:text-sm"
+                               :aria-label="locale === 'en' ? 'Export conversation as JSON' : 'Экспорт диалога в JSON'"
+                               :title="locale === 'en' ? 'Export JSON' : 'Экспорт JSON'" download>
+                                <ArrowDownTrayIcon class="h-4 w-4" aria-hidden="true" />
+                                <span class="hidden sm:inline">{{ locale === 'en' ? 'Export JSON' : 'Экспорт JSON' }}</span>
                             </a>
                             <button type="button" class="btn btn-ghost min-h-11 gap-1.5 rounded-xl border-base-300 bg-base-100 px-2.5 text-xs sm:gap-2 sm:px-3.5 sm:text-sm" @click="newConversation">
                                 <PlusIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
-                                Новый диалог
+                                {{ locale === 'en' ? 'New chat' : 'Новый диалог' }}
                             </button>
                         </div>
                     </div>
                     <label v-if="debugAvailable" class="mx-auto flex min-h-10 w-full max-w-[66rem] items-center gap-2 px-4 pb-2 text-sm sm:px-7">
                         <input v-model="debug" type="checkbox" class="toggle toggle-sm toggle-primary" :disabled="chat.pending">
-                        Диагностика поиска
+                        {{ locale === 'en' ? 'Research diagnostics' : 'Исследовательская диагностика' }}
                     </label>
                 </header>
 
-                <div ref="conversation" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain" role="region" aria-label="Диалог с ассистентом" tabindex="0">
+                <div ref="conversation" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain" role="region"
+                     :aria-label="locale === 'en' ? 'Assistant conversation' : 'Диалог с ассистентом'" tabindex="0">
                     <div class="mx-auto flex min-h-full w-full max-w-[66rem] flex-col px-4 sm:px-7">
                         <div v-if="history.activeId && (history.historyRequest || history.historyError || history.historyMore)" class="pt-4 text-center text-sm text-base-content/70">
                             <p v-if="history.historyRequest" role="status">Загружаем историю…</p>
@@ -208,14 +229,17 @@ const sidebarProps = computed(() => ({
                             </template>
                             <button v-else type="button" class="btn btn-ghost min-h-11 text-primary" :disabled="history.pending" @click="loadOlder">Загрузить ранние сообщения</button>
                         </div>
-                        <AssistantWelcome v-if="!turns.length && !history.historyRequest && !history.historyError && !readOnly" @choose="chooseExample" />
+                        <AssistantWelcome v-if="!turns.length && !history.historyRequest && !history.historyError && !readOnly" :locale="locale" @choose="chooseExample" />
                         <p v-else-if="readOnly && !turns.length && !history.historyRequest && !history.historyError" class="m-auto text-sm text-base-content/70">В диалоге пока нет сообщений.</p>
                         <ol v-if="turns.length" class="space-y-7 py-5 sm:space-y-9 sm:py-8">
                             <li v-for="turn in turns" :key="turn.id" class="min-w-0">
                                 <p class="mb-4 ml-auto w-fit max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary/10 px-4 py-3 text-sm font-semibold leading-relaxed [overflow-wrap:anywhere] sm:max-w-[80%] sm:text-base">
                                     <span class="sr-only">Вы: </span>{{ turn.query }}
                                 </p>
-                                <AssistantMessage :reply="turn.reply" :pending="chat.pending" :debug="debug" @retry="local.retry(turn)" />
+                                <AssistantMessage :reply="turn.reply" :turn-id="turn.id" :registry="assistantProfiles" :locale="locale"
+                                                  :pending="chat.pending" :debug="debugEnabled"
+                                                  :actions-enabled="contextActionsEnabled && dialogueEnabled && !readOnly && !history.historyRequest && turn.id === turns.at(-1)?.id"
+                                                  @retry="local.retry(turn)" @draft="chooseExample" />
                             </li>
                         </ol>
                     </div>
@@ -230,7 +254,14 @@ const sidebarProps = computed(() => ({
                                 <button v-if="!history.notice.refreshRequired" type="button" class="btn btn-ghost min-h-10 px-2 text-xs text-primary" @click="history.restoreDraft(); composer?.focus()">Вернуть запрос в поле</button>
                             </div>
                         </div>
-                        <AssistantComposer v-if="!readOnly" ref="composer" v-model="draft" :limit="dialogueEnabled ? dialogueQueryLimit : 500" :pending="chat.pending" :can-send="chat.canSend" @send="send" @cancel="cancelWait" />
+                        <AssistantComposer v-if="!readOnly" ref="composer" v-model="draft" :locale="locale"
+                                           :limit="dialogueEnabled ? dialogueQueryLimit : 500" :pending="chat.pending" :can-send="chat.canSend"
+                                           @send="send" @cancel="cancelWait">
+                            <template #tools>
+                                <AssistantTools :registry="assistantProfiles" :locale="locale" :selection="selection" :pending="chat.pending"
+                                                :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" @select="selectProfile" />
+                            </template>
+                        </AssistantComposer>
                         <p v-if="!dialogueEnabled || !contextEnabled" class="mt-2 text-center text-[11px] leading-snug text-base-content/65 sm:text-xs">
                             {{ readOnly ? 'Новые сообщения в этом режиме доступны через независимый поиск.' : dialogueEnabled ? 'Контекстное уточнение отключено.' : 'Каждый запрос обрабатывается отдельно.' }}
                         </p>

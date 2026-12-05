@@ -39,7 +39,7 @@ const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.l
 
 <template>
     <details class="mt-4 rounded-xl border border-base-300 bg-base-100 text-sm">
-        <summary class="cursor-pointer px-3 py-2.5 font-semibold">Как выполнен поиск</summary>
+        <summary class="cursor-pointer px-3 py-2.5 font-semibold">Исследовательская диагностика</summary>
         <div v-if="trace" class="space-y-3 px-3 pb-3">
             <dl class="grid gap-x-4 gap-y-1 [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
                 <dt>Исходный запрос</dt><dd>{{ trace.query.original }}</dd>

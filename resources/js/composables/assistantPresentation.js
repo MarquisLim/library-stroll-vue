@@ -1,0 +1,157 @@
+import { isArtworkCard } from './assistantReplies.js'
+
+export function localized(value, locale) {
+    return value?.[locale] ?? value?.ru ?? value?.en ?? ''
+}
+
+export const profileLabels = {
+    intelligent: ['Интеллектуальный', 'Intelligent'],
+    hybrid: ['Гибридный', 'Hybrid'],
+    dense: ['Семантический', 'Semantic'],
+    lexical: ['Текстовый', 'Text'],
+    attribute_rrf: ['Гибридный с атрибутами', 'Hybrid with attributes'],
+    lexical_reserve: ['Текстовый с резервом', 'Text with reserve'],
+    lexical_attribute_rrf: ['Текстовый с атрибутами через RRF', 'Text and attributes via RRF'],
+    server_default: ['Настройки сервера', 'Server defaults'],
+    deterministic: ['Быстрый', 'Fast'],
+    adaptive: ['Адаптивный', 'Adaptive'],
+    planned: ['С планированием', 'Planned'],
+    legacy: ['Стандартный ответ', 'Standard answer'],
+}
+
+const actions = {
+    new_search: ['Новый поиск', 'New search'], continue_search: ['Продолжение поиска', 'Continue search'],
+    refine_search: ['Уточнение поиска', 'Refine search'], informational: ['Справочный ответ', 'Informational reply'],
+    clarify: ['Запрос уточнения', 'Clarification'], use_previous: ['Использованы прежние источники', 'Used previous sources'],
+    filter_previous: ['Отбор прежних работ', 'Filtered previous works'], describe_previous: ['Описание работы', 'Described a work'],
+    compare_previous: ['Сравнение работ', 'Compared works'],
+}
+const processing = {
+    rules: ['Правила разбора', 'Parsing rules'], llm: ['Модель разбора', 'Query parsing model'],
+    llm_recovery: ['Модель разбора с восстановлением', 'Query parsing model with recovery'],
+}
+const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'] }
+const branchStatus = {
+    completed: ['Выполнена', 'Completed'], skipped: ['Пропущена', 'Skipped'], unavailable: ['Недоступна', 'Unavailable'],
+}
+const branchMethods = {
+    title_like: ['Поиск по названию', 'Title lookup'], metadata_tokens: ['Токены метаданных', 'Metadata tokens'],
+    short: ['Краткие доказательства', 'Short evidence'], 'vision-summary-v2': ['Полный снимок F2', 'Full F2 snapshot'],
+}
+const conditionKinds = {
+    attribute: ['Признак', 'Attribute'], color: ['Цвет', 'Color'], background_color: ['Цвет фона', 'Background color'],
+    media: ['Тип работы', 'Media type'], style: ['Стиль', 'Style'], scene: ['Сцена', 'Scene'],
+    relation: ['Связь объектов', 'Object relation'], presence: ['Исключение объекта', 'Object exclusion'],
+}
+const fallbackLabels = {
+    lexical_only_fallback: ['Семантическая ветка недоступна. Сработал текстовый поиск.', 'Semantic search was unavailable. Text search ran.'],
+    dense_unavailable: ['Семантический поиск недоступен. Повторите запрос позже или выберите другой метод.', 'Semantic search was unavailable. Try again later or choose another method.'],
+    title_lookup: ['Поиск по метаданным недоступен. Использованы названия.', 'Metadata search was unavailable. Titles were used.'],
+    attribute_unavailable: ['Атрибутная ветка недоступна. Использована базовая выдача.', 'Attribute search was unavailable. The base results were used.'],
+    attribute_budget: ['Достигнут лимит атрибутной ветки. Использована базовая выдача.', 'Attribute search reached its limit. The base results were used.'],
+    attribute_query_unsupported: ['Для этого запроса атрибутная ветка пропущена.', 'Attribute search was skipped for this query.'],
+    attribute_no_candidates: ['Атрибутная ветка не добавила кандидатов. Использована базовая выдача.', 'Attribute search added no candidates. The base results were used.'],
+    qualification_unavailable: ['Не удалось проверить соответствие найденных работ.', 'The results could not be verified.'],
+    cited_answer_unavailable: ['Не удалось сформировать ответ с источниками.', 'An answer with citations could not be prepared.'],
+    answer_planner_unavailable: ['Планировщик недоступен. Ответ сформирован в быстром режиме.', 'The planner was unavailable. Fast mode produced the answer.'],
+    legacy_reranking_unavailable: ['Порядок кандидатов сохранён после сбоя дополнительного ранжирования.', 'Candidate order was kept after additional ranking was unavailable.'],
+}
+
+const translate = (pair, locale) => pair?.[locale === 'en' ? 1 : 0]
+const known = (labels, id, locale) => Object.hasOwn(labels, id) ? translate(labels[id], locale) : undefined
+const list = value => Array.isArray(value) ? value : []
+
+export function profileName(id, registry, locale) {
+    if (id === 'deterministic') return known(profileLabels, id, locale)
+    const entry = [...list(registry?.search_profiles), ...list(registry?.answer_modes)].find(item => item?.id === id)
+    return localized(entry?.name, locale) || known(profileLabels, id, locale)
+}
+
+export function executionView(execution, registry, locale) {
+    if (execution?.schema_version !== 1) return null
+    const en = locale === 'en'
+    const fmt = new Intl.NumberFormat(en ? 'en' : 'ru', { maximumFractionDigits: 3 })
+    const numeric = value => Number.isFinite(value) && value >= 0 ? fmt.format(value) : undefined
+    const time = value => numeric(value) === undefined ? undefined : `${numeric(value)} ${en ? 'ms' : 'мс'}`
+    const search = execution.search ?? {}
+    const answer = execution.answer ?? {}
+    const qualification = search.qualification ?? {}
+    const parsed = search.query_processing ?? {}
+    const profile = id => profileName(id, registry, locale)
+    const branches = list(search.branches).flatMap(row => {
+        const label = known(branchLabels, row?.id, locale)
+        const status = known(branchStatus, row?.status, locale)
+        return label && status ? [{ id: row.id, label, status, method: known(branchMethods, row.method, locale), time: time(row.ms) }] : []
+    })
+    const fusion = list(search.fusion).flatMap(row => {
+        if (row?.method === 'reserve') return [en ? 'Attribute reserve' : 'Резерв атрибутов']
+        if (row?.method !== 'rrf') return []
+        const label = row.stage === 'attribute' ? (en ? 'Attribute RRF' : 'Атрибутный RRF') : (en ? 'Hybrid RRF' : 'Гибридный RRF')
+        return [`${label}${numeric(row.k) === undefined ? '' : ` (k = ${numeric(row.k)})`}`]
+    })
+    const fallback = [...new Set([...list(search.fallbacks), answer.fallback])].flatMap(code => {
+        const label = known(fallbackLabels, code, locale)
+        return label ? [label] : []
+    })
+    const action = known(actions, execution.action, locale)
+    const searchName = profile(search.effective_profile)
+    const answerName = profile(answer.effective_mode)
+    const noSearch = Array.isArray(search.branches) && search.branches.length === 0 && search.effective_profile === null
+    const previous = profile(search.changed_from)
+    const current = profile(search.requested_profile ?? 'server_default')
+    const kinds = list(parsed.condition_kinds).map(kind => known(conditionKinds, kind, locale)).filter(Boolean)
+    const preset = execution.server_preset?.id === 'grounded-v1' ? 'grounded-v1' : undefined
+    const plannerTransition = answer.requested_mode === 'adaptive' && answer.effective_mode === 'deterministic' && !answer.fallback
+        ? (en ? 'Adaptive mode used the fast answer for this turn.' : 'В этом ходе адаптивный режим сформировал быстрый ответ.') : null
+    const rows = entries => entries.filter(([, value]) => typeof value === 'string' && value.length > 0)
+
+    return {
+        action, searchName, answerName, noSearch, branches, fallback, plannerTransition,
+        change: previous && current ? `${en ? 'Search method changed for this continuation' : 'Метод изменён при продолжении'} · ${previous} → ${current}` : null,
+        details: rows([[en ? 'Server preset' : 'Серверный preset', preset], [en ? 'Turn action' : 'Действие', action],
+            [en ? 'Processing time' : 'Время обработки', time(execution.ms)]]),
+        searchDetails: rows([
+            [en ? 'Requested search' : 'Запрошенный поиск', Object.hasOwn(search, 'requested_profile')
+                && (search.requested_profile !== null || !noSearch) ? profile(search.requested_profile ?? 'server_default') : undefined],
+            [en ? 'Search used' : 'Выполненный поиск', searchName],
+            [en ? 'Query processing' : 'Разбор запроса', known(processing, parsed.method, locale)],
+            [en ? 'Parsing status' : 'Результат разбора', parsed.status === 'unavailable' ? (en ? 'Unavailable' : 'Недоступен') : undefined],
+            [en ? 'Objects' : 'Объекты', numeric(parsed.objects)], [en ? 'Conditions' : 'Условия', numeric(parsed.conditions)],
+            [en ? 'Condition types' : 'Типы условий', kinds.join(', ')], [en ? 'Rank fusion' : 'Объединение списков', fusion.join(' · ')],
+            [en ? 'Candidates' : 'Кандидаты', numeric(search.candidates)], [en ? 'Works checked' : 'Работ проверено', numeric(qualification.evaluated)],
+            [en ? 'Admitted' : 'Допущено', numeric(qualification.admitted)], [en ? 'Excluded' : 'Исключено', numeric(qualification.excluded)],
+            [en ? 'Unconfirmed condition checks' : 'Неподтверждённых проверок условий', numeric(qualification.unconfirmed_conditions)],
+        ]),
+        answerDetails: rows([
+            [en ? 'Requested answer mode' : 'Запрошенный режим ответа', Object.hasOwn(answer, 'requested_mode') ? profile(answer.requested_mode ?? 'server_default') : undefined],
+            [en ? 'Answer mode used' : 'Выполненный режим ответа', answerName],
+            [en ? 'Planning requests' : 'Запросы на планирование', numeric(answer.planner_requests)],
+            [en ? 'Model calls for planning' : 'Вызовы модели для планирования',
+                answer.llm_calls === null ? (en ? 'Count unconfirmed' : 'Число не подтверждено') : numeric(answer.llm_calls)],
+            [en ? 'Answer preparation' : 'Формирование ответа', time(answer.ms)],
+        ]),
+    }
+}
+
+const searchActions = ['new_search', 'continue_search', 'refine_search']
+
+export function visibleAssistantDiagnostics(reply, enabled) {
+    return enabled === true && reply?.diagnostics ? reply.diagnostics : null
+}
+
+export function assistantQuickActions(reply, locale, enabled) {
+    if (!enabled || reply?.status !== 'ok' || reply?.sourceStatus === 'unavailable' || reply?.sourceStatus === 'none') return []
+    const cards = list(reply.results).filter(card => isArtworkCard(card) && Number.isSafeInteger(card.number) && card.number > 0 && card.number <= 20)
+    if (!cards.length) return []
+    const [first, second] = cards
+    const en = locale === 'en'
+    const isSearch = searchActions.includes(reply.execution?.action)
+    return [
+        ...(isSearch ? [{ id: 'continue', label: en ? 'Show more' : 'Показать ещё', query: en ? 'Show more' : 'Покажи ещё' }] : []),
+        { id: 'describe', label: en ? `Describe #${first.number}` : `Описать №${first.number}`,
+            query: en ? `Describe image #${first.number}` : `Опиши картинку #${first.number}` },
+        ...(second ? [{ id: 'compare', label: en ? `Compare #${first.number} and #${second.number}` : `Сравнить №${first.number} и №${second.number}`,
+            query: en ? `Compare images #${first.number} and #${second.number}` : `Сравни работы #${first.number} и #${second.number}` }] : []),
+        ...(isSearch ? [{ id: 'refine', label: en ? 'Refine search' : 'Уточнить поиск', query: en ? 'Only ' : 'Только ' }] : []),
+    ]
+}

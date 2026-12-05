@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
+import { assistantError, ragReply } from '../../resources/js/composables/assistantReplies.js'
+import { assistantPreferencePayload, availableProfiles, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
+
+const registry = {
+    search_profiles: [
+        { id: 'intelligent', available: true, recommended: true },
+        { id: 'lexical', available: true },
+        { id: 'dense', available: false },
+    ],
+    answer_modes: [{ id: 'deterministic', recommended: true, available: true }, { id: 'planned', available: false }],
+}
+
+test('lists server-enabled profiles and restores valid session choices', () => {
+    assert.deepEqual(availableProfiles(registry, 'search_profile').map(row => row.id), ['intelligent', 'lexical'])
+    assert.deepEqual(resolveAssistantPreferences(registry), { search_profile: 'intelligent', answer_mode: 'deterministic' })
+    assert.deepEqual(resolveAssistantPreferences(registry, { search_profile: 'lexical', answer_mode: 'planned' }),
+        { search_profile: 'lexical', answer_mode: 'deterministic' })
+    assert.equal(resolveAssistantPreferences({ search_profiles: [{ id: 'dense', available: false, recommended: true }] }).search_profile, null)
+})
+
+test('the server-default selection omits each reset field and stateless search gets no profiles', () => {
+    assert.deepEqual(assistantPreferencePayload(registry, { search_profile: null, answer_mode: 'deterministic' }, true),
+        { answer_mode: 'deterministic' })
+    assert.deepEqual(assistantPreferencePayload(registry, { search_profile: null, answer_mode: null }, true), {})
+    assert.deepEqual(assistantPreferencePayload(registry, { search_profile: 'lexical' }, false), {})
+})
+
+test('execution uses actual methods and turn metrics without borrowing teaching values', () => {
+    const view = executionView({
+        schema_version: 1, server_preset: { id: 'grounded-v1' }, action: 'continue_search', ms: 0,
+        search: { requested_profile: 'intelligent', effective_profile: 'hybrid', changed_from: 'lexical',
+            fusion: [{ stage: 'base', method: 'rrf', k: 47 }], qualification: { evaluated: 8, unconfirmed_conditions: 16 },
+            branches: [{ id: 'attribute', status: 'unavailable' }], fallbacks: ['attribute_budget', '/internal/debug'] },
+        answer: { requested_mode: 'planned', effective_mode: 'deterministic', llm_calls: null, fallback: 'answer_planner_unavailable' },
+    }, { ...registry, teaching: { rrf: { k: 60 } } }, 'en')
+    assert.equal(view.searchName, 'Hybrid')
+    assert.equal(view.answerName, 'Fast')
+    assert.match(view.change, /Text → Intelligent/)
+    assert.deepEqual(view.fallback, ['Attribute search reached its limit. The base results were used.',
+        'The planner was unavailable. Fast mode produced the answer.'])
+    assert.deepEqual(Object.fromEntries(view.details), { 'Server preset': 'grounded-v1', 'Turn action': 'Continue search', 'Processing time': '0 ms' })
+    assert.equal(Object.fromEntries(view.searchDetails)['Rank fusion'], 'Hybrid RRF (k = 47)')
+    assert.equal(Object.fromEntries(view.searchDetails)['Unconfirmed condition checks'], '16')
+    assert.equal(Object.fromEntries(view.searchDetails).Admitted, undefined)
+    assert.equal(Object.fromEntries(view.answerDetails)['Model calls for planning'], 'Count unconfirmed')
+    assert.equal(Object.fromEntries(view.answerDetails)['Planning requests'], undefined)
+})
+
+test('informational and old turns avoid invented search stages and adaptive runs can be deterministic', () => {
+    const old = ragReply({ result_status: 'ok', source_status: 'none' }, true)
+    assert.equal(executionView(old.execution, registry, 'ru'), null)
+    const view = executionView({
+        schema_version: 1, action: 'informational',
+        search: { requested_profile: null, effective_profile: null, branches: [] },
+        answer: { requested_mode: 'adaptive', effective_mode: 'deterministic', llm_calls: 0 },
+    }, registry, 'ru')
+    assert.equal(view.noSearch, true)
+    assert.deepEqual(view.searchDetails, [])
+    assert.deepEqual(view.fallback, [])
+    assert.ok(view.plannerTransition)
+    assert.equal(Object.fromEntries(view.answerDetails)['Вызовы модели для планирования'], '0')
+    const sparse = executionView({ schema_version: 1 }, registry, 'en')
+    assert.equal(sparse.noSearch, false)
+    assert.deepEqual(sparse.searchDetails, [])
+})
+
+test('context actions target available cards with their original positions', () => {
+    const reply = { status: 'ok', sourceStatus: 'partial', execution: { action: 'continue_search' },
+        results: [
+            { number: 3, artwork_id: 7, title: 'Bird', url: '/artworks/7' },
+            { number: 4, artwork_id: 8, title: null, url: '/artworks/8' },
+        ] }
+    const actions = assistantQuickActions(reply, 'ru', true)
+    assert.deepEqual(actions.map(action => action.id), ['continue', 'describe', 'compare', 'refine'])
+    assert.equal(actions[2].query, 'Сравни работы #3 и #4')
+    assert.deepEqual(assistantQuickActions({ ...reply, results: reply.results.slice(0, 1) }, 'en', true).map(action => action.id),
+        ['continue', 'describe', 'refine'])
+    assert.deepEqual(assistantQuickActions({ ...reply, sourceStatus: 'unavailable' }, 'ru', true), [])
+    assert.deepEqual(assistantQuickActions(reply, 'ru', false), [])
+    assert.deepEqual(assistantQuickActions({ ...reply, execution: { action: 'describe_previous' } }, 'ru', true).map(action => action.id), ['describe', 'compare'])
+})
+
+test('detailed diagnostics require an enabled view and a diagnostic payload', () => {
+    const diagnostics = { candidates: [{ artwork_id: 17, dense_score: 0.81 }] }
+    assert.equal(visibleAssistantDiagnostics({ diagnostics }, false), null)
+    assert.equal(visibleAssistantDiagnostics({ execution: { schema_version: 1 } }, true), null)
+    assert.equal(visibleAssistantDiagnostics({ diagnostics }, true), diagnostics)
+})
+
+test('deduplicates grounded citations and preserves notices plus the legacy fragment', () => {
+    const fragment = { source_ref: 's1', fact_ref: 'f3', text: 'Bird by the river', match: 'supported' }
+    const claim = { text: 'A bird by water.', sources: ['s1', 's1'] }
+    const reply = ragReply({
+        status: 'ok', context_notice: 'details_limited',
+        sources: [{ source_ref: 's1', artwork_id: 1, title: 'Bird', url: '/artworks/1' }],
+        answer: [fragment, fragment],
+        natural_answer: { version: 'grounded-v1', locale: 'en', intro: 'One image.', claims: [claim, claim], limitation: 'Limited evidence.' },
+    }, false, 'Find birds')
+    assert.equal(reply.fragments.length, 1)
+    assert.equal(reply.naturalAnswer.claims.length, 1)
+    assert.equal(reply.naturalAnswer.claims[0].sources.length, 1)
+    assert.match(reply.contextNotice, /metadata/)
+    assert.equal(reply.naturalAnswer.limitation, 'Limited evidence.')
+    assert.doesNotMatch(assistantError({ response: { status: 422, data: { errors: { 'payload.answer_mode': ['secret-data'] } } } }), /secret-data/)
+})
