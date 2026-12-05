@@ -16378,5 +16378,2024 @@
       "images": 47,
       "submissions": 0
     }
+  },
+  "r4": {
+    "tasks": {
+      "A": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 9,
+        "false_support": 1,
+        "correct_exclusion": 2,
+        "false_exclusion": 0,
+        "unknown": 17,
+        "unknown_on_definite": 6,
+        "reported_on_uncertain": 0,
+        "reported_on_unjudged": 0,
+        "unjudged": 8
+      },
+      "B": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 10,
+        "false_support": 1,
+        "correct_exclusion": 3,
+        "false_exclusion": 0,
+        "unknown": 12,
+        "unknown_on_definite": 4,
+        "reported_on_uncertain": 2,
+        "reported_on_unjudged": 1,
+        "unjudged": 8
+      },
+      "C": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 10,
+        "false_support": 0,
+        "correct_exclusion": 3,
+        "false_exclusion": 0,
+        "unknown": 9,
+        "unknown_on_definite": 5,
+        "reported_on_uncertain": 2,
+        "reported_on_unjudged": 5,
+        "unjudged": 8
+      },
+      "D": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 3,
+        "false_support": 0,
+        "correct_exclusion": 0,
+        "false_exclusion": 0,
+        "unknown": 24,
+        "unknown_on_definite": 15,
+        "reported_on_uncertain": 2,
+        "reported_on_unjudged": 0,
+        "unjudged": 8
+      },
+      "E": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 3,
+        "false_support": 0,
+        "correct_exclusion": 0,
+        "false_exclusion": 0,
+        "unknown": 24,
+        "unknown_on_definite": 15,
+        "reported_on_uncertain": 2,
+        "reported_on_unjudged": 0,
+        "unjudged": 8
+      },
+      "Oracle": {
+        "pairs": 29,
+        "definite_reference": 18,
+        "positives": 12,
+        "negatives": 6,
+        "correct_support": 12,
+        "false_support": 0,
+        "correct_exclusion": 6,
+        "false_exclusion": 0,
+        "unknown": 3,
+        "unknown_on_definite": 0,
+        "reported_on_uncertain": 0,
+        "reported_on_unjudged": 0,
+        "unjudged": 8
+      }
+    },
+    "by_feature": {
+      "format": {
+        "A": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 2,
+          "false_support": 0,
+          "correct_exclusion": 1,
+          "false_exclusion": 0,
+          "unknown": 6,
+          "unknown_on_definite": 3,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 1
+        },
+        "B": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 2,
+          "false_exclusion": 0,
+          "unknown": 1,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 2,
+          "reported_on_unjudged": 1,
+          "unjudged": 1
+        },
+        "C": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 2,
+          "false_exclusion": 0,
+          "unknown": 1,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 2,
+          "reported_on_unjudged": 1,
+          "unjudged": 1
+        },
+        "D": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 4,
+          "unknown_on_definite": 3,
+          "reported_on_uncertain": 2,
+          "reported_on_unjudged": 0,
+          "unjudged": 1
+        },
+        "E": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 4,
+          "unknown_on_definite": 3,
+          "reported_on_uncertain": 2,
+          "reported_on_unjudged": 0,
+          "unjudged": 1
+        },
+        "Oracle": {
+          "pairs": 9,
+          "definite_reference": 6,
+          "positives": 4,
+          "negatives": 2,
+          "correct_support": 4,
+          "false_support": 0,
+          "correct_exclusion": 2,
+          "false_exclusion": 0,
+          "unknown": 2,
+          "unknown_on_definite": 0,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 1
+        }
+      },
+      "background": {
+        "A": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 1,
+          "false_exclusion": 0,
+          "unknown": 7,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 5
+        },
+        "B": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 1,
+          "false_exclusion": 0,
+          "unknown": 7,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 5
+        },
+        "C": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 1,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 4,
+          "unjudged": 5
+        },
+        "D": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 11,
+          "unknown_on_definite": 5,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 5
+        },
+        "E": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 11,
+          "unknown_on_definite": 5,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 5
+        },
+        "Oracle": {
+          "pairs": 11,
+          "definite_reference": 5,
+          "positives": 3,
+          "negatives": 2,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 2,
+          "false_exclusion": 0,
+          "unknown": 1,
+          "unknown_on_definite": 0,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 5
+        }
+      },
+      "presence": {
+        "A": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        },
+        "B": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        },
+        "C": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 3,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        },
+        "D": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 6,
+          "unknown_on_definite": 4,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        },
+        "E": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 6,
+          "unknown_on_definite": 4,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        },
+        "Oracle": {
+          "pairs": 6,
+          "definite_reference": 4,
+          "positives": 4,
+          "negatives": 0,
+          "correct_support": 4,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 0,
+          "unknown_on_definite": 0,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 2
+        }
+      },
+      "role": {
+        "A": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 1,
+          "false_support": 1,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 1,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        },
+        "B": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 1,
+          "false_support": 1,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 1,
+          "unknown_on_definite": 1,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        },
+        "C": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 1,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 2,
+          "unknown_on_definite": 2,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        },
+        "D": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 3,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        },
+        "E": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 0,
+          "false_support": 0,
+          "correct_exclusion": 0,
+          "false_exclusion": 0,
+          "unknown": 3,
+          "unknown_on_definite": 3,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        },
+        "Oracle": {
+          "pairs": 3,
+          "definite_reference": 3,
+          "positives": 1,
+          "negatives": 2,
+          "correct_support": 1,
+          "false_support": 0,
+          "correct_exclusion": 2,
+          "false_exclusion": 0,
+          "unknown": 0,
+          "unknown_on_definite": 0,
+          "reported_on_uncertain": 0,
+          "reported_on_unjudged": 0,
+          "unjudged": 0
+        }
+      }
+    },
+    "same_model_agreement": {
+      "numerator": 29,
+      "denominator": 29
+    },
+    "same_definite": 5,
+    "same_unknown": 24,
+    "all_known_catalog_pairs": 32,
+    "stages": {
+      "selected": 5,
+      "skipped_enough": 4,
+      "structural_candidates": 3,
+      "outside_retrieval": 2,
+      "access_denied": 0,
+      "verified_originals": 91
+    },
+    "cohorts": {
+      "historical": {
+        "baseline": {
+          "A": {
+            "full": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "known_window_recall": {
+              "numerator": 21,
+              "denominator": 25
+            },
+            "precision_at5": {
+              "numerator": 21,
+              "denominator": 100
+            },
+            "previous_retained": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "refusals": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "newly_full_vs_C": 1,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "B": {
+            "full": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "known_window_recall": {
+              "numerator": 21,
+              "denominator": 25
+            },
+            "precision_at5": {
+              "numerator": 21,
+              "denominator": 100
+            },
+            "previous_retained": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "refusals": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "newly_full_vs_C": 1,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "C": {
+            "full": {
+              "numerator": 20,
+              "denominator": 20
+            },
+            "known_window_recall": {
+              "numerator": 20,
+              "denominator": 25
+            },
+            "precision_at5": {
+              "numerator": 20,
+              "denominator": 100
+            },
+            "previous_retained": {
+              "numerator": 20,
+              "denominator": 21
+            },
+            "refusals": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "newly_full_vs_C": 0,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "Oracle": {
+            "full": {
+              "numerator": 22,
+              "denominator": 22
+            },
+            "known_window_recall": {
+              "numerator": 22,
+              "denominator": 25
+            },
+            "precision_at5": {
+              "numerator": 22,
+              "denominator": 100
+            },
+            "previous_retained": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "refusals": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "newly_full_vs_C": 2,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          }
+        },
+        "budget": {
+          "D": {
+            "1": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 3,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            },
+            "2": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 4,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            },
+            "3": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 5,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            }
+          },
+          "E": {
+            "1": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 3,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            },
+            "2": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 4,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            },
+            "3": {
+              "full": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "known_window_recall": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "previous_retained": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "refusals": {
+                "numerator": 5,
+                "denominator": 5
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 0,
+              "calls": 5,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 131
+            }
+          }
+        },
+        "policy_at_three": {
+          "D": {
+            "preserve": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            },
+            "novel": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            },
+            "concrete": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            }
+          },
+          "E": {
+            "preserve": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            },
+            "novel": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            },
+            "concrete": {
+              "primary": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              },
+              "presence": {
+                "full": {
+                  "numerator": 20,
+                  "denominator": 20
+                },
+                "known_window_recall": {
+                  "numerator": 20,
+                  "denominator": 25
+                },
+                "precision_at5": {
+                  "numerator": 20,
+                  "denominator": 100
+                },
+                "previous_retained": {
+                  "numerator": 20,
+                  "denominator": 21
+                },
+                "refusals": {
+                  "numerator": 5,
+                  "denominator": 5
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 0,
+                "calls": 5,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 131
+              }
+            }
+          }
+        }
+      },
+      "augmented": {
+        "baseline": {
+          "A": {
+            "full": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "known_window_recall": {
+              "numerator": 4,
+              "denominator": 6
+            },
+            "precision_at5": {
+              "numerator": 4,
+              "denominator": 20
+            },
+            "previous_retained": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "newly_full_vs_C": 0,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "B": {
+            "full": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "known_window_recall": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "precision_at5": {
+              "numerator": 6,
+              "denominator": 20
+            },
+            "previous_retained": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "newly_full_vs_C": 0,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "C": {
+            "full": {
+              "numerator": 6,
+              "denominator": 10
+            },
+            "known_window_recall": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "precision_at5": {
+              "numerator": 6,
+              "denominator": 20
+            },
+            "previous_retained": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "newly_full_vs_C": 0,
+            "false_supported": 0,
+            "unjudged": 4,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          },
+          "Oracle": {
+            "full": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "known_window_recall": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "precision_at5": {
+              "numerator": 6,
+              "denominator": 20
+            },
+            "previous_retained": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "refusals": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "newly_full_vs_C": 0,
+            "false_supported": 0,
+            "unjudged": 0,
+            "calls": 0,
+            "replay_gate_exceeds": 0,
+            "resolved": 0,
+            "resolved_conflicts": 0,
+            "unknown": null
+          }
+        },
+        "budget": {
+          "D": {
+            "1": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            },
+            "2": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            },
+            "3": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            }
+          },
+          "E": {
+            "1": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            },
+            "2": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            },
+            "3": {
+              "full": {
+                "numerator": 6,
+                "denominator": 10
+              },
+              "known_window_recall": {
+                "numerator": 6,
+                "denominator": 6
+              },
+              "precision_at5": {
+                "numerator": 6,
+                "denominator": 20
+              },
+              "previous_retained": {
+                "numerator": 4,
+                "denominator": 4
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "newly_full_vs_C": 0,
+              "false_supported": 0,
+              "unjudged": 4,
+              "calls": 0,
+              "replay_gate_exceeds": 0,
+              "resolved": 0,
+              "resolved_conflicts": 0,
+              "unknown": 14
+            }
+          }
+        },
+        "policy_at_three": {
+          "D": {
+            "preserve": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            },
+            "novel": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            },
+            "concrete": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            }
+          },
+          "E": {
+            "preserve": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            },
+            "novel": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            },
+            "concrete": {
+              "primary": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              },
+              "presence": {
+                "full": {
+                  "numerator": 6,
+                  "denominator": 10
+                },
+                "known_window_recall": {
+                  "numerator": 6,
+                  "denominator": 6
+                },
+                "precision_at5": {
+                  "numerator": 6,
+                  "denominator": 20
+                },
+                "previous_retained": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "refusals": {
+                  "numerator": 0,
+                  "denominator": 0
+                },
+                "newly_full_vs_C": 0,
+                "false_supported": 0,
+                "unjudged": 4,
+                "calls": 0,
+                "replay_gate_exceeds": 0,
+                "resolved": 0,
+                "resolved_conflicts": 0,
+                "unknown": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    "vision": {
+      "D": {
+        "payload_valid": {
+          "numerator": 22,
+          "denominator": 29
+        },
+        "validated": {
+          "numerator": 6,
+          "denominator": 29
+        },
+        "calls": 29,
+        "retries": 0,
+        "model_time": {
+          "n": 29,
+          "p50_ms": 1442.888,
+          "p95_ms": 2242.243
+        },
+        "input_image": {
+          "n": 29,
+          "p50_bytes": 133875,
+          "p95_bytes": 229935
+        },
+        "prompt_json": {
+          "n": 29,
+          "p50_bytes": 73,
+          "p95_bytes": 75
+        },
+        "request_json": {
+          "n": 29,
+          "p50_bytes": 181297,
+          "p95_bytes": 309379
+        },
+        "response_json": {
+          "n": 29,
+          "p50_bytes": 688,
+          "p95_bytes": 729
+        },
+        "schema_errors": 7,
+        "invalid_json": 0,
+        "budget_failures": 0
+      },
+      "E": {
+        "payload_valid": {
+          "numerator": 15,
+          "denominator": 29
+        },
+        "validated": {
+          "numerator": 9,
+          "denominator": 29
+        },
+        "calls": 29,
+        "retries": 0,
+        "model_time": {
+          "n": 29,
+          "p50_ms": 1411.682,
+          "p95_ms": 2210.297
+        },
+        "input_image": {
+          "n": 29,
+          "p50_bytes": 133875,
+          "p95_bytes": 229935
+        },
+        "prompt_json": {
+          "n": 29,
+          "p50_bytes": 403,
+          "p95_bytes": 566
+        },
+        "request_json": {
+          "n": 29,
+          "p50_bytes": 181812,
+          "p95_bytes": 309712
+        },
+        "response_json": {
+          "n": 29,
+          "p50_bytes": 699,
+          "p95_bytes": 741
+        },
+        "schema_errors": 14,
+        "invalid_json": 0,
+        "budget_failures": 0
+      }
+    },
+    "http": {
+      "D": {
+        "all": {
+          "n": 12,
+          "p50_ms": 3.108,
+          "p95_ms": 8014.829
+        },
+        "with_vision": {
+          "n": 6,
+          "p50_ms": 3692.187,
+          "p95_ms": 8014.829
+        },
+        "warm_active": {
+          "n": 5,
+          "p50_ms": 3692.187,
+          "p95_ms": 5662.486
+        },
+        "cold_active": {
+          "n": 1,
+          "p50_ms": 8014.829,
+          "p95_ms": 8014.829
+        },
+        "no_vision": {
+          "n": 6,
+          "p50_ms": 2.449,
+          "p95_ms": 3.108
+        },
+        "calls": 16,
+        "timeouts": 1,
+        "http_errors": 0,
+        "over_8s": 1,
+        "unchecked_by_deadline": 0
+      },
+      "E": {
+        "all": {
+          "n": 12,
+          "p50_ms": 2.57,
+          "p95_ms": 4693.844
+        },
+        "with_vision": {
+          "n": 6,
+          "p50_ms": 4192.976,
+          "p95_ms": 4693.844
+        },
+        "warm_active": {
+          "n": 6,
+          "p50_ms": 4192.976,
+          "p95_ms": 4693.844
+        },
+        "cold_active": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "no_vision": {
+          "n": 6,
+          "p50_ms": 2.191,
+          "p95_ms": 2.57
+        },
+        "calls": 16,
+        "timeouts": 0,
+        "http_errors": 0,
+        "over_8s": 0,
+        "unchecked_by_deadline": 0
+      }
+    },
+    "resource": {
+      "samples": 7,
+      "active_samples": 4,
+      "active_gpu_percent": 73,
+      "max_gpu_percent": 96,
+      "active_gpu_mib": 6658,
+      "active_ram_mib": 20282.1,
+      "model_vram": 3571890257
+    },
+    "review": {
+      "independent_submissions": 0,
+      "supplement_pairs": 4
+    },
+    "verified_index_points": 511
   }
 }

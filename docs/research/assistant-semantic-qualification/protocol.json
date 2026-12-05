@@ -317,5 +317,49 @@
       "vision.ndjson": "c757c7d874445881373858d274b5fa3018cf94a756a445564515fca45c953837",
       "wire.ndjson": "9dc0dfb0e856504cb2d660be217f995b7a6abb3c565766355e68fa97bef4bf2a"
     }
+  },
+  "r4": {
+    "plan_sha256": "0251f539eb1032d5f4bf0ab89e239bd33f59459cb50b49fc7758fb3c06482d23",
+    "protocol_sha256": "947c56591a6385426a4733863a65e0c9737f43bd519b3d98470ca28a3a1c2d80",
+    "prior_vision_sha256": "c757c7d874445881373858d274b5fa3018cf94a756a445564515fca45c953837",
+    "prior_queue_sha256": "b0ea8631aa4a8dd6bde3b0fc9192fd5775bcc2011b8ca917983daa7089966af7",
+    "supplement_sha256": "cc30b12f10056ca26c946f31c1a61f5d4aa0e1d049be103601c44aacbbf66562",
+    "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+    "prompt_version": "targeted-visual-r4.1",
+    "max_candidates": 3,
+    "budgets": [
+      1,
+      2,
+      3
+    ],
+    "timeout_ms_per_request": 8000,
+    "timeout_ms_per_call": 5000,
+    "adequate_supported": 3,
+    "frozen_windows": 24,
+    "development_conditions": 29,
+    "comparisons": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "Oracle"
+    ],
+    "conflict_policies": [
+      "preserve",
+      "novel",
+      "concrete"
+    ],
+    "independent_review": "pending",
+    "holdout_executed": false,
+    "integration_decision": "D",
+    "active_search": "V1 R3A",
+    "next": "5.4-2D-1",
+    "artifact_sha256": {
+      "vision.ndjson": "7bee5a05acadf3f8b28b24ed14efa8d11b3376697217b8acae30fe0914412d05",
+      "factors.ndjson": "19c10d8cd4204a30095cdfead02e6bccc2f32c0f5e9fdb0d7c041f3bd5aa3d80",
+      "metrics.json": "c44ea8e958c18a747e456553debf0e5a23ce23108b402d5fa593eab696ea42de",
+      "integrity.json": "6270d16cf2690030d539cd4caee824a9b85363d0469ef089633f70f361d8f033"
+    }
   }
 }

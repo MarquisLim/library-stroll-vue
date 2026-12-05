@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "prompt_version": "targeted-visual-r4.1",
+  "budgets": [1, 2, 3],
+  "timeout_ms_per_request": 8000,
+  "timeout_ms_per_call": 5000,
+  "enough_supported": 3,
+  "max_panel_calls_per_variant": 70,
+  "retries": 0,
+  "reference": "R3A and R3B frozen development labels; newly constructed observations below are development controls; unjudged stays unjudged",
+  "augmented": ["D07", "D08", "C10", "N18"],
+  "diagnostics": [
+    {"id":"M01","query":"Photo on a yellow or black background (format only)","checks":[[292,"format","photograph","supported"],[294,"format","photograph","supported"],[344,"format","photograph","contradicted"]]},
+    {"id":"M02","query":"Покажи фотографии (проверка формата)","checks":[[288,"format","photograph","supported"],[35,"format","photograph","contradicted"],[323,"format","photograph","unknown"]]},
+    {"id":"M03","query":"Digital illustration, rendering and photographic reproduction","checks":[[344,"format","digital_illustration","supported"],[363,"format","rendering","unknown"],[29,"format","photograph","unjudged"]]},
+    {"id":"B01","query":"Зелёный фон","checks":[[281,"background","green","supported"]]},
+    {"id":"B02","query":"Жёлтый фон","checks":[[281,"background","yellow","contradicted"],[292,"background","yellow","supported"],[344,"background","yellow","supported"]]},
+    {"id":"B03","query":"Blue background","checks":[[347,"background","blue","unknown"]]},
+    {"id":"O01","query":"Find images containing a cormorant","checks":[[286,"presence","cormorant","supported"]]},
+    {"id":"O02","query":"Find a cormorant as the focal subject","checks":[[286,"role","cormorant","contradicted"]]},
+    {"id":"O03","query":"Найди наряды","checks":[[35,"role","clothing","contradicted"],[481,"role","clothing","supported"]]},
+    {"id":"O04","query":"Найди портреты в исторической одежде (видимость одежды)","checks":[[35,"presence","clothing","supported"]]},
+    {"id":"O05","query":"Find a person in historical clothing (visible person only)","checks":[[35,"presence","person","supported"]]},
+    {"id":"U01","query":"Жёлтый фон · дополнение R3B","checks":[[29,"background","yellow","unjudged"],[93,"background","yellow","unjudged"]]},
+    {"id":"U02","query":"Find an image with a yellow background · R3B supplement","checks":[[29,"background","yellow","unjudged"],[93,"background","yellow","unjudged"]]}
+  ],
+  "http_cases": ["N20", "X-D08", "X-N18", "D03", "U01", "M02"],
+  "decision": "retained >= 21, no extra known false positives, identifiable verified gain over V2 and p95 full HTTP <= 8000 ms",
+  "policies": ["preserve", "novel", "concrete"]
+}

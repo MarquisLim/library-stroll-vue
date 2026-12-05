@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a, r3b] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F, R3A and R3B')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a, r3b, r4] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F, R3A, R3B and R4')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -505,6 +505,61 @@ if (r3b) {
             ...records(data.resource_probe,['gpu_percent','gpu_used_mib','host_used_mib'],row=>row.n?keys(row,['n','min','median','max']):{n:0,min:null,median:null,max:null}) },
         verified_originals:number(data.verified_originals),verified_index_points:number(data.integrity.points),
         review:keys(data.reference,['images','submissions']),
+    }
+}
+if (r4) {
+    assert(r3b)
+    const m=json(read(r4,'metrics.json'))
+    const bytes=read(r4,'plan.json')
+    const plan=json(bytes)
+    const fact=JSON.parse(read(r4,'factors.ndjson').toString().split('\n')[0])
+    const priorQueue=read(r3a,'review/packet/queue.json')
+    const supplement=read(r4,'review/supplement/queue.json')
+    assert.equal(fact.plan_sha256,sha(bytes))
+    assert.equal(fact.vision_sha256,sha(read(r4,'vision.ndjson')))
+    assert.equal(plan.r3b_sha256,sha(read(r3b,'vision.ndjson')))
+    assert.equal(plan.holdout_sha256,frozen.r1_holdout_sha256)
+    assert.equal(plan.holdout_executed,false)
+    assert.equal(plan.prior_queue_sha256,sha(priorQueue))
+    assert.equal(plan.protocol_sha256,sha(readFileSync(new URL('assistant-targeted-visual-protocol.json',import.meta.url))))
+    assert.equal(m.reference.supplement_sha256,sha(supplement))
+    assert.equal(m.reference.independent_submissions,0)
+    assert.deepEqual(m.integrity,json(read(r3b,'wire-integrity-after.json')))
+    const judgments=['pairs','definite_reference','positives','negatives','correct_support','false_support','correct_exclusion','false_exclusion',
+        'unknown','unknown_on_definite','reported_on_uncertain','reported_on_unjudged','unjudged']
+    const modes=['A','B','C','D','E','Oracle']
+    const taskScores=row=>records(row,modes,value=>keys(value,judgments))
+    const outcome=row=>({ ...records(row,['full','known_window_recall','precision_at5','previous_retained','refusals'],ratio),
+        ...keys(row,['newly_full_vs_C','false_supported','unjudged','calls','replay_gate_exceeds','resolved','resolved_conflicts']),
+        unknown:row.unknown===null?null:number(row.unknown) })
+    const safeTime=row=>row.n?latency(row):{n:0,p50_ms:null,p95_ms:null}
+    const safeNullable=value=>value===null?null:number(value)
+    files['protocol.json'].r4={
+        plan_sha256:digest(fact.plan_sha256),protocol_sha256:digest(plan.protocol_sha256),prior_vision_sha256:digest(plan.r3b_sha256),
+        prior_queue_sha256:digest(plan.prior_queue_sha256),supplement_sha256:digest(m.reference.supplement_sha256),
+        model_digest:digest(plan.model_digest),prompt_version:'targeted-visual-r4.1',max_candidates:3,budgets:[1,2,3],
+        timeout_ms_per_request:8000,timeout_ms_per_call:5000,adequate_supported:3,frozen_windows:24,development_conditions:29,
+        comparisons:modes, conflict_policies:['preserve','novel','concrete'],independent_review:'pending',holdout_executed:false,
+        integration_decision:'D',active_search:'V1 R3A',next:'5.4-2D-1',
+        artifact_sha256:Object.fromEntries(['vision.ndjson','factors.ndjson','metrics.json','integrity.json'].map(name=>[name,digest(sha(read(r4,name)))])),
+    }
+    files['aggregates.json'].r4={
+        tasks:taskScores(m.tasks),by_feature:records(m.by_feature,['format','background','presence','role'],taskScores),
+        same_model_agreement:ratio(m.same_model_agreement), ...keys(m,['same_definite','same_unknown','all_known_catalog_pairs']),
+        stages:keys(m.stages,['selected','skipped_enough','structural_candidates','outside_retrieval','access_denied','verified_originals']),
+        cohorts:records(m.cohort,['historical','augmented'],row=>({baseline:records(row.baseline,['A','B','C','Oracle'],outcome),
+            budget:records(row.r4,['D','E'],mode=>records(mode,['1','2','3'],value=>outcome(value.concrete.presence))),
+            policy_at_three:records(row.r4,['D','E'],mode=>records(mode['3'],['preserve','novel','concrete'],value=>records(value,['primary','presence'],outcome))),
+        })),
+        vision:records(m.model,['D','E'],row=>({ ...records(row,['payload_valid','validated'],ratio),...keys(row,['calls','retries']),
+            model_time:latency(row.model_time),...records(row,['input_image','prompt_json','request_json','response_json'],value=>keys(value,['n','p50_bytes','p95_bytes'])),
+            schema_errors:number(row.error.invalid_structured_metadata??0),invalid_json:number(row.error.invalid_json??0),budget_failures:number(row.error.time_budget??0),
+        })),
+        http:records(m.http,['D','E'],row=>({ ...records(row,['all','with_vision','warm_active','cold_active','no_vision'],safeTime),
+            ...keys(row,['calls','timeouts','http_errors','over_8s','unchecked_by_deadline']), })),
+        resource:{ ...keys(m.resources,['samples','active_samples']),
+            ...records(m.resources,['active_gpu_percent','max_gpu_percent','active_gpu_mib','active_ram_mib','model_vram'],safeNullable) },
+        review:keys(m.reference,['independent_submissions','supplement_pairs']),verified_index_points:number(m.integrity.points),
     }
 }
 mkdirSync(output, { recursive: true })

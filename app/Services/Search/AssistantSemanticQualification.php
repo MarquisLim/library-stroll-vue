@@ -117,33 +117,12 @@ final class AssistantSemanticQualification
     private function evaluate(array $snapshot, array $conditions, array $primary, string $coverage, ?array $excerpts = null,
         bool $visionV1Matching = false, ?AssistantTypedVisualEvidence $typedEvidence = null, array $typedBlocks = []): array
     {
-        $grounded = $coverage === 'complete';
         $checks = $this->evidence->evaluateFacts($snapshot, $conditions, $excerpts, $visionV1Matching);
         if ($typedEvidence !== null) {
             foreach ($checks as $key => $check) {
                 $checks[$key] = $typedEvidence->compare($conditions[$key], $check, $typedBlocks);
             }
         }
-        $states = array_column($checks, 'state');
-        $main = array_intersect_key($checks, array_fill_keys($primary, true));
-        $mainStates = array_column($main, 'state');
-        $mainState = match (true) {
-            in_array('irrelevant', $mainStates, true) => 'irrelevant',
-            in_array('contradicted', $mainStates, true) => 'contradicted',
-            $mainStates === [] || array_diff($mainStates, ['confirmed']) !== [] => 'unknown',
-            default => 'supported',
-        };
-        $unsupportedRelation = array_any($checks, fn ($check, $key) => $conditions[$key]['kind'] === 'relation'
-            && $check['reason'] === 'unsupported_binding');
-        $state = match (true) {
-            ! $grounded || $primary === [] => 'unknown',
-            in_array('contradicted', $states, true) => 'contradicted',
-            $mainState === 'irrelevant' => 'irrelevant',
-            $mainState === 'unknown' || $unsupportedRelation => 'unknown',
-            in_array(AssistantConstraintEvidence::UNKNOWN, $states, true) => 'partial',
-            default => 'supported',
-        };
-        $refs = [];
         foreach ($checks as $key => &$check) {
             $check['kind'] = $conditions[$key]['kind'];
             $check['mode'] = $conditions[$key]['mode'];
@@ -152,11 +131,40 @@ final class AssistantSemanticQualification
                 'confirmed' => 'supported',
                 default => $check['state'],
             };
+        }
+        unset($check);
+
+        return self::fromChecks($checks, $primary, $coverage);
+    }
+
+    public static function fromChecks(array $checks, array $primary, string $coverage): array
+    {
+        $grounded = $coverage === 'complete';
+        $states = array_column($checks, 'state');
+        $main = array_intersect_key($checks, array_fill_keys($primary, true));
+        $mainStates = array_column($main, 'state');
+        $mainState = match (true) {
+            in_array('irrelevant', $mainStates, true) => 'irrelevant',
+            in_array('contradicted', $mainStates, true) => 'contradicted',
+            $mainStates === [] || array_diff($mainStates, ['supported']) !== [] => 'unknown',
+            default => 'supported',
+        };
+        $unsupportedRelation = array_any($checks, fn ($check) => $check['kind'] === 'relation'
+            && $check['reason'] === 'unsupported_binding');
+        $state = match (true) {
+            ! $grounded || $primary === [] => 'unknown',
+            in_array('contradicted', $states, true) => 'contradicted',
+            $mainState === 'irrelevant' => 'irrelevant',
+            $mainState === 'unknown' || $unsupportedRelation => 'unknown',
+            in_array('unknown', $states, true) => 'partial',
+            default => 'supported',
+        };
+        $refs = [];
+        foreach ($checks as $check) {
             if ($check['state'] === 'supported') {
                 array_push($refs, ...array_column($check['evidence'], 'fact_ref'));
             }
         }
-        unset($check);
 
         return [
             'state' => $state, 'primary_state' => $grounded ? $mainState : 'unknown', 'primary' => $primary,

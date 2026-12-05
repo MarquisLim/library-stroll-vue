@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.config import settings
 from app.prompts.typed_visual import TYPED_VISUAL_PROMPT
+from app.prompts.targeted_visual import TARGETED_VISUAL_PROMPT
 from app.schemas.assistant import (
     AssistantComposePlan,
     AssistantComposeRequest,
@@ -24,6 +25,7 @@ from app.schemas.metadata import ArtworkMetadata
 from app.schemas.query_understanding import QueryUnderstandingPlan, QueryUnderstandingRequest
 from app.schemas.responses import AssistantNormalizeResponse
 from app.schemas.typed_visual import TypedVisualMetadata
+from app.schemas.targeted_visual import TargetedVisualCheck
 
 METADATA_JSON_SCHEMA = {
     "type": "object",
@@ -404,8 +406,8 @@ class OllamaClient:
     async def _vision_request(
         self, prompt: str, image: str, attempts: list[dict], retry_reason: str | None = None, *,
         system: str = ANALYSIS_SYSTEM_PROMPT, schema: dict | None = None,
-        validator: Callable[[dict], BaseModel] | None = None,
-    ) -> ArtworkMetadata | TypedVisualMetadata:
+        validator: Callable[[dict], BaseModel] | None = None, predict_limit: int | None = None,
+    ) -> ArtworkMetadata | TypedVisualMetadata | TargetedVisualCheck:
         is_retry = retry_reason is not None
         timeout = settings.ollama_vision_retry_timeout if is_retry else settings.ollama_vision_timeout
         options = {
@@ -414,12 +416,14 @@ class OllamaClient:
         }
         if is_retry:
             options["num_ctx"] = settings.ollama_vision_retry_num_ctx
+        if predict_limit is not None:
+            options["num_predict"] = predict_limit
         stats = {"attempt": len(attempts) + 1, "retry_reason": retry_reason}
         attempts.append(stats)
         started = time.monotonic()
         try:
             async with asyncio.timeout(timeout):
-                response = await self._client.post("/api/chat", json={
+                request = self._client.build_request("POST", "/api/chat", json={
                     "model": settings.ollama_vision_model,
                     "messages": [
                         {"role": "system", "content": system},
@@ -431,6 +435,10 @@ class OllamaClient:
                     "keep_alive": settings.ollama_keep_alive,
                     "options": options,
                 }, timeout=timeout)
+                response = await self._client.send(request)
+                if predict_limit is not None:
+                    stats["request_bytes"] = len(request.content)
+                    stats["response_bytes"] = len(response.content)
                 response.raise_for_status()
                 try:
                     data = response.json()
@@ -487,6 +495,23 @@ class OllamaClient:
             return await self._vision_request(user, image, attempts, **options)
         except VisionOutputError as exc:
             return await self._vision_request(user, image, attempts, retry_reason=exc.reason, **options)
+
+    async def verify_visual_condition(
+        self, image_bytes: bytes, condition: dict, *, hints: dict | None = None, attempts: list[dict] | None = None,
+    ) -> TargetedVisualCheck:
+        if not image_bytes:
+            raise VisionOutputError("image_required")
+        prompt = {"condition": condition}
+        if hints is not None:
+            prompt["unverified_prior_hints"] = hints
+        user = json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))
+        result = await self._vision_request(user, base64.b64encode(image_bytes).decode("ascii"),
+                                            [] if attempts is None else attempts, system=TARGETED_VISUAL_PROMPT,
+                                            schema=TargetedVisualCheck.model_json_schema(), validator=TargetedVisualCheck.model_validate,
+                                            predict_limit=320)
+        if result.condition_id != condition["condition_id"] or result.kind != condition["kind"]:
+            raise VisionOutputError("condition_mismatch")
+        return result
 
     async def analyze_text(
         self,
