@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally local R2B, R2C-1 and R2C-2')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2 and R2C-2R')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -231,6 +231,56 @@ if (r2c2) {
             Object.fromEntries(fallbackReasons.filter(reason => Object.hasOwn(row, reason)).map(reason => [reason, number(row[reason])]))),
         pool: { ...keys(run.pool, ['pairs','indexed_demo','originals','missing']),
             manual: keys(run.pool.manual, ['full','partial','irrelevant','unjudged']), dense_equal: ratio(run.pool.dense_equal) },
+    }
+}
+if (r2c2r) {
+    assert(r2c2)
+    const run = json(read(r2c2r, 'metrics.json'))
+    const source = json(read(r2c2, 'manifest.json'))
+    const traceBytes = read(r2c2r, 'factors.ndjson')
+    const trace = traceBytes.toString('utf8').trim().split('\n')
+    const start = JSON.parse(trace[0])
+    assert.equal(JSON.parse(trace.at(-1)).cases, 20)
+    assert.equal(start.upstream_sha256, sha(read(r2c2, 'manifest.json')))
+    assert.equal(start.retrieval_sha256, source.sha256['retrieval.ndjson'])
+    assert.equal(run.review.queue_sha256, source.sha256['visual/queue.json'])
+    assert.equal(run.review.status, 'pending_independent_human_review')
+    assert.equal(run.review.submissions, 0)
+    assert.equal(source.holdout_executed, false)
+    const factors = ['F1','F2','F2+','F3']
+    const policies = ['P1','P2','P3']
+    const states = ['supported','partial','unknown','contradicted','irrelevant']
+    const conditions = ['color','background_color','media','count','presence','relation']
+    const cohorts = ['frozen','controls','all']
+    const summarizePolicy = row => ({
+        ...keys(row, ['queries','candidate_pairs','shown','irrelevant','unjudged','lost_full_in_window','new_full_vs_r2c2','hidden_by_strict']),
+        ...records(row, ['precision_at5','full_among_shown','recall_known_full','recall_known_relevant','recall_frozen_window','retained_r2c1',
+            'retained_r2c2','false_supported','false_partial','unknown','contradicted','refusals','technical'], ratio),
+        unverified_in_partial: keys(row.unverified_in_partial, conditions),
+    })
+    const summarizeFactor = row => ({
+        ...keys(row, ['volume_bytes','composer_context_bytes','omitted_fields','composer_calls']),
+        ...records(row, ['preparation','qualification','total'], latency), states: keys(row.states, states),
+        policies: records(row.policies, policies, summarizePolicy),
+    })
+    const transition = row => ({ changed: number(row.changed), states: records(row.states, states, state => keys(state, states)),
+        conditions: records(row.conditions, conditions, value => keys(value, ['changed','unknown_to_contradicted','unknown_to_supported'])) })
+    files['protocol.json'].r2c_2r = {
+        source_r2c_2_sha256: digest(start.upstream_sha256), retrieval_sha256: digest(start.retrieval_sha256),
+        visual_queue_sha256: digest(run.review.queue_sha256),
+        format_probe_sha256: digest(sha(readFileSync(new URL('assistant-full-evidence-formats.json', import.meta.url)))),
+        factors, policies, cases: 20, frozen: 11, controls: 9, holdout_executed: false,
+        visual_review: 'pending_independent_human_review',
+    }
+    files['aggregates.json'].r2c_2r = {
+        factors: records(run.factors, cohorts, cohort => records(cohort, factors, summarizeFactor)),
+        changes: records(run.changes, cohorts, cohort => records(cohort, ['summary','lists','packed'], transition)),
+        diagnostics: { changed_pairs: number(run.diagnostic.length),
+            partial_to_contradicted: number(run.diagnostic.filter(row => row.from === 'partial' && row.to === 'contradicted').length) },
+        visual_formats: { ...keys(run.format, ['checked','photo']), supported: keys(run.format.supported, factors.slice(0,3)),
+            unknown_photo: keys(run.format.unknown_photo, factors.slice(0,3)) },
+        review: { status: 'pending_independent_human_review', ...keys(run.review, ['pairs','submissions']) },
+        verified_originals: number(run.verified_originals),
     }
 }
 mkdirSync(output, { recursive: true })

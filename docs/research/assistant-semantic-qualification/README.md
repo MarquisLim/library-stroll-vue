@@ -1,6 +1,6 @@
-# Research artifacts for R1, R2A, R2B, R2C-1 and R2C-2
+# Research artifacts for R1 through R2C-2R
 
-The public package contains protocol identifiers, the holdout digest, aggregate results and SHA-256 checksums. The development queries and reproduction scripts are versioned in the repository. Raw traces, artwork metadata, account data, media and the holdout prompts stay in the local research directories. The package and named research scripts can be reviewed and committed as ordinary repository changes. [Protocol](protocol.json) · [Aggregates](aggregates.json) · [Checksums](SHA256SUMS) · [R2A report](../../ru/ai-stage-05-04-semantic-qualification.md) · [R2B report](../../ru/ai-stage-05-04-query-understanding-recovery.md) · [R2C-1 report](../../ru/ai-stage-05-04-preselection-qualification.md) · [R2C-2 report](../../ru/ai-stage-05-04-attribute-retrieval.md).
+The public package contains protocol identifiers, the holdout digest, aggregate results and SHA-256 checksums. The development queries and reproduction scripts are versioned in the repository. Raw traces, artwork metadata, account data, media and the holdout prompts stay in the local research directories. The package and named research scripts can be reviewed and committed as ordinary repository changes. [Protocol](protocol.json) · [Aggregates](aggregates.json) · [Checksums](SHA256SUMS) · [R2A report](../../ru/ai-stage-05-04-semantic-qualification.md) · [R2B report](../../ru/ai-stage-05-04-query-understanding-recovery.md) · [R2C-1 report](../../ru/ai-stage-05-04-preselection-qualification.md) · [R2C-2 report](../../ru/ai-stage-05-04-attribute-retrieval.md) · [R2C-2R report](../../ru/ai-stage-05-04-full-evidence-recovery.md).
 
 From the repository root, use the existing local Docker stack and verified R1 research directory. The replay creates a new output directory, uses archived retrieval and C10 selections, calls the current Ollama chat model for development queries and checks the catalogue in a read-only MySQL session.
 
@@ -33,11 +33,20 @@ $study = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2-replay'
 
 To apply a new review, save local `visual/ratings.local.json` with `queue_sha256` from `visual/queue.json` and a `ratings` map from pair code to `{label, note}`. Valid labels are `full`, `partial`, `irrelevant` and `unjudged`. For example, compute the digest with `(Get-FileHash "$study/visual/queue.json").Hash.ToLowerInvariant()`. The optional `catalog_checks` list uses `{case, original_pair, label, note}` for verified examples that did not reach the pool for that query. Run `Metrics` again after annotation. Local ratings and their key stay in ignored storage.
 
-Generate the public files locally from verified runs. The projector validates the R1 input hashes and reuses the frozen inputs referenced by R2A. The local directories follow the repository's existing ignore rules.
+R2C-2R compares F1, F2, F2+ and F3 and three display policies on the frozen E window. It reads the local catalog and checks the original bytes. The review packet reuses the verified R2C-2 images and pair labels. Its file for each reviewer can be completed independently. The agreement command records jointly judged pairs, weighted Cohen kappa and separate disagreements. Reviewers receive only `review/packet`. Historical labels and new reviewer files stay local.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2"
+$review = "$runs/5.4-2c-r2c-2r-replay"
+./scripts/research/run-assistant-full-evidence.ps1 -Output $review
+node scripts/research/assistant-evidence-review.mjs agreement "$runs/5.4-2c-r2c-2" "$review/review/agreement.json" "$review/review/reviewer-a.json" "$review/review/reviewer-b.json"
+```
+
+Generate the public files locally from verified runs. The projector checks the frozen source and review queue checksums. The local directories follow the repository's existing ignore rules.
+
+```powershell
+$runs = 'storage/app/ai-stage-05-04'
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r"
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 

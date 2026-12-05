@@ -25,7 +25,7 @@ final class AssistantAttributeRetrieval
         private AssistantSemanticQualification $qualification,
     ) {}
 
-    public function rank(string $query, ?array $structure, Closure $visible, int $limit): array
+    public function rank(string $query, ?array $structure, Closure $visible, int $limit, array $excludedIds = []): array
     {
         $started = hrtime(true);
         $deadline = $started + self::BUDGET_MS * 1_000_000;
@@ -49,6 +49,7 @@ final class AssistantAttributeRetrieval
         $stats['documents'] = $works->count();
         $scoring = hrtime(true);
         $supported = [];
+        $excluded = array_fill_keys($excludedIds, true);
         foreach ($works->chunk(32) as $batch) {
             if (hrtime(true) >= $deadline) {
                 return [[], [...$stats, 'fallback' => 'time_budget', 'score_ms' => AssistantSearchDiagnostics::ms($scoring)]];
@@ -60,7 +61,7 @@ final class AssistantAttributeRetrieval
             foreach ($decisions as $id => $decision) {
                 $state = $decision['state'];
                 $stats['states'][$state] = ($stats['states'][$state] ?? 0) + 1;
-                if ($state === 'supported' && $decision['citation'] !== null) {
+                if ($state === 'supported' && $decision['citation'] !== null && ! isset($excluded[$id])) {
                     $summary = count(array_filter($decision['conditions'], fn ($condition) =>
                         in_array('f3', array_column($condition['evidence'], 'fact_ref'), true)));
                     $supported[$id] = ['summary' => $summary, 'snapshot' => $snapshots[$id]];

@@ -307,13 +307,18 @@ class AssistantRagContext
 
     private function plainValue(?string $value): string
     {
-        $text = strip_tags(html_entity_decode($value ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        $text = preg_replace('~(?:[a-z][a-z0-9+.-]*://|(?<!:)//|www\.|mailto:)[^\s]+~iu', '', $text);
-
-        $text = Str::squish($text ?? '');
+        $text = self::plainText($value);
 
         return strlen($text) <= self::FACT_BYTES
             ? $text
             : rtrim(mb_strcut($text, 0, self::FACT_BYTES - strlen('…'), 'UTF-8')).'…';
+    }
+
+    public static function plainText(?string $value, bool $preserveNewlines = false): string
+    {
+        $text = strip_tags(html_entity_decode($value ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $text = preg_replace('~(?:[a-z][a-z0-9+.-]*://|(?<!:)//|www\.|mailto:)[^\s]+~iu', '', $text);
+
+        return $preserveNewlines ? trim($text ?? '') : Str::squish($text ?? '');
     }
 }

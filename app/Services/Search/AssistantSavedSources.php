@@ -12,14 +12,19 @@ class AssistantSavedSources
 {
     public function __construct(private AssistantArtworkSearch $search, private AssistantRagContext $context) {}
 
-    public static function reference(Artwork $artwork, array $snapshot, string $fact, ?string $match = null, bool $verifySnapshot = false): array
+    public static function reference(Artwork $artwork, array $snapshot, string $fact, ?string $match = null, bool $verifySnapshot = false,
+        ?array $qualification = null): array
     {
         return [
             'artwork_id' => $artwork->id,
             'fact_ref' => $fact,
             'revision_hash' => $snapshot['revision'],
             'fact_sha256' => hash('sha256', $snapshot['facts'][$fact]['value']),
-            ...($verifySnapshot ? ['snapshot_sha256' => self::snapshotHash($snapshot)] : []),
+            ...($qualification !== null ? [
+                'evidence_version' => $qualification['version'],
+                'evidence_sha256' => AssistantCanonicalEvidence::compactDigest(AssistantCanonicalEvidence::fingerprint($qualification)),
+                'full_fact_sha256' => AssistantCanonicalEvidence::compactDigest(AssistantCanonicalEvidence::factHash($qualification['facts'][$fact])),
+            ] : ($verifySnapshot ? ['snapshot_sha256' => self::snapshotHash($snapshot)] : [])),
             ...($match === null ? [] : ['match' => $match]),
         ];
     }
@@ -39,6 +44,7 @@ class AssistantSavedSources
         $visible ??= $this->search->visible(collect(array_column($references, 'artwork_id'))->unique(), $user, withMetadata: true);
         $visible = $visible->keyBy('id');
         $snapshots = [];
+        $qualifications = [];
         $resolved = [];
         foreach ($references as $ref) {
             $id = $ref['artwork_id'];
@@ -49,10 +55,24 @@ class AssistantSavedSources
             $snapshot = $snapshots[$id] ??= $this->context->snapshot($artwork);
             $fact = $snapshot['facts'][$ref['fact_ref']] ?? null;
             $pinned = isset($ref['snapshot_sha256']);
+            $proof = [];
+            if (isset($ref['evidence_version'])) {
+                $version = $ref['evidence_version'];
+                $qualification = $qualifications[$id][$version] ??= AssistantCanonicalEvidence::snapshot($artwork, $snapshot, $version);
+                $fullFact = $qualification['facts'][$ref['fact_ref']] ?? null;
+                if ($fullFact === null || ! hash_equals(AssistantCanonicalEvidence::compactDigest(
+                    AssistantCanonicalEvidence::fingerprint($qualification)), $ref['evidence_sha256'])
+                    || ! hash_equals(AssistantCanonicalEvidence::compactDigest(AssistantCanonicalEvidence::factHash($fullFact)), $ref['full_fact_sha256'])) {
+                    continue;
+                }
+                $proof = ['evidence' => AssistantCanonicalEvidence::proof($ref, $qualification)];
+            }
             if ($fact !== null && hash_equals($snapshot['revision'], $ref['revision_hash'])
                 && hash_equals(hash('sha256', $fact['value']), $ref['fact_sha256'])
                 && (! $pinned || hash_equals(self::snapshotHash($snapshot), $ref['snapshot_sha256']))) {
-                $resolved[$this->key($ref)] = ['reference' => self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null, $pinned), 'artwork' => $artwork, 'fact' => $fact];
+                $reference = self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null, $pinned,
+                    qualification: $proof === [] ? null : $qualification);
+                $resolved[$this->key($ref)] = ['reference' => $reference, 'artwork' => $artwork, 'fact' => $fact, ...$proof];
             }
         }
 
@@ -70,7 +90,8 @@ class AssistantSavedSources
         $sources = [];
         $invalidated = [];
         foreach ($references as $ref) {
-            if (isset($ref['snapshot_sha256']) && ($key = $this->key($ref)) !== null && ! isset($resolved[$key])) {
+            if (is_int($ref['artwork_id'] ?? null) && (isset($ref['snapshot_sha256']) || array_key_exists('evidence_version', $ref))
+                && ! isset($resolved[$this->key($ref) ?? ''])) {
                 $invalidated[$ref['artwork_id']] = true;
             }
         }
@@ -99,6 +120,7 @@ class AssistantSavedSources
                 'fact_ref' => $ref['fact_ref'],
                 'text' => $this->context->render($ref['fact_ref'], $entry['fact']['value'], $match, $query),
                 ...($match === null ? [] : ['match' => $match]),
+                ...(isset($entry['evidence']) ? ['evidence' => $entry['evidence']] : []),
             ];
         }
 
@@ -154,10 +176,14 @@ class AssistantSavedSources
             abort_unless(isset($scopedIds[$id]), 409, 'Sources changed during processing.');
         }
 
+        $pinned = collect($references)->filter(fn ($ref) => isset($ref['evidence_version']))->keyBy('artwork_id');
+
         return $remember ? array_map(fn ($source) => [
             'id' => $source['artwork_id'],
             'revision' => $this->context->snapshot($visible->get($source['artwork_id']))['revision'],
             'ref' => $source['source_ref'],
+            ...array_intersect_key($pinned->get($source['artwork_id'], []),
+                ['evidence_version' => true, 'evidence_sha256' => true, 'fact_ref' => true, 'fact_sha256' => true]),
         ], $result['sources']) : [];
     }
 
@@ -174,7 +200,15 @@ class AssistantSavedSources
             return null;
         }
 
-        return implode(':', [$ref['artwork_id'], $ref['fact_ref'], $ref['revision_hash'], $ref['fact_sha256'], $ref['snapshot_sha256'] ?? '']);
+        $versioned = array_intersect_key($ref, ['evidence_version' => true, 'evidence_sha256' => true, 'full_fact_sha256' => true]);
+        if ($versioned !== [] && (! AssistantCanonicalEvidence::version($ref['evidence_version'] ?? null) || isset($ref['snapshot_sha256'])
+            || ! isset($ref['match']) || ! in_array($ref['fact_ref'], AssistantConstraintEvidence::VISION_FACTS, true)
+            || ! array_all(['evidence_sha256', 'full_fact_sha256'], fn ($key) => AssistantCanonicalEvidence::validCompactDigest($ref[$key] ?? null)))) {
+            return null;
+        }
+
+        return implode(':', [$ref['artwork_id'], $ref['fact_ref'], $ref['revision_hash'], $ref['fact_sha256'], $ref['snapshot_sha256'] ?? '',
+            $ref['evidence_version'] ?? '', $ref['evidence_sha256'] ?? '', $ref['full_fact_sha256'] ?? '']);
     }
 
     private static function snapshotHash(array $snapshot): string

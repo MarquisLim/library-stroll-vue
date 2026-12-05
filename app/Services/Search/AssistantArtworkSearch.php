@@ -21,7 +21,7 @@ class AssistantArtworkSearch
     ) {}
 
     /** @return Collection<int, Artwork> */
-    public function retrieve(string $query, User $user, bool $withMetadata = false, ?array $structure = null): Collection
+    public function retrieve(string $query, User $user, bool $withMetadata = false, ?array $structure = null, array $excludedIds = []): Collection
     {
         $loadMetadata = fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true);
         $ordering = config('ai.assistant_constraint_reranking_enabled')
@@ -33,23 +33,33 @@ class AssistantArtworkSearch
                 return $ranked['ids'];
             }
             : null;
+        $existingDepth = config('ai.search.lexical_limit', 50) + config('ai.search.semantic_limit', 50);
+        $depth = self::CANDIDATE_LIMIT + min(count($excludedIds), max(0, min(100, $existingDepth) - self::CANDIDATE_LIMIT));
         if (config('ai.assistant_lexical_metadata_enabled')) {
             $documents = config('ai.assistant_colbert_post_rrf_enabled') ? $loadMetadata : null;
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: self::CANDIDATE_LIMIT,
+            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth,
                 assistantVisibility: fn (Collection $ids) => $this->visible($ids, $user)->pluck('id'),
                 assistantDocuments: $documents, assistantConstraintOrder: $ordering);
         } elseif ($ordering !== null) {
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: self::CANDIDATE_LIMIT,
+            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth,
                 assistantConstraintOrder: $ordering);
         } else {
-            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: self::CANDIDATE_LIMIT);
+            $candidates = $this->search->search($query, ['type' => 'image'], page: 1, perPage: $depth);
         }
-        $ids = $candidates['artworks']->take(self::CANDIDATE_LIMIT)->pluck('id')->unique();
+        $ranked = $candidates['artworks']->take($depth)->pluck('id')->unique();
+        $ids = $ranked->diff($excludedIds)->take(self::CANDIDATE_LIMIT);
 
         $trace = AssistantSearchDiagnostics::current();
         $started = $trace ? hrtime(true) : 0;
         $visible = $this->visible($ids, $user, $withMetadata);
         if ($trace) {
+            if ($excludedIds !== []) {
+                $repeats = $ranked->intersect($excludedIds);
+                $trace->data['dialogue']['excluded_repeats'] = $repeats->count();
+                foreach ($repeats as $id) {
+                    $trace->exclude($id, 'already_shown_in_topic');
+                }
+            }
             $trace->stage('assistant_visibility', $started, $visible->count(), ['input_count' => $ids->count()]);
             foreach ($visible as $work) {
                 $trace->candidate($work->id, ['retrieved' => true]);
@@ -70,8 +80,7 @@ class AssistantArtworkSearch
         $baselineIds = $baseline->pluck('id')->all();
         try {
             [$ranked, $metadata] = $this->attributes->rank($query, $structure,
-                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT);
-            $ranked = array_values(array_diff($ranked, $excludedIds));
+                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT, $excludedIds);
             $proposed = $this->attributes->reserve($baselineIds, $ranked, self::CANDIDATE_LIMIT);
             $extra = collect(array_diff($proposed, $baselineIds));
             $extraWorks = $extra->isEmpty() ? collect() : $this->visible($extra->values(), $user, withMetadata: true)->keyBy('id');

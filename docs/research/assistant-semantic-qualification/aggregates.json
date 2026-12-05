@@ -5603,5 +5603,3575 @@
         "denominator": 20
       }
     }
+  },
+  "r2c_2r": {
+    "factors": {
+      "frozen": {
+        "F1": {
+          "volume_bytes": 48336,
+          "composer_context_bytes": 6054,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 11,
+            "p50_ms": 0,
+            "p95_ms": 6.097
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 3.82,
+            "p95_ms": 31.571
+          },
+          "total": {
+            "n": 11,
+            "p50_ms": 3.82,
+            "p95_ms": 37.668
+          },
+          "states": {
+            "supported": 18,
+            "partial": 16,
+            "unknown": 55,
+            "contradicted": 5,
+            "irrelevant": 16
+          },
+          "policies": {
+            "P1": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 55,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            },
+            "P2": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 13,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 6,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 55,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 55,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            }
+          }
+        },
+        "F2": {
+          "volume_bytes": 61760,
+          "composer_context_bytes": 6054,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 11,
+            "p50_ms": 0.821,
+            "p95_ms": 1.842
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 4.42,
+            "p95_ms": 8.028
+          },
+          "total": {
+            "n": 11,
+            "p50_ms": 5.241,
+            "p95_ms": 9.152000000000001
+          },
+          "states": {
+            "supported": 18,
+            "partial": 16,
+            "unknown": 51,
+            "contradicted": 5,
+            "irrelevant": 20
+          },
+          "policies": {
+            "P1": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            },
+            "P2": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 13,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 6,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            }
+          }
+        },
+        "F2+": {
+          "volume_bytes": 99972,
+          "composer_context_bytes": 6054,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 11,
+            "p50_ms": 1.69,
+            "p95_ms": 5.179
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 4.43,
+            "p95_ms": 6.748
+          },
+          "total": {
+            "n": 11,
+            "p50_ms": 5.925,
+            "p95_ms": 10.307
+          },
+          "states": {
+            "supported": 18,
+            "partial": 16,
+            "unknown": 51,
+            "contradicted": 5,
+            "irrelevant": 20
+          },
+          "policies": {
+            "P1": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            },
+            "P2": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 13,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 6,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 13
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 6
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 5,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 6
+              }
+            }
+          }
+        },
+        "F3": {
+          "volume_bytes": 2238,
+          "composer_context_bytes": 6054,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 11,
+            "p50_ms": 0.007,
+            "p95_ms": 0.028
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 1.02,
+            "p95_ms": 1.881
+          },
+          "total": {
+            "n": 11,
+            "p50_ms": 1.026,
+            "p95_ms": 1.889
+          },
+          "states": {
+            "supported": 11,
+            "partial": 20,
+            "unknown": 79,
+            "contradicted": 0,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 10
+              },
+              "unknown": {
+                "numerator": 79,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 10
+              }
+            },
+            "P2": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 9,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 7,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 10,
+              "precision_at5": {
+                "numerator": 9,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "recall_known_full": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 9,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 9,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 5,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 9,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 79,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 11,
+              "candidate_pairs": 110,
+              "shown": 19,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 13,
+                "denominator": 55
+              },
+              "full_among_shown": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "recall_known_full": {
+                "numerator": 13,
+                "denominator": 20
+              },
+              "recall_known_relevant": {
+                "numerator": 19,
+                "denominator": 53
+              },
+              "recall_frozen_window": {
+                "numerator": 13,
+                "denominator": 16
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 13,
+                "denominator": 13
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 10
+              },
+              "unknown": {
+                "numerator": 79,
+                "denominator": 110
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 110
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 10
+              }
+            }
+          }
+        }
+      },
+      "controls": {
+        "F1": {
+          "volume_bytes": 37768,
+          "composer_context_bytes": 7084,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 9,
+            "p50_ms": 0,
+            "p95_ms": 0
+          },
+          "qualification": {
+            "n": 9,
+            "p50_ms": 2.645,
+            "p95_ms": 3.853
+          },
+          "total": {
+            "n": 9,
+            "p50_ms": 2.645,
+            "p95_ms": 3.853
+          },
+          "states": {
+            "supported": 7,
+            "partial": 21,
+            "unknown": 51,
+            "contradicted": 11,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 21,
+              "irrelevant": 9,
+              "unjudged": 0,
+              "lost_full_in_window": 1,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 8,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 8,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 8,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 12,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 8,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 7
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 2,
+                "relation": 2
+              }
+            },
+            "P2": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 7,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 2,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 14,
+              "precision_at5": {
+                "numerator": 7,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 7,
+                "denominator": 7
+              },
+              "recall_known_full": {
+                "numerator": 7,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 7,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 7,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 7,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 7
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 21,
+              "irrelevant": 9,
+              "unjudged": 0,
+              "lost_full_in_window": 1,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 8,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 8,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 8,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 12,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 8,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 7
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 51,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 2,
+                "relation": 2
+              }
+            }
+          }
+        },
+        "F2": {
+          "volume_bytes": 49182,
+          "composer_context_bytes": 7084,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 9,
+            "p50_ms": 0.763,
+            "p95_ms": 0.897
+          },
+          "qualification": {
+            "n": 9,
+            "p50_ms": 2.987,
+            "p95_ms": 3.777
+          },
+          "total": {
+            "n": 9,
+            "p50_ms": 3.75,
+            "p95_ms": 4.545
+          },
+          "states": {
+            "supported": 8,
+            "partial": 22,
+            "unknown": 49,
+            "contradicted": 11,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 23,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 0,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 9,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 9,
+                "denominator": 23
+              },
+              "recall_known_full": {
+                "numerator": 9,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 2
+              }
+            },
+            "P2": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 8,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 1,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 15,
+              "precision_at5": {
+                "numerator": 8,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "recall_known_full": {
+                "numerator": 8,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 8,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 8,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 7,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 23,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 0,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 9,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 9,
+                "denominator": 23
+              },
+              "recall_known_full": {
+                "numerator": 9,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 2
+              }
+            }
+          }
+        },
+        "F2+": {
+          "volume_bytes": 77543,
+          "composer_context_bytes": 7084,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 9,
+            "p50_ms": 1.309,
+            "p95_ms": 1.776
+          },
+          "qualification": {
+            "n": 9,
+            "p50_ms": 3.139,
+            "p95_ms": 4.029
+          },
+          "total": {
+            "n": 9,
+            "p50_ms": 4.368,
+            "p95_ms": 5.325
+          },
+          "states": {
+            "supported": 8,
+            "partial": 22,
+            "unknown": 49,
+            "contradicted": 11,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 23,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 0,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 9,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 9,
+                "denominator": 23
+              },
+              "recall_known_full": {
+                "numerator": 9,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 2
+              }
+            },
+            "P2": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 8,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 1,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 15,
+              "precision_at5": {
+                "numerator": 8,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "recall_known_full": {
+                "numerator": 8,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 8,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 8,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 7,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 23,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 0,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 9,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 9,
+                "denominator": 23
+              },
+              "recall_known_full": {
+                "numerator": 9,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 13,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 8,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 8
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 14
+              },
+              "unknown": {
+                "numerator": 49,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 11,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 2
+              }
+            }
+          }
+        },
+        "F3": {
+          "volume_bytes": 2517,
+          "composer_context_bytes": 7084,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 9,
+            "p50_ms": 0.005,
+            "p95_ms": 0.008
+          },
+          "qualification": {
+            "n": 9,
+            "p50_ms": 1.067,
+            "p95_ms": 1.162
+          },
+          "total": {
+            "n": 9,
+            "p50_ms": 1.0719999999999998,
+            "p95_ms": 1.17
+          },
+          "states": {
+            "supported": 2,
+            "partial": 26,
+            "unknown": 62,
+            "contradicted": 0,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 21,
+              "irrelevant": 13,
+              "unjudged": 0,
+              "lost_full_in_window": 5,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 4,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 4,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 4,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 8,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 4,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 4,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 2
+              },
+              "false_partial": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "unknown": {
+                "numerator": 62,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 5,
+                "presence": 2,
+                "relation": 2
+              }
+            },
+            "P2": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 2,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 7,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 19,
+              "precision_at5": {
+                "numerator": 2,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 2,
+                "denominator": 2
+              },
+              "recall_known_full": {
+                "numerator": 2,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 2,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 2,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 2,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 2
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 62,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 9,
+              "candidate_pairs": 90,
+              "shown": 21,
+              "irrelevant": 13,
+              "unjudged": 0,
+              "lost_full_in_window": 5,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 4,
+                "denominator": 45
+              },
+              "full_among_shown": {
+                "numerator": 4,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 4,
+                "denominator": 12
+              },
+              "recall_known_relevant": {
+                "numerator": 8,
+                "denominator": 24
+              },
+              "recall_frozen_window": {
+                "numerator": 4,
+                "denominator": 9
+              },
+              "retained_r2c1": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "retained_r2c2": {
+                "numerator": 4,
+                "denominator": 8
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 2
+              },
+              "false_partial": {
+                "numerator": 13,
+                "denominator": 19
+              },
+              "unknown": {
+                "numerator": 62,
+                "denominator": 90
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 90
+              },
+              "refusals": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 9
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 5,
+                "presence": 2,
+                "relation": 2
+              }
+            }
+          }
+        }
+      },
+      "all": {
+        "F1": {
+          "volume_bytes": 86104,
+          "composer_context_bytes": 13138,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 20,
+            "p50_ms": 0,
+            "p95_ms": 0.001
+          },
+          "qualification": {
+            "n": 20,
+            "p50_ms": 2.911,
+            "p95_ms": 14.392
+          },
+          "total": {
+            "n": 20,
+            "p50_ms": 2.911,
+            "p95_ms": 14.392
+          },
+          "states": {
+            "supported": 25,
+            "partial": 37,
+            "unknown": 106,
+            "contradicted": 16,
+            "irrelevant": 16
+          },
+          "policies": {
+            "P1": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 40,
+              "irrelevant": 9,
+              "unjudged": 0,
+              "lost_full_in_window": 4,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 21,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 21,
+                "denominator": 40
+              },
+              "recall_known_full": {
+                "numerator": 21,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 31,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 21,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 106,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 2,
+                "relation": 8
+              }
+            },
+            "P2": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 20,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 5,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 20,
+              "precision_at5": {
+                "numerator": 20,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 20,
+                "denominator": 20
+              },
+              "recall_known_full": {
+                "numerator": 20,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 20,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 20,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 106,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 40,
+              "irrelevant": 9,
+              "unjudged": 0,
+              "lost_full_in_window": 4,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 21,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 21,
+                "denominator": 40
+              },
+              "recall_known_full": {
+                "numerator": 21,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 31,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 21,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 106,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 2,
+                "relation": 8
+              }
+            }
+          }
+        },
+        "F2": {
+          "volume_bytes": 110942,
+          "composer_context_bytes": 13138,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 20,
+            "p50_ms": 0.768,
+            "p95_ms": 1.643
+          },
+          "qualification": {
+            "n": 20,
+            "p50_ms": 3.236,
+            "p95_ms": 6.592
+          },
+          "total": {
+            "n": 20,
+            "p50_ms": 3.8760000000000003,
+            "p95_ms": 8.434
+          },
+          "states": {
+            "supported": 26,
+            "partial": 38,
+            "unknown": 100,
+            "contradicted": 16,
+            "irrelevant": 20
+          },
+          "policies": {
+            "P1": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 42,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 22,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 22,
+                "denominator": 42
+              },
+              "recall_known_full": {
+                "numerator": 22,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 32,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 22,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 8
+              }
+            },
+            "P2": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 21,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 4,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 21,
+              "precision_at5": {
+                "numerator": 21,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 21,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 21,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 21,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 42,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 22,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 22,
+                "denominator": 42
+              },
+              "recall_known_full": {
+                "numerator": 22,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 32,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 22,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 8
+              }
+            }
+          }
+        },
+        "F2+": {
+          "volume_bytes": 177515,
+          "composer_context_bytes": 13138,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 20,
+            "p50_ms": 1.339,
+            "p95_ms": 2.32
+          },
+          "qualification": {
+            "n": 20,
+            "p50_ms": 3.236,
+            "p95_ms": 6.57
+          },
+          "total": {
+            "n": 20,
+            "p50_ms": 4.545,
+            "p95_ms": 8.613
+          },
+          "states": {
+            "supported": 26,
+            "partial": 38,
+            "unknown": 100,
+            "contradicted": 16,
+            "irrelevant": 20
+          },
+          "policies": {
+            "P1": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 42,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 22,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 22,
+                "denominator": 42
+              },
+              "recall_known_full": {
+                "numerator": 22,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 32,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 22,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 8
+              }
+            },
+            "P2": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 21,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 4,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 21,
+              "precision_at5": {
+                "numerator": 21,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "recall_known_full": {
+                "numerator": 21,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 21,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 21,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 20,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 42,
+              "irrelevant": 9,
+              "unjudged": 1,
+              "lost_full_in_window": 3,
+              "new_full_vs_r2c2": 1,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 22,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 22,
+                "denominator": 42
+              },
+              "recall_known_full": {
+                "numerator": 22,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 32,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 22,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 21,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 21
+              },
+              "false_partial": {
+                "numerator": 9,
+                "denominator": 20
+              },
+              "unknown": {
+                "numerator": 100,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 16,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 0,
+                "presence": 3,
+                "relation": 8
+              }
+            }
+          }
+        },
+        "F3": {
+          "volume_bytes": 4755,
+          "composer_context_bytes": 13138,
+          "omitted_fields": 0,
+          "composer_calls": 0,
+          "preparation": {
+            "n": 20,
+            "p50_ms": 0.006,
+            "p95_ms": 0.015
+          },
+          "qualification": {
+            "n": 20,
+            "p50_ms": 1.02,
+            "p95_ms": 1.824
+          },
+          "total": {
+            "n": 20,
+            "p50_ms": 1.026,
+            "p95_ms": 1.839
+          },
+          "states": {
+            "supported": 13,
+            "partial": 46,
+            "unknown": 141,
+            "contradicted": 0,
+            "irrelevant": 0
+          },
+          "policies": {
+            "P1": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 40,
+              "irrelevant": 13,
+              "unjudged": 0,
+              "lost_full_in_window": 8,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 17,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 17,
+                "denominator": 40
+              },
+              "recall_known_full": {
+                "numerator": 17,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 27,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 17,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 17,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "false_partial": {
+                "numerator": 13,
+                "denominator": 29
+              },
+              "unknown": {
+                "numerator": 141,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 5,
+                "presence": 2,
+                "relation": 12
+              }
+            },
+            "P2": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 11,
+              "irrelevant": 0,
+              "unjudged": 0,
+              "lost_full_in_window": 14,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 29,
+              "precision_at5": {
+                "numerator": 11,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 11,
+                "denominator": 11
+              },
+              "recall_known_full": {
+                "numerator": 11,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 11,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 11,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 5,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 11,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "false_partial": {
+                "numerator": 0,
+                "denominator": 0
+              },
+              "unknown": {
+                "numerator": 141,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 0,
+                "background_color": 0,
+                "media": 0,
+                "count": 0,
+                "presence": 0,
+                "relation": 0
+              }
+            },
+            "P3": {
+              "queries": 20,
+              "candidate_pairs": 200,
+              "shown": 40,
+              "irrelevant": 13,
+              "unjudged": 0,
+              "lost_full_in_window": 8,
+              "new_full_vs_r2c2": 0,
+              "hidden_by_strict": 0,
+              "precision_at5": {
+                "numerator": 17,
+                "denominator": 100
+              },
+              "full_among_shown": {
+                "numerator": 17,
+                "denominator": 40
+              },
+              "recall_known_full": {
+                "numerator": 17,
+                "denominator": 32
+              },
+              "recall_known_relevant": {
+                "numerator": 27,
+                "denominator": 77
+              },
+              "recall_frozen_window": {
+                "numerator": 17,
+                "denominator": 25
+              },
+              "retained_r2c1": {
+                "numerator": 9,
+                "denominator": 9
+              },
+              "retained_r2c2": {
+                "numerator": 17,
+                "denominator": 21
+              },
+              "false_supported": {
+                "numerator": 0,
+                "denominator": 11
+              },
+              "false_partial": {
+                "numerator": 13,
+                "denominator": 29
+              },
+              "unknown": {
+                "numerator": 141,
+                "denominator": 200
+              },
+              "contradicted": {
+                "numerator": 0,
+                "denominator": 200
+              },
+              "refusals": {
+                "numerator": 3,
+                "denominator": 3
+              },
+              "technical": {
+                "numerator": 0,
+                "denominator": 20
+              },
+              "unverified_in_partial": {
+                "color": 5,
+                "background_color": 5,
+                "media": 4,
+                "count": 5,
+                "presence": 2,
+                "relation": 12
+              }
+            }
+          }
+        }
+      }
+    },
+    "changes": {
+      "frozen": {
+        "summary": {
+          "changed": 4,
+          "states": {
+            "supported": {
+              "supported": 18,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 16,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 51,
+              "contradicted": 0,
+              "irrelevant": 4
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 5,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 16
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "lists": {
+          "changed": 0,
+          "states": {
+            "supported": {
+              "supported": 18,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 16,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 51,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 5,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 20
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "packed": {
+          "changed": 28,
+          "states": {
+            "supported": {
+              "supported": 11,
+              "partial": 4,
+              "unknown": 3,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 16,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 55,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 5,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 16,
+              "contradicted": 0,
+              "irrelevant": 0
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 5,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 1,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 4,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        }
+      },
+      "controls": {
+        "summary": {
+          "changed": 2,
+          "states": {
+            "supported": {
+              "supported": 7,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 21,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 1,
+              "partial": 1,
+              "unknown": 49,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 11,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "lists": {
+          "changed": 0,
+          "states": {
+            "supported": {
+              "supported": 8,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 22,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 49,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 11,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "packed": {
+          "changed": 16,
+          "states": {
+            "supported": {
+              "supported": 2,
+              "partial": 5,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 21,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 51,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 11,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 4,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 6,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 5,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 1,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        }
+      },
+      "all": {
+        "summary": {
+          "changed": 6,
+          "states": {
+            "supported": {
+              "supported": 25,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 37,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 1,
+              "partial": 1,
+              "unknown": 100,
+              "contradicted": 0,
+              "irrelevant": 4
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 16,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 16
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "lists": {
+          "changed": 0,
+          "states": {
+            "supported": {
+              "supported": 26,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 38,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 100,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 16,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 20
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 0,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        },
+        "packed": {
+          "changed": 44,
+          "states": {
+            "supported": {
+              "supported": 13,
+              "partial": 9,
+              "unknown": 3,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "partial": {
+              "supported": 0,
+              "partial": 37,
+              "unknown": 0,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "unknown": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 106,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 16,
+              "contradicted": 0,
+              "irrelevant": 0
+            },
+            "irrelevant": {
+              "supported": 0,
+              "partial": 0,
+              "unknown": 16,
+              "contradicted": 0,
+              "irrelevant": 0
+            }
+          },
+          "conditions": {
+            "color": {
+              "changed": 4,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "background_color": {
+              "changed": 11,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "media": {
+              "changed": 1,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "count": {
+              "changed": 5,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "presence": {
+              "changed": 1,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            },
+            "relation": {
+              "changed": 4,
+              "unknown_to_contradicted": 0,
+              "unknown_to_supported": 0
+            }
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "changed_pairs": 2,
+      "partial_to_contradicted": 1
+    },
+    "visual_formats": {
+      "checked": 7,
+      "photo": 3,
+      "supported": {
+        "F1": 0,
+        "F2": 0,
+        "F2+": 0
+      },
+      "unknown_photo": {
+        "F1": 3,
+        "F2": 3,
+        "F2+": 3
+      }
+    },
+    "review": {
+      "status": "pending_independent_human_review",
+      "pairs": 1179,
+      "submissions": 0
+    },
+    "verified_originals": 90
   }
 }

@@ -9,6 +9,9 @@ class AssistantConstraintEvidence
 {
     public const UNKNOWN = 'insufficient_evidence';
 
+    public const VISION_FACTS = ['summary' => 'f3', 'themes' => 'f4', 'objects' => 'f5', 'colors' => 'f8',
+        'styles' => 'f9', 'tags_ru' => 'f10', 'tags_en' => 'f11'];
+
     private const NUMBERS = [
         'zero' => 0, 'ноль' => 0, 'one' => 1, 'single' => 1, 'один' => 1, 'одна' => 1,
         'two' => 2, 'два' => 2, 'две' => 2, 'three' => 3, 'три' => 3, 'four' => 4, 'четыре' => 4,
@@ -106,17 +109,14 @@ class AssistantConstraintEvidence
         if (! $snapshot['vision']) {
             return array_map(fn () => self::decision(self::UNKNOWN, 'stale_or_missing_vision'), $conditions);
         }
-        $references = ['summary' => 'f3', 'themes' => 'f4', 'objects' => 'f5', 'colors' => 'f8',
-            'styles' => 'f9', 'tags_ru' => 'f10', 'tags_en' => 'f11'];
+        $references = self::VISION_FACTS;
         $fields = [];
         foreach ($references as $field => $ref) {
-            $fact = $snapshot['facts'][$ref]['value'] ?? '';
-            $value = $excerpts === null ? $fact : ($excerpts[$ref] ?? '');
-            $parts = preg_split($field === 'summary' ? '/[.!?;\r\n]+/u' : '/, /u', $value) ?: [];
-            if (str_ends_with($value, '…')) {
-                array_pop($parts); // An incomplete phrase can omit the scope of a claim.
-            }
-            $fields[$field] = array_map(fn ($part) => [AssistantConstraintTerms::normalize($part), ''], $parts);
+            $fact = $snapshot['facts'][$ref] ?? [];
+            $value = $excerpts === null ? ($fact['value'] ?? '') : ($excerpts[$ref] ?? '');
+            $units = ($excerpts === null ? ($fact['units'] ?? null) : null)
+                ?? AssistantCanonicalEvidence::units($ref, $value, clipped: str_ends_with($value, '…'));
+            $fields[$field] = array_map(fn ($unit) => [$unit, ''], $units);
         }
 
         return array_map(function (array $condition) use ($snapshot, $fields, $references): array {
@@ -125,7 +125,7 @@ class AssistantConstraintEvidence
                 $ref = $references[$entry['field']];
                 $fact = $snapshot['facts'][$ref];
 
-                return ['fact_ref' => $ref, 'origin' => $fact['origin'], 'fact_sha256' => hash('sha256', $fact['value'])];
+                return ['fact_ref' => $ref, 'origin' => $fact['origin'], 'fact_sha256' => AssistantCanonicalEvidence::factHash($fact)];
             }, $result['evidence']);
 
             return $result;

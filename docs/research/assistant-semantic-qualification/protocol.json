@@ -194,5 +194,27 @@
     "rag_window": 10,
     "holdout_executed": false,
     "relevance_scope": "known positives in the pooled visual review and verified catalog examples"
+  },
+  "r2c_2r": {
+    "source_r2c_2_sha256": "5f13cf8bf6959914b5a7362777fc2a632276507a79df9caeaaa9f0fbb0a537e5",
+    "retrieval_sha256": "4e4802e9fdfd03ffde664851ac6f3fbad0122c0d366a43648a90c36a3fd1398c",
+    "visual_queue_sha256": "38795cd269577eeb83f34a73dcffd5afb173bfcae9bc83f1696de6345d89f3f4",
+    "format_probe_sha256": "ef781328cc904f3f5ec98339daa4a044fe7fb5e663fd40d45a2cf3f877088fc9",
+    "factors": [
+      "F1",
+      "F2",
+      "F2+",
+      "F3"
+    ],
+    "policies": [
+      "P1",
+      "P2",
+      "P3"
+    ],
+    "cases": 20,
+    "frozen": 11,
+    "controls": 9,
+    "holdout_executed": false,
+    "visual_review": "pending_independent_human_review"
   }
 }

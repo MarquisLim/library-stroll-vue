@@ -10,6 +10,7 @@ use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use App\Services\AiService\ArtworkIndexingService;
 use App\Services\Search\AssistantAttributeRetrieval;
+use App\Services\Search\AssistantCanonicalEvidence;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\AssistantSavedSources;
@@ -108,8 +109,10 @@ class AssistantTurnTest extends TestCase
                 ->andReturn(['artworks' => $works->take(1), 'total' => 1]);
         }
         $effective = 'Найди драконов, красных, На белом фоне';
-        $search->shouldReceive('search')->twice()->ordered()->with($effective, ['type' => 'image'], 1, 20)
-            ->andReturn(['artworks' => $works, 'total' => 4]);
+        foreach ([20, 22] as $depth) {
+            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $depth)
+                ->andReturn(['artworks' => $works, 'total' => 4]);
+        }
         Http::fake([
             'http://ai.test/api/v1/assistant/classify-intent' => Http::response(['intent' => 'search_media']),
             self::COMPOSE => Http::sequence()->push($this->plan('s1', 'f1'))->push($this->plan('s1', 'f1'))
@@ -170,8 +173,10 @@ class AssistantTurnTest extends TestCase
         $search = $this->mock(HybridSearchService::class);
         $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц', ['type' => 'image'], 1, 20)
             ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
-        $search->shouldReceive('search')->twice()->ordered()->with('Покажи птиц, красных', ['type' => 'image'], 1, 20)
-            ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        foreach ([20, 21] as $depth) {
+            $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц, красных', ['type' => 'image'], 1, $depth)
+                ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        }
         Http::fake([self::COMPOSE => Http::response($this->plan('s1', 'f1'))]);
         $this->actingAs($this->owner);
         foreach (['Покажи птиц', 'Только красных'] as $query) {
@@ -354,8 +359,8 @@ class AssistantTurnTest extends TestCase
             ['Покажи ещё', 'Найди птиц', $another, [$white, $another]],
             ['Теперь найди тарелки', 'Теперь найди тарелки', $plate, [$plate]],
         ];
-        foreach ($turns as [, $effective, , $candidates]) {
-            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, 20)
+        foreach ($turns as [$input, $effective, , $candidates]) {
+            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, $input === 'Покажи ещё' ? 22 : 20)
                 ->andReturn(['artworks' => collect($candidates), 'total' => count($candidates)]);
         }
         Http::fake();
@@ -367,6 +372,142 @@ class AssistantTurnTest extends TestCase
             $this->assertSame($effective, $last->context_state['theme']['effective']);
         }
         Http::assertNothingSent();
+    }
+
+    public function test_continuation_fills_the_window_after_excluding_many_seen_candidates(): void
+    {
+        $this->enablePreselection('ranked');
+        $query = 'Find birds';
+        $works = collect(range(1, 23))->map(fn ($i) => $this->vision('Bird '.$i, 'A bird on a branch.', ['bird']));
+        $seen = $works->take(20)->pluck('id')->all();
+        AssistantTurn::factory()->for($this->conversation, 'conversation')->create(['sequence' => 1,
+            'context_state' => ['theme' => ['start' => 1, 'last' => 1, 'original' => $query, 'effective' => $query,
+                'subject' => $query, 'conditions' => [], 'seen' => $seen], 'displayed' => [], 'anchor' => null]]);
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()->with($query, ['type' => 'image'], 1, 40)
+            ->andReturn(['artworks' => $works, 'total' => 23]);
+        Http::fake();
+        $response = $this->actingAs($this->owner)->postJson($this->url(), ['query' => 'Show more'])->assertCreated()
+            ->assertJsonPath('status', 'ok')->assertJsonCount(3, 'sources');
+        $this->assertSame($works->slice(20)->pluck('id')->all(), array_column($response->json('sources'), 'artwork_id'));
+        Http::assertNothingSent();
+    }
+
+    #[DataProvider('versionedEvidenceChanges')]
+    public function test_full_evidence_is_restored_and_exported_only_while_both_hashes_and_access_match(string $change): void
+    {
+        $this->enablePreselection('ranked');
+        config(['ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::SUMMARY]);
+        $prefix = str_repeat('There is fine texture. ', 14);
+        $bird = $this->vision('Bird photo', $prefix.'A bird against a yellow background.', ['bird']);
+        $query = 'Find birds on a yellow background';
+        $this->search($query, [$bird]);
+        Http::fake();
+        $response = $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonPath('answer.0.match', 'supported')
+            ->assertJsonPath('answer.0.evidence.version', AssistantCanonicalEvidence::SUMMARY)
+            ->assertJsonPath('answer.0.evidence.source_media_uuid', $bird->getFirstMedia('artworks')->uuid);
+        $turn = $this->conversation->turns()->firstOrFail();
+        $reference = $turn->citations()[0];
+        $context = app(AssistantRagContext::class);
+        $snapshot = $context->snapshot($bird->fresh());
+        $this->assertStringNotContainsString('yellow', $response->json('answer.0.text'));
+        $full = AssistantCanonicalEvidence::snapshot($bird->fresh(), $snapshot, AssistantCanonicalEvidence::SUMMARY);
+        $fullDigest = hash('sha256', AssistantRagContext::inputJson($full['facts']['f3']['units']));
+        $this->assertSame($fullDigest, $response->json('answer.0.evidence.full_fact_sha256'));
+        $this->assertSame(AssistantCanonicalEvidence::compactDigest($fullDigest), $reference['full_fact_sha256']);
+        $this->assertSame(hash('sha256', $snapshot['facts']['f3']['value']), $reference['fact_sha256']);
+        // An old citation to the same excerpt can still be read with and without the flag.
+        $this->seedTurn([$this->reference($bird, 'f3')], 2);
+        config(['ai.assistant_rag_full_evidence' => 'off']);
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.1.answer.0.evidence', $response->json('answer.0.evidence'))
+            ->assertJsonMissingPath('turns.0.answer.0.evidence');
+        $export = json_decode($this->get($this->url(false).'/export')->assertOk()->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertEquals($response->json('answer.0.evidence'), $export['messages'][1]['answer'][0]['evidence']);
+
+        match ($change) {
+            'tail' => $bird->aiMetadata()->update(['summary' => $prefix.'A bird against a green background.']),
+            'excerpt' => $bird->aiMetadata()->update(['summary' => ucfirst(strtolower($prefix)).'A bird against a yellow background.']),
+            'uuid' => $bird->getFirstMedia('artworks')->update(['uuid' => '00000000-0000-4000-8000-000000000001']),
+            'rights' => $bird->update(['is_private' => true]),
+        };
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.1.source_status', 'unavailable')
+            ->assertJsonPath('turns.1.sources', [])->assertJsonPath('turns.1.answer', []);
+        if ($change === 'tail') {
+            $this->assertSame($snapshot['facts']['f3'], $context->snapshot($bird->fresh())['facts']['f3']);
+            $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.source_status', 'available');
+            $this->postJson($this->url(), ['query' => 'Describe the first picture from turn 1'])->assertCreated()
+                ->assertJsonPath('status', 'clarification_required')->assertJsonPath('context_notice', 'card_unavailable');
+        }
+        if ($change === 'excerpt') {
+            $current = $context->snapshot($bird->fresh());
+            $this->assertNotSame($snapshot['facts']['f3'], $current['facts']['f3']);
+            $this->assertSame($full, AssistantCanonicalEvidence::snapshot($bird->fresh(), $current, AssistantCanonicalEvidence::SUMMARY));
+        }
+        $updated = json_decode($this->get($this->url(false).'/export')->assertOk()->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([], $updated['messages'][1]['answer']);
+    }
+
+    public static function versionedEvidenceChanges(): array
+    {
+        return [['tail'], ['excerpt'], ['uuid'], ['rights']];
+    }
+
+    public function test_extended_lists_and_grouped_results_do_not_promote_unknown_conditions(): void
+    {
+        $this->enablePreselection('ranked');
+        config(['ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::EXPANDED,
+            'ai.assistant_rag_partial_policy' => 'grouped']);
+        $work = $this->vision('Bird', 'A detailed composition.', ['branch', 'frame', 'paper', 'surface', 'bird']);
+        $this->search('Find birds by water', [$work]);
+        Http::fake();
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => 'Find birds by water'])->assertCreated()
+            ->assertJsonPath('answer.0.match', 'partial')
+            ->assertJsonPath('answer.0.evidence.kind', 'objects')
+            ->assertJsonPath('result_groups.supported', [])
+            ->assertJsonPath('result_groups.partial.0.source_ref', 's1')
+            ->assertJsonPath('result_groups.partial.0.unverified.1.kind', 'relation');
+    }
+
+    #[DataProvider('evidenceChangedDuringComposition')]
+    public function test_full_evidence_rechecks_after_composer_before_returning_or_storing_a_source(string $change): void
+    {
+        $this->enablePreselection('composer');
+        config(['ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::SUMMARY]);
+        $query = 'Yellow background';
+        $prefix = str_repeat('There is fine texture. ', 14);
+        $work = $this->vision('Bird study', $prefix.'A bird against a yellow background.', ['bird']);
+        $this->search($query, [$work]);
+        Http::fake([self::COMPOSE => function ($request) use ($work, $change, $prefix) {
+            $this->assertStringNotContainsString('against a yellow background', json_encode($request['facts'], JSON_THROW_ON_ERROR));
+            if ($change === 'rights') {
+                $work->update(['is_private' => true]);
+            } else {
+                $work->aiMetadata()->update(['summary' => $prefix.'A bird against a black background.']);
+            }
+
+            return Http::response($this->plan('s1', 'f3'));
+        }]);
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query])->assertCreated()
+            ->assertJsonPath('status', 'qualification_unavailable')->assertJsonPath('sources', []);
+        $this->assertSame([], $this->conversation->turns()->firstOrFail()->citations());
+    }
+
+    public static function evidenceChangedDuringComposition(): array
+    {
+        return [['rights'], ['tail']];
+    }
+
+    public function test_five_full_evidence_references_fit_the_default_history_budget(): void
+    {
+        $this->enablePreselection('ranked');
+        config(['ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::EXPANDED, 'ai.assistant_history.max_reference_bytes' => 2048]);
+        $works = collect(range(1, 5))->map(fn ($i) => $this->vision('Bird '.$i, 'A bird on a branch.', ['bird']));
+        $this->search('Find birds', $works->all());
+        Http::fake();
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => 'Find birds', 'limit' => 5])
+            ->assertCreated()->assertJsonCount(5, 'sources')->assertJsonPath('answer.4.evidence.version', AssistantCanonicalEvidence::EXPANDED);
+        $this->assertCount(5, $this->conversation->turns()->firstOrFail()->citations());
+        $this->getJson($this->url(false))->assertOk()->assertJsonCount(5, 'turns.0.sources');
     }
 
     public function test_dialogue_profile_reopens_fallback_cards_without_renumbering_and_checks_current_metadata(): void

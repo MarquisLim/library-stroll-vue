@@ -145,7 +145,10 @@ final class AssistantDialogue
             $card = $cards[$position - 1];
             $work = $works->get($card['id']);
             $snapshot = $work === null ? null : $this->facts->snapshot($work);
-            if ($snapshot === null || $card['revision'] === null || ! hash_equals($card['revision'], $snapshot['revision'])) {
+            if ($snapshot === null || $card['revision'] === null || ! hash_equals($card['revision'], $snapshot['revision'])
+                || (isset($card['evidence_version']) && (! hash_equals($card['evidence_sha256'], AssistantCanonicalEvidence::compactDigest(
+                    AssistantCanonicalEvidence::fingerprint(AssistantCanonicalEvidence::snapshot($work, $snapshot, $card['evidence_version']))))
+                    || ! hash_equals($card['fact_sha256'], hash('sha256', $snapshot['facts'][$card['fact_ref']]['value'] ?? ''))))) {
                 if ($plan['action'] === 'filter_previous' && $plan['positions'] === []) {
                     $plan['reason'] = 'details_limited';
                     continue;
@@ -244,7 +247,11 @@ final class AssistantDialogue
         }
         $only = $citations->first();
 
-        return ['sequence' => $turn->sequence, 'cards' => [['id' => $only['artwork_id'], 'revision' => $only['revision_hash']]]];
+        return ['sequence' => $turn->sequence, 'cards' => [[
+            'id' => $only['artwork_id'], 'revision' => $only['revision_hash'],
+            ...(isset($only['evidence_version']) ? array_intersect_key($only,
+                ['evidence_version' => true, 'evidence_sha256' => true, 'fact_ref' => true, 'fact_sha256' => true]) : []),
+        ]]];
     }
 
     private function empty(string $status, array &$plan, string $reason): array

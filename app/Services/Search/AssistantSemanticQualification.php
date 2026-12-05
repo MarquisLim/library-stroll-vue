@@ -65,18 +65,44 @@ final class AssistantSemanticQualification
     }
 
     /** Keep original source references and rank within each qualification group. */
-    public function admitted(array $decisions): array
+    public function admitted(array $decisions, ?array $display = null): array
     {
         $groups = ['supported' => [], 'partial' => []];
         foreach ($decisions as $source => $decision) {
             $state = $decision['state'];
             $citation = $decision['citation'];
-            if (isset($groups[$state]) && $citation !== null && ! in_array($citation, ['f7', 'f8'], true)) {
+            if (isset($groups[$state]) && $citation !== null && ! in_array($citation, ['f7', 'f8'], true)
+                && ($display === null || isset($display[$source]['facts'][$citation]))) {
                 $groups[$state][$source] = ['source_ref' => $source, 'fact_ref' => $citation, 'match' => $state];
             }
         }
 
         return $groups['supported'] + $groups['partial'];
+    }
+
+    public static function output(array $selections, string $policy, int $limit): array
+    {
+        if ($policy === 'strict') {
+            $selections = array_filter($selections, fn ($selection) => $selection['match'] === 'supported');
+        }
+
+        return array_slice(array_values($selections), 0, min($limit, 5));
+    }
+
+    public static function groups(array $selections, array $decisions): array
+    {
+        $groups = ['supported' => [], 'partial' => []];
+        foreach ($selections as $selection) {
+            $source = $selection['source_ref'];
+            $group = $selection['match'];
+            $unverified = $group === 'partial' ? array_filter($decisions[$source]['conditions'],
+                fn ($condition) => $condition['state'] === 'unknown') : [];
+            $groups[$group][] = ['source_ref' => $source, 'unverified' => array_map(
+                fn ($key, $condition) => ['condition_ref' => $key, 'kind' => $condition['kind'], 'reason' => $condition['reason']],
+                array_keys($unverified), $unverified)];
+        }
+
+        return $groups;
     }
 
     public function emptyStatus(array $decisions, bool $packed = false): string
