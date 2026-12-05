@@ -104,7 +104,7 @@ class AssistantConstraintEvidence
     }
 
     /** Evaluate the same conditions against the revision-checked RAG facts. */
-    public function evaluateFacts(array $snapshot, array $conditions, ?array $excerpts = null): array
+    public function evaluateFacts(array $snapshot, array $conditions, ?array $excerpts = null, bool $visionV1Matching = false): array
     {
         if (! $snapshot['vision']) {
             return array_map(fn () => self::decision(self::UNKNOWN, 'stale_or_missing_vision'), $conditions);
@@ -119,8 +119,8 @@ class AssistantConstraintEvidence
             $fields[$field] = array_map(fn ($unit) => [$unit, ''], $units);
         }
 
-        return array_map(function (array $condition) use ($snapshot, $fields, $references): array {
-            $result = $this->judge($condition, $fields['summary'], $fields, semantic: true);
+        return array_map(function (array $condition) use ($snapshot, $fields, $references, $visionV1Matching): array {
+            $result = $this->judge($condition, $fields['summary'], $fields, semantic: true, visionV1Matching: $visionV1Matching);
             $result['evidence'] = array_map(function (array $entry) use ($snapshot, $references): array {
                 $ref = $references[$entry['field']];
                 $fact = $snapshot['facts'][$ref];
@@ -137,10 +137,11 @@ class AssistantConstraintEvidence
         return [AssistantConstraintTerms::normalize($value), AssistantSearchDiagnostics::publicText(trim($value), 144)];
     }
 
-    private function judge(array $item, array $summary, array $fields, bool $semantic = false): array
+    private function judge(array $item, array $summary, array $fields, bool $semantic = false, bool $visionV1Matching = false): array
     {
         ['kind' => $kind, 'forms' => $forms, 'mode' => $mode, 'target' => $target, 'other' => $other, 'count' => $count] = $item;
-        if (($kind !== 'count' && $forms === []) || (in_array($kind, ['count', 'relation', 'attribute', 'color'], true) && $target === [])
+        $format = $visionV1Matching && $kind === 'media' ? AssistantVisionV1Matching::formatTarget($item['text'], $forms) : null;
+        if (($kind !== 'count' && $forms === [] && $format === null) || (in_array($kind, ['count', 'relation', 'attribute', 'color'], true) && $target === [])
             || ($kind === 'relation' && $other === [])) {
             return self::decision(self::UNKNOWN, 'unsupported_binding');
         }
@@ -150,6 +151,10 @@ class AssistantConstraintEvidence
         $positive = [];
         $negative = [];
         $alternative = null;
+        $incidental = null;
+        $portraitClothing = $visionV1Matching && $kind === 'object' && $item['weight'] === 'primary'
+            && ! str_contains($mode, 'excluded') && array_any($summary,
+                fn ($fragment) => AssistantVisionV1Matching::incidentalClothingInPortrait($fragment[0], $forms));
         $alternateForms = $semantic && $kind === 'object' && $item['weight'] === 'primary'
             ? AssistantConstraintTerms::alternativeSubjects($forms) : [];
         foreach ($summary as [$sentence, $fragment]) {
@@ -157,18 +162,24 @@ class AssistantConstraintEvidence
                 continue;
             }
             $evidence = ['field' => 'summary', 'fragment' => $fragment];
+            if ($portraitClothing && (AssistantVisionV1Matching::incidentalClothingInPortrait($sentence, $forms)
+                || AssistantVisionV1Matching::incidentalClothingDetail($sentence))) {
+                $incidental ??= $evidence;
+                continue;
+            }
             [$yes, $no] = match ($kind) {
                 'object', 'presence' => $this->presence($semantic && $kind === 'object' ? $this->withoutAccessoryUse($sentence, $forms) : $sentence, $term),
                 'count' => $this->quantity($sentence, $subject, $count),
                 'color', 'background_color' => $this->color($sentence, $kind, $forms, $subject),
                 'attribute' => $this->attribute($sentence, $term, $subject, $forms[0]),
                 'relation' => $this->relation($sentence, $term, $subject, $second, $forms, $semantic, $other),
-                'style', 'media', 'scene' => $this->described($sentence, $term, $kind),
+                'media' => $format === null ? $this->described($sentence, $term, $kind) : $this->visualFormat($sentence, $format),
+                'style', 'scene' => $this->described($sentence, $term, $kind),
             };
             if (! $yes && $this->depictsAlternative($sentence, $alternateForms)) {
                 $alternative ??= $evidence;
             }
-            if ($semantic && $kind === 'media' && ! $yes) {
+            if ($semantic && $kind === 'media' && ! $visionV1Matching && ! $yes) {
                 $no = $no || $this->explicitOtherFormat($sentence, $forms);
             }
             if ($yes) {
@@ -180,7 +191,8 @@ class AssistantConstraintEvidence
         }
         $usable = match ($kind) {
             'object', 'presence' => ['objects', 'tags_ru', 'tags_en'],
-            'style', 'media' => ['styles'],
+            'style' => ['styles'],
+            'media' => $visionV1Matching ? [] : ['styles'],
             'scene' => ['themes', 'objects'],
             default => [],
         };
@@ -191,6 +203,9 @@ class AssistantConstraintEvidence
                     break;
                 }
             }
+        }
+        if ($incidental !== null && ! isset($positive['summary']) && $negative === []) {
+            return self::decision(self::UNKNOWN, 'clothing_incidental_to_portrait', [$incidental]);
         }
         if ($alternative !== null && ! isset($positive['summary']) && $negative === []) {
             // Topic tags can describe an association, such as a garment to which an accessory belongs.
@@ -368,6 +383,20 @@ class AssistantConstraintEvidence
         $yes = $this->contains($sentence, '^(?:(?:a|an|the|this) )?'.$term.'|(?:is|shows|depicts) (?:a |an )?'.$term.'|'.$term.' (?:style|technique)');
 
         return [$yes, $this->contains($sentence, '(?:not|rather than|а не) (?:a |an )?'.$term)];
+    }
+
+    private function visualFormat(string $sentence, string $requested): array
+    {
+        $assertion = AssistantVisionV1Matching::formatAssertion($sentence);
+        if ($assertion === null) {
+            return [false, false];
+        }
+        if ($requested === 'engraving' && $assertion['format'] === 'print') {
+            return [false, $assertion['negated']];
+        }
+        $matches = AssistantVisionV1Matching::formatMatches($requested, $assertion['format']);
+
+        return [$matches && ! $assertion['negated'], $matches === $assertion['negated']];
     }
 
     private static function decision(string $state, string $reason, array $evidence = []): array

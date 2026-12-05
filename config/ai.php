@@ -11,6 +11,7 @@ return [
     'assistant_rag_semantic_qualification_enabled' => (bool) env('AI_ASSISTANT_RAG_SEMANTIC_QUALIFICATION_ENABLED', false),
     'assistant_rag_preselection' => env('AI_ASSISTANT_RAG_PRESELECTION', 'off'),
     'assistant_rag_full_evidence' => env('AI_ASSISTANT_RAG_FULL_EVIDENCE', 'off'),
+    'assistant_vision_v1_matching_enabled' => (bool) env('AI_ASSISTANT_VISION_V1_MATCHING_ENABLED', false),
     'assistant_rag_partial_policy' => env('AI_ASSISTANT_RAG_PARTIAL_POLICY', 'mixed'),
     'assistant_attribute_retrieval_enabled' => (bool) env('AI_ASSISTANT_ATTRIBUTE_RETRIEVAL_ENABLED', false),
     'assistant_attribute_fusion' => env('AI_ASSISTANT_ATTRIBUTE_FUSION', 'reserve'),

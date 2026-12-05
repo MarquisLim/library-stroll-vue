@@ -24,9 +24,14 @@ $key = bin2hex(random_bytes(24));
 putenv('ASSISTANT_FUSION_PROBE_KEY='.$key);
 $profiles = ['A', 'B', 'C', 'C_D2'];
 $lanes = ['rules' => ['D02', 'D07', 'C10', 'N24'], 'llm' => ['N20', 'N21']];
+if (in_array('--vision-r3a', $argv, true)) {
+    $controls = json_decode(file_get_contents(__DIR__.'/assistant-vision-r3a-controls.json'), true, flags: JSON_THROW_ON_ERROR);
+    $profiles = ['R3A_A', 'R3A_B'];
+    $lanes = ['historical' => ['D03', 'D08', 'C10', 'N20'], 'media' => array_column($controls['live'], 'id')];
+}
 $total = 0;
 foreach ($lanes as $lane => $ids) {
-    $ordered = $lane === 'rules' ? $profiles : array_reverse($profiles);
+    $ordered = in_array($lane, ['rules', 'historical'], true) ? $profiles : array_reverse($profiles);
     foreach ($ordered as $profile) {
         putenv('ASSISTANT_FUSION_PROBE_PROFILE='.$profile);
         $worker = proc_open([PHP_BINARY, '-S', $endpoint, __FILE__], [0 => ['file', '/dev/null', 'r'],

@@ -103,6 +103,7 @@ class AssistantRagAnswer
             AssistantSemanticQualification::PRESELECT_RANKED], true);
         $configuredEvidence = config('ai.assistant_rag_full_evidence');
         $version = $preselect && AssistantCanonicalEvidence::version($configuredEvidence) ? $configuredEvidence : null;
+        $visionV1Matching = $version === AssistantCanonicalEvidence::SUMMARY && config('ai.assistant_vision_v1_matching_enabled');
         $configuredPolicy = config('ai.assistant_rag_partial_policy');
         $policy = $preselect && in_array($configuredPolicy, ['strict', 'grouped'], true) ? $configuredPolicy : 'mixed';
         $qualificationSnapshots = [];
@@ -125,7 +126,7 @@ class AssistantRagAnswer
                         }
                     }
                     $decisions = $this->qualification->inspect($query, $structure, $version === null ? $snapshots : $qualificationSnapshots, [],
-                        recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'));
+                        recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'), visionV1Matching: $visionV1Matching);
                     $admitted = $this->qualification->admitted($decisions, $version === null ? null : $snapshots);
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
                 }
@@ -157,6 +158,7 @@ class AssistantRagAnswer
             $trace->data['rag']['preselection_profile'] = $preselect ? $profile : null;
             if ($preselect) {
                 $trace->data['rag']['evidence_version'] = $version;
+                $trace->data['rag']['vision_v1_matching'] = $visionV1Matching;
                 $trace->data['rag']['partial_policy'] = $policy;
             }
             $trace->stage('rag_pack', $packing, count(array_unique($sent)), [

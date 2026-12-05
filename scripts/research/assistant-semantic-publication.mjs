@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R and R2C-2F')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F and R3A')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -367,6 +367,67 @@ if (r2c2f) {
         review: { historical_pairs: number(run.review.historical_pairs), independent_submissions: number(run.review.independent_submissions),
             supplemental_pairs: supplemental, supplemental_submissions: number(review.submissions) },
         verified_window_originals: number(start.verified_window_originals), qdrant_points_verified: number(run.integrity.points),
+    }
+}
+if (r3a) {
+    assert(r2c2f)
+    const study = json(read(r3a, 'metrics.json'))
+    const frozenBytes = read(r3a, 'frozen.json')
+    const input = json(frozenBytes)
+    const factor = read(r3a, 'factors.ndjson').toString('utf8').trim().split('\n')
+    const first = JSON.parse(factor[0])
+    const review = json(read(r3a, 'review/status.json'))
+    assert.equal(first.frozen_sha256, sha(frozenBytes))
+    assert.equal(first.metadata_sha256, sha(read(r3a, 'metadata.ndjson')))
+    assert.equal(first.holdout_sha256, frozen.r1_holdout_sha256)
+    assert.equal(input.holdout_executed, false)
+    assert.equal(input.controls_sha256,sha(readFileSync(new URL('assistant-vision-r3a-controls.json', import.meta.url))))
+    assert.equal(input.factors_sha256,sha(read(r2c2f, 'factors.ndjson')))
+    assert.equal(review.queue_sha256,sha(read(r3a, 'review/packet/queue.json')))
+    assert.equal(review.status,'pending_independent_human_review')
+    assert.equal(review.submissions,0)
+    assert.deepEqual(json(read(r3a, 'wire-integrity-before.json')),json(read(r3a, 'wire-integrity-after.json')))
+    assert.deepEqual(study.verified.index,json(read(r2c2f, 'wire-integrity-before.json')))
+    const types = ['photo','painting','drawing','engraving','illustration','render','unknown']
+    const models = ['A','B','B_short','Oracle']
+    const numberOrNull = value => value === null ? null : number(value)
+    const format = value => ({ ...records(value, ['precision','recall','unknown'], ratio),
+        ...keys(value,['macro_classes','on_unknown_reference']), f1:numberOrNull(value.f1),macro_f1:numberOrNull(value.macro_f1),
+        matrix:records(value.matrix,types.slice(0,-1), row=>keys(row,types)),
+        per_type:records(value.per_type,types.slice(0,-1),row=>({ ...records(row,['precision','recall'],ratio),
+            f1:numberOrNull(row.f1), ...keys(row,['explicit_wrong','abstentions','false_negative']) })),
+    })
+    const binary = value => ({ ...records(value,['precision','recall','uncertain'],ratio),
+        ...keys(value,['missing_positives','false_supported']),f1:numberOrNull(value.f1), })
+    const legacy = value => ({ ...records(value,['final_full','precision_at5','recall_known_final','recall_at10','recall_at20','retained'],ratio),
+        ...keys(value,['pairs','known_false_supported','unjudged']),qualification_ms:latency(value.qualification_ms),
+        qualified_unknown:value.qualified_unknown===null?null:ratio(value.qualified_unknown) })
+    const wire = value => ({ ...records(value,['wall','first','subsequent','qualification'],latency),
+        db_model_calls:keys(value.db_model_calls,['mysql','qdrant','ollama']), ...keys(value,['http_error','technical_error']) })
+    files['protocol.json'].r3a = {
+        frozen_sample_sha256:digest(first.frozen_sha256),metadata_snapshot_sha256:digest(first.metadata_sha256),
+        upstream_factors_sha256:digest(input.factors_sha256),controls_sha256:digest(input.controls_sha256),visual_queue_sha256:digest(review.queue_sha256),
+        holdout_executed:false,profiles:models,reference:'local development image inspection and archived ratings',
+        retrieval:'Hybrid + Reserve',attribute_evidence:'D1',evidence:'vision-summary-v2',policy:'strict',selection:'ranked',independent_review:'pending',
+        provisional_matcher:'B opt-in',
+        artifact_sha256:Object.fromEntries(['factors.ndjson','metrics.json','wire.ndjson'].map(file=>[file,digest(sha(read(r3a,file)))])),
+    }
+    const coverage = study.coverage
+    files['aggregates.json'].r3a = {
+        media:records(study.media,models,format),features:records(study.features,models,binary),
+        feature_types:records(study.feature_types,['background_color','subject','subject_role','relation','object_color','count','negative'],
+            row=>records(row,['A','B','Oracle'],binary)),regression:records(study.regression,['A','B','Oracle'],legacy),
+        coverage:{ ...keys(coverage,['panel','panel_frame']),
+            strata:keys(coverage.strata,['diagnostic','photograph','drawing','painting','print','illustration','render','ambiguous','background','background_multicolor','relation']),
+            media_cues:keys(coverage.media_cues,['direct','absent','weak','field_only','wrong_scope']),
+            oracle_types:Object.fromEntries(types.map(type=>[type,number(coverage.oracle_types[type]??0)])),
+            all_lexical_cues:keys(coverage.all_lexical_cues,['subject_inventory','dominant_palette','background_mention','background_color_cue',
+                'object_color_cue','count_cue','relation_cue','negative_cue','primary_secondary_cue']),
+            classification:Object.fromEntries(['A','B','C','D','E','F'].map(key=>[key,number(coverage.classification[key]??0)])),
+            ...records(coverage,['positive_controls_with_direct_fact','panel_conflicting_format'],ratio), },
+        wire:{ profiles:records(study.wire.profiles,['A','B'],wire),
+            ...records(study.wire,['identical_retrieval','identical_output'],ratio) },
+        review:keys(review,['count','submissions']),verified_originals:number(study.verified.all_originals),
     }
 }
 mkdirSync(output, { recursive: true })

@@ -1,0 +1,23 @@
+{
+  "seed": "r3a-vision-2026-12-05-v1",
+  "anchors": [35, 281, 286, 288, 292, 294, 344],
+  "live": [
+    {"id":"V01","query":"Show photos"},
+    {"id":"V02","query":"Покажи фотографии"},
+    {"id":"V03","query":"Find drawings"},
+    {"id":"V04","query":"Find paintings"}
+  ],
+  "conditions": [
+    {"id":"V11","artwork":281,"query":"Yellow background","structure":{"objects":[],"conditions":[{"kind":"background_color","text":"Yellow background"}],"ambiguities":[]},"kind":"background_color"},
+    {"id":"V12","artwork":344,"query":"Yellow background","structure":{"objects":[],"conditions":[{"kind":"background_color","text":"Yellow background"}],"ambiguities":[]},"kind":"background_color"},
+    {"id":"V13","artwork":286,"query":"Find cormorants","structure":{"objects":[{"name":"cormorants"}],"conditions":[],"ambiguities":[]},"kind":"subject"},
+    {"id":"V14","artwork":35,"query":"Find outfits","structure":{"objects":[{"name":"outfits"}],"conditions":[],"ambiguities":[]},"kind":"subject_role"},
+    {"id":"V15","artwork":35,"query":"Найди наряды","structure":{"objects":[{"name":"наряды"}],"conditions":[],"ambiguities":[]},"kind":"subject_role"},
+    {"id":"V16","artwork":35,"query":"Find a man in historical attire","structure":{"objects":[{"name":"man"},{"name":"attire","role":"additional"}],"conditions":[{"kind":"relation","text":"in","target":1,"other":2}],"ambiguities":[]},"kind":"relation"},
+    {"id":"V17","artwork":35,"query":"Мужчина в исторической одежде","structure":{"objects":[{"name":"Мужчина"},{"name":"одежде","role":"additional"}],"conditions":[{"kind":"relation","text":"в","target":1,"other":2}],"ambiguities":[]},"kind":"relation"},
+    {"id":"V18","artwork":294,"query":"White birds","structure":{"objects":[{"name":"birds"}],"conditions":[{"kind":"color","text":"White","target":1}],"ambiguities":[]},"kind":"object_color"},
+    {"id":"V19","artwork":281,"query":"Exactly two birds","structure":{"objects":[{"name":"birds","count":{"n":2,"op":"exact","text":"Exactly two"}}],"conditions":[],"ambiguities":[]},"kind":"count"},
+    {"id":"V20","artwork":292,"query":"Bird without people","structure":{"objects":[{"name":"Bird"}],"conditions":[{"kind":"presence","text":"people","mode":"excluded","cue":"without"}],"ambiguities":[]},"kind":"negative"},
+    {"id":"V21","artwork":294,"query":"Bird by water","structure":{"objects":[{"name":"Bird"},{"name":"water","role":"additional"}],"conditions":[{"kind":"relation","text":"by","target":1,"other":2}],"ambiguities":[]},"kind":"relation"}
+  ]
+}

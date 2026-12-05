@@ -37,7 +37,13 @@ $session->start();
 $kernel = app(Kernel::class);
 $data = json_decode(ltrim(file_get_contents('/data/inputs.json'), "\xEF\xBB\xBF"), true, flags: JSON_THROW_ON_ERROR);
 $fusion = isset($argv[1]) && str_starts_with($argv[1], '--fusion=') ? substr($argv[1], 9) : null;
+$visionR3A = in_array($fusion, ['R3A_A', 'R3A_B'], true);
 $httpCases = $fusion === null ? $data['http_cases'] : ['D02', 'D07', 'C10', 'N24', 'N20', 'N21'];
+if ($visionR3A) {
+    $controls = json_decode(file_get_contents(__DIR__.'/assistant-vision-r3a-controls.json'), true, flags: JSON_THROW_ON_ERROR);
+    array_push($data['cases'], ...$controls['live']);
+    $httpCases = ['D03', 'D08', 'C10', 'N20', ...array_column($controls['live'], 'id')];
+}
 $cases = array_column($data['cases'], null, 'id');
 $cases = array_values(array_intersect_key($cases, array_fill_keys($httpCases, true)));
 $counts = [];
@@ -54,12 +60,13 @@ Event::listen(ResponseReceived::class, function (ResponseReceived $event) use (&
 });
 $profiles = ['B_ranked' => [false,'ranked'], 'E_ranked' => [true,'ranked'], 'E_composer' => [true,'composer']];
 if ($fusion !== null) {
-    if (! in_array($fusion, ['A', 'B', 'C', 'C_D2'], true) || count($cases) !== count($httpCases)) {
+    if ((! $visionR3A && ! in_array($fusion, ['A', 'B', 'C', 'C_D2'], true)) || count($cases) !== count($httpCases)) {
         throw new RuntimeException('Unexpected HTTP measurement profile or cases');
     }
     config(['ai.assistant_rag_full_evidence' => 'vision-summary-v2', 'ai.assistant_rag_partial_policy' => 'strict',
         'ai.assistant_attribute_fusion' => in_array($fusion, ['C', 'C_D2'], true) ? 'rrf' : 'reserve',
         'ai.assistant_attribute_full_summary_enabled' => $fusion === 'C_D2',
+        'ai.assistant_vision_v1_matching_enabled' => $fusion === 'R3A_B',
         'ai.assistant_query_understanding_enabled' => true, 'ai.assistant_history_enabled' => false,
         'ai.assistant_dialogue_v2_enabled' => false, 'ai.assistant_context_enabled' => false]);
     $profiles = [$fusion => [$fusion !== 'A', 'ranked']];
@@ -82,6 +89,14 @@ foreach ($cases as $index => $case) {
         $wall = AssistantSearchDiagnostics::ms($started);
         $body = json_decode($response->getContent(), true);
         $trace = $body['diagnostics'] ?? [];
+        $identity = [];
+        if ($visionR3A) {
+            $retrieved = array_values(array_filter($trace['candidates'] ?? [], fn ($row) => $row['retrieved']));
+            usort($retrieved, fn ($a, $b) => ($a['attribute_merged_rank'] ?? PHP_INT_MAX) <=> ($b['attribute_merged_rank'] ?? PHP_INT_MAX));
+            $digest = fn ($rows) => hash('sha256', json_encode(array_column($rows, 'artwork_id'), JSON_THROW_ON_ERROR));
+            $identity = ['retrieved_count' => count($retrieved), 'retrieved_digest' => $digest($retrieved),
+                'shown_digest' => $digest($body['sources'] ?? []), 'vision_v1_matching' => $trace['rag']['vision_v1_matching'] ?? null];
+        }
         print(json_encode(['kind' => 'http', 'id' => $case['id'], 'profile' => $name, 'http' => $response->getStatusCode(),
             'status' => $body['status'] ?? null, 'wall_ms' => $wall, 'counts' => $counts, 'shown' => count($body['sources'] ?? []),
             'temperature' => $fusion === null ? null : ($index === 0 ? 'first_kernel_request' : 'subsequent'),
@@ -89,7 +104,7 @@ foreach ($cases as $index => $case) {
                 ['query_understanding','hybrid','dense','assistant_visibility','attribute_retrieval','attribute_fusion','semantic_qualification','source_selection','rag_pack','composer','rag_recheck'])),
             'composer_calls' => $trace['rag']['composer_usage']['model_calls'] ?? ($trace['llm_calls']['composer'] ?? null),
             'query_calls' => $trace['query_understanding']['llm_calls'] ?? null,
-            'reason' => $trace['rag']['qualification_outcome']['reason'] ?? null], JSON_THROW_ON_ERROR).PHP_EOL);
+            'reason' => $trace['rag']['qualification_outcome']['reason'] ?? null, ...$identity], JSON_THROW_ON_ERROR).PHP_EOL);
     }
 }
 print(json_encode(['kind' => 'completed', 'cases' => count($cases)], JSON_THROW_ON_ERROR).PHP_EOL);

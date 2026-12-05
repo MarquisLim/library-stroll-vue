@@ -12467,5 +12467,1336 @@
     },
     "verified_window_originals": 85,
     "qdrant_points_verified": 511
+  },
+  "r3a": {
+    "media": {
+      "A": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 4
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 40
+        },
+        "unknown": {
+          "numerator": 41,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "on_unknown_reference": 2,
+        "f1": 0.13636363636363635,
+        "macro_f1": 0.05,
+        "matrix": {
+          "photo": {
+            "photo": 3,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 1,
+            "render": 0,
+            "unknown": 17
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 7
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 3
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 5
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 4
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 21
+            },
+            "f1": 0.25,
+            "explicit_wrong": 1,
+            "abstentions": 17,
+            "false_negative": 18
+          },
+          "painting": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 7
+            },
+            "f1": 0,
+            "explicit_wrong": 0,
+            "abstentions": 7,
+            "false_negative": 7
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "f1": 0,
+            "explicit_wrong": 0,
+            "abstentions": 3,
+            "false_negative": 3
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "f1": 0,
+            "explicit_wrong": 0,
+            "abstentions": 5,
+            "false_negative": 5
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "f1": 0,
+            "explicit_wrong": 0,
+            "abstentions": 4,
+            "false_negative": 4
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          }
+        }
+      },
+      "B": {
+        "precision": {
+          "numerator": 13,
+          "denominator": 13
+        },
+        "recall": {
+          "numerator": 13,
+          "denominator": 40
+        },
+        "unknown": {
+          "numerator": 33,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "on_unknown_reference": 1,
+        "f1": 0.49056603773584906,
+        "macro_f1": 0.488095238095238,
+        "matrix": {
+          "photo": {
+            "photo": 7,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 14
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 1,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 6
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 1,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 2
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 1,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 4
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 3,
+            "render": 0,
+            "unknown": 1
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 21
+            },
+            "f1": 0.5,
+            "explicit_wrong": 0,
+            "abstentions": 14,
+            "false_negative": 14
+          },
+          "painting": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 7
+            },
+            "f1": 0.25,
+            "explicit_wrong": 0,
+            "abstentions": 6,
+            "false_negative": 6
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 3
+            },
+            "f1": 0.5,
+            "explicit_wrong": 0,
+            "abstentions": 2,
+            "false_negative": 2
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 5
+            },
+            "f1": 0.3333333333333333,
+            "explicit_wrong": 0,
+            "abstentions": 4,
+            "false_negative": 4
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 4
+            },
+            "f1": 0.8571428571428571,
+            "explicit_wrong": 0,
+            "abstentions": 1,
+            "false_negative": 1
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          }
+        }
+      },
+      "B_short": {
+        "precision": {
+          "numerator": 13,
+          "denominator": 13
+        },
+        "recall": {
+          "numerator": 13,
+          "denominator": 40
+        },
+        "unknown": {
+          "numerator": 33,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "on_unknown_reference": 1,
+        "f1": 0.49056603773584906,
+        "macro_f1": 0.488095238095238,
+        "matrix": {
+          "photo": {
+            "photo": 7,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 14
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 1,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 6
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 1,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 2
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 1,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 4
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 3,
+            "render": 0,
+            "unknown": 1
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 21
+            },
+            "f1": 0.5,
+            "explicit_wrong": 0,
+            "abstentions": 14,
+            "false_negative": 14
+          },
+          "painting": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 7
+            },
+            "f1": 0.25,
+            "explicit_wrong": 0,
+            "abstentions": 6,
+            "false_negative": 6
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 3
+            },
+            "f1": 0.5,
+            "explicit_wrong": 0,
+            "abstentions": 2,
+            "false_negative": 2
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "recall": {
+              "numerator": 1,
+              "denominator": 5
+            },
+            "f1": 0.3333333333333333,
+            "explicit_wrong": 0,
+            "abstentions": 4,
+            "false_negative": 4
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 4
+            },
+            "f1": 0.8571428571428571,
+            "explicit_wrong": 0,
+            "abstentions": 1,
+            "false_negative": 1
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          }
+        }
+      },
+      "Oracle": {
+        "precision": {
+          "numerator": 40,
+          "denominator": 40
+        },
+        "recall": {
+          "numerator": 40,
+          "denominator": 40
+        },
+        "unknown": {
+          "numerator": 7,
+          "denominator": 47
+        },
+        "macro_classes": 5,
+        "on_unknown_reference": 0,
+        "f1": 1,
+        "macro_f1": 1,
+        "matrix": {
+          "photo": {
+            "photo": 21,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          },
+          "painting": {
+            "photo": 0,
+            "painting": 7,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          },
+          "drawing": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 3,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          },
+          "engraving": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 5,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          },
+          "illustration": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 4,
+            "render": 0,
+            "unknown": 0
+          },
+          "render": {
+            "photo": 0,
+            "painting": 0,
+            "drawing": 0,
+            "engraving": 0,
+            "illustration": 0,
+            "render": 0,
+            "unknown": 0
+          }
+        },
+        "per_type": {
+          "photo": {
+            "precision": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "recall": {
+              "numerator": 21,
+              "denominator": 21
+            },
+            "f1": 1,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          },
+          "painting": {
+            "precision": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "recall": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "f1": 1,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          },
+          "drawing": {
+            "precision": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "recall": {
+              "numerator": 3,
+              "denominator": 3
+            },
+            "f1": 1,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          },
+          "engraving": {
+            "precision": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "recall": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "f1": 1,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          },
+          "illustration": {
+            "precision": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "recall": {
+              "numerator": 4,
+              "denominator": 4
+            },
+            "f1": 1,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          },
+          "render": {
+            "precision": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "recall": {
+              "numerator": 0,
+              "denominator": 0
+            },
+            "f1": null,
+            "explicit_wrong": 0,
+            "abstentions": 0,
+            "false_negative": 0
+          }
+        }
+      }
+    },
+    "features": {
+      "A": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 5
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 6
+        },
+        "uncertain": {
+          "numerator": 5,
+          "denominator": 11
+        },
+        "missing_positives": 3,
+        "false_supported": 2,
+        "f1": 0.5454545454545454
+      },
+      "B": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 6
+        },
+        "uncertain": {
+          "numerator": 7,
+          "denominator": 11
+        },
+        "missing_positives": 3,
+        "false_supported": 0,
+        "f1": 0.6666666666666666
+      },
+      "B_short": {
+        "precision": {
+          "numerator": 2,
+          "denominator": 2
+        },
+        "recall": {
+          "numerator": 2,
+          "denominator": 6
+        },
+        "uncertain": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "missing_positives": 4,
+        "false_supported": 0,
+        "f1": 0.5
+      },
+      "Oracle": {
+        "precision": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "recall": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "uncertain": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "missing_positives": 0,
+        "false_supported": 0,
+        "f1": 1
+      }
+    },
+    "feature_types": {
+      "background_color": {
+        "A": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "B": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        }
+      },
+      "subject": {
+        "A": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "B": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        }
+      },
+      "subject_role": {
+        "A": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 2,
+          "f1": 0
+        },
+        "B": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": null
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": null
+        }
+      },
+      "relation": {
+        "A": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "uncertain": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "missing_positives": 2,
+          "false_supported": 0,
+          "f1": 0
+        },
+        "B": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "uncertain": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "missing_positives": 2,
+          "false_supported": 0,
+          "f1": 0
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "recall": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 3
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        }
+      },
+      "object_color": {
+        "A": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "B": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        }
+      },
+      "count": {
+        "A": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": null
+        },
+        "B": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": null
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": null
+        }
+      },
+      "negative": {
+        "A": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "missing_positives": 1,
+          "false_supported": 0,
+          "f1": 0
+        },
+        "B": {
+          "precision": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "recall": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "missing_positives": 1,
+          "false_supported": 0,
+          "f1": 0
+        },
+        "Oracle": {
+          "precision": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "recall": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "uncertain": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "missing_positives": 0,
+          "false_supported": 0,
+          "f1": 1
+        }
+      }
+    },
+    "regression": {
+      "A": {
+        "final_full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "recall_known_final": {
+          "numerator": 21,
+          "denominator": 32
+        },
+        "recall_at10": {
+          "numerator": 25,
+          "denominator": 32
+        },
+        "recall_at20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "pairs": 200,
+        "known_false_supported": 0,
+        "unjudged": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 3.112,
+          "p95_ms": 5.641
+        },
+        "qualified_unknown": {
+          "numerator": 100,
+          "denominator": 200
+        }
+      },
+      "B": {
+        "final_full": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "precision_at5": {
+          "numerator": 21,
+          "denominator": 100
+        },
+        "recall_known_final": {
+          "numerator": 21,
+          "denominator": 32
+        },
+        "recall_at10": {
+          "numerator": 25,
+          "denominator": 32
+        },
+        "recall_at20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "pairs": 200,
+        "known_false_supported": 0,
+        "unjudged": 0,
+        "qualification_ms": {
+          "n": 20,
+          "p50_ms": 5.021,
+          "p95_ms": 9.293
+        },
+        "qualified_unknown": {
+          "numerator": 96,
+          "denominator": 200
+        }
+      },
+      "Oracle": {
+        "final_full": {
+          "numerator": 22,
+          "denominator": 22
+        },
+        "precision_at5": {
+          "numerator": 22,
+          "denominator": 100
+        },
+        "recall_known_final": {
+          "numerator": 22,
+          "denominator": 32
+        },
+        "recall_at10": {
+          "numerator": 25,
+          "denominator": 32
+        },
+        "recall_at20": {
+          "numerator": 30,
+          "denominator": 32
+        },
+        "retained": {
+          "numerator": 21,
+          "denominator": 21
+        },
+        "pairs": 200,
+        "known_false_supported": 0,
+        "unjudged": 0,
+        "qualification_ms": null,
+        "qualified_unknown": null
+      }
+    },
+    "coverage": {
+      "panel": 47,
+      "panel_frame": 334,
+      "strata": {
+        "diagnostic": 7,
+        "photograph": 5,
+        "drawing": 5,
+        "painting": 5,
+        "print": 5,
+        "illustration": 5,
+        "render": 1,
+        "ambiguous": 4,
+        "background": 3,
+        "background_multicolor": 3,
+        "relation": 4
+      },
+      "media_cues": {
+        "direct": 20,
+        "absent": 8,
+        "weak": 9,
+        "field_only": 6,
+        "wrong_scope": 4
+      },
+      "oracle_types": {
+        "photo": 21,
+        "painting": 7,
+        "drawing": 3,
+        "engraving": 5,
+        "illustration": 4,
+        "render": 0,
+        "unknown": 7
+      },
+      "all_lexical_cues": {
+        "subject_inventory": 45,
+        "dominant_palette": 47,
+        "background_mention": 23,
+        "background_color_cue": 11,
+        "object_color_cue": 4,
+        "count_cue": 5,
+        "relation_cue": 8,
+        "negative_cue": 0,
+        "primary_secondary_cue": 24
+      },
+      "classification": {
+        "A": 8,
+        "B": 0,
+        "C": 6,
+        "D": 4,
+        "E": 1,
+        "F": 7
+      },
+      "positive_controls_with_direct_fact": {
+        "numerator": 5,
+        "denominator": 6
+      },
+      "panel_conflicting_format": {
+        "numerator": 1,
+        "denominator": 47
+      }
+    },
+    "wire": {
+      "profiles": {
+        "A": {
+          "wall": {
+            "n": 16,
+            "p50_ms": 566.372,
+            "p95_ms": 1535.714
+          },
+          "first": {
+            "n": 2,
+            "p50_ms": 1221.899,
+            "p95_ms": 1535.714
+          },
+          "subsequent": {
+            "n": 14,
+            "p50_ms": 557.226,
+            "p95_ms": 1017.919
+          },
+          "qualification": {
+            "n": 16,
+            "p50_ms": 1.166,
+            "p95_ms": 4.627
+          },
+          "db_model_calls": {
+            "mysql": 1176,
+            "qdrant": 16,
+            "ollama": 18
+          },
+          "http_error": 0,
+          "technical_error": 0
+        },
+        "B": {
+          "wall": {
+            "n": 16,
+            "p50_ms": 516.433,
+            "p95_ms": 1418.91
+          },
+          "first": {
+            "n": 2,
+            "p50_ms": 1192.863,
+            "p95_ms": 1418.91
+          },
+          "subsequent": {
+            "n": 14,
+            "p50_ms": 515.707,
+            "p95_ms": 1228.519
+          },
+          "qualification": {
+            "n": 16,
+            "p50_ms": 2.971,
+            "p95_ms": 12.788
+          },
+          "db_model_calls": {
+            "mysql": 1176,
+            "qdrant": 16,
+            "ollama": 18
+          },
+          "http_error": 0,
+          "technical_error": 0
+        }
+      },
+      "identical_retrieval": {
+        "numerator": 8,
+        "denominator": 8
+      },
+      "identical_output": {
+        "numerator": 4,
+        "denominator": 8
+      }
+    },
+    "review": {
+      "count": 47,
+      "submissions": 0
+    },
+    "verified_originals": 116
   }
 }

@@ -12,7 +12,8 @@ final class AssistantSemanticQualification
 
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
-    public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false): array
+    public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false,
+        bool $visionV1Matching = false): array
     {
         $conditions = array_filter($this->evidence->conditions($structure, semantic: true),
             fn ($condition) => ! str_contains($condition['mode'], 'preferred'));
@@ -30,9 +31,9 @@ final class AssistantSemanticQualification
 
         $decisions = [];
         foreach ($snapshots as $source => $snapshot) {
-            $full = $this->evaluate($snapshot, $conditions, $primary, $coverage);
+            $full = $this->evaluate($snapshot, $conditions, $primary, $coverage, visionV1Matching: $visionV1Matching);
             $packedDecision = $comparePacking
-                ? $this->evaluate($snapshot, $conditions, $primary, $coverage, $excerpts[$source] ?? [])
+                ? $this->evaluate($snapshot, $conditions, $primary, $coverage, $excerpts[$source] ?? [], $visionV1Matching)
                 : null;
             $losses = [];
             foreach ($full['conditions'] as $key => $condition) {
@@ -112,10 +113,11 @@ final class AssistantSemanticQualification
             ? 'insufficient_evidence' : 'no_confirmed_matches';
     }
 
-    private function evaluate(array $snapshot, array $conditions, array $primary, string $coverage, ?array $excerpts = null): array
+    private function evaluate(array $snapshot, array $conditions, array $primary, string $coverage, ?array $excerpts = null,
+        bool $visionV1Matching = false): array
     {
         $grounded = $coverage === 'complete';
-        $checks = $this->evidence->evaluateFacts($snapshot, $conditions, $excerpts);
+        $checks = $this->evidence->evaluateFacts($snapshot, $conditions, $excerpts, $visionV1Matching);
         $states = array_column($checks, 'state');
         $main = array_intersect_key($checks, array_fill_keys($primary, true));
         $mainStates = array_column($main, 'state');

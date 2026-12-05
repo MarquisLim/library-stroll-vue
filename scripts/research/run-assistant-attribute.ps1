@@ -3,7 +3,7 @@ param(
     [string]$R1 = 'storage/app/ai-stage-05-04/5.4-2c-r1',
     [string]$R2C1 = 'storage/app/ai-stage-05-04/5.4-2c-r2c-1',
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Retrieve','Answers','Http','Pool','Metrics','FusionHttp','Fusion','FusionWire')][string]$Phase = 'Retrieve',
+    [ValidateSet('Retrieve','Answers','Http','Pool','Metrics','FusionHttp','Fusion','FusionWire','VisionR3A')][string]$Phase = 'Retrieve',
     [string]$FusionBaseline = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2',
     [string]$FusionEvidence = 'storage/app/ai-stage-05-04/5.4-2c-r2c-2r'
 )
@@ -14,9 +14,10 @@ $destination = [IO.Path]::GetFullPath($Output).Replace('\', '/')
 $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm')
 $sidecar = "assistant-attribute-$PID"
 $startedSidecar = $false
-$outputs = @{ Retrieve = 'retrieval'; Answers = 'answers'; Http = 'http'; FusionHttp = 'http'; Fusion = 'factors'; FusionWire = 'wire' }
+$outputs = @{ Retrieve = 'retrieval'; Answers = 'answers'; Http = 'http'; FusionHttp = 'http'; Fusion = 'factors'; FusionWire = 'wire'; VisionR3A = 'wire' }
 $script = @{ Retrieve = 'assistant-attribute-retrieval.php'; Answers = 'assistant-attribute-answers.php'; Http = 'assistant-attribute-http.php';
-    FusionHttp = 'assistant-attribute-http.php'; Fusion = 'assistant-fusion-benchmark.php'; FusionWire = 'assistant-fusion-wire.php' }[$Phase]
+    FusionHttp = 'assistant-attribute-http.php'; Fusion = 'assistant-fusion-benchmark.php'; FusionWire = 'assistant-fusion-wire.php';
+    VisionR3A = 'assistant-fusion-wire.php' }[$Phase]
 
 Push-Location $root
 try {
@@ -87,7 +88,7 @@ with httpx.Client(base_url=settings.qdrant_url, headers=headers, timeout=10) as 
 encoded = json.dumps(sorted(points, key=lambda point: str(point['id'])), sort_keys=True, separators=(',', ':')).encode()
 print(json.dumps({'models': digests, 'points': len(points), 'qdrant_sha256': hashlib.sha256(encoded).hexdigest()}))
 '@
-    $fusionPhase = $Phase -in @('Fusion','FusionHttp','FusionWire')
+    $fusionPhase = $Phase -in @('Fusion','FusionHttp','FusionWire','VisionR3A')
     $frozen = if ($fusionPhase) { (Resolve-Path $FusionBaseline).Path.Replace('\', '/') } else { $destination }
     $digest = (Get-Content -Raw "$frozen/inputs.json" | ConvertFrom-Json).digests
     $before = $verify | docker exec -i $sidecar python - $digest.chat $digest.embedding $digest.vision
@@ -110,11 +111,15 @@ print(json.dumps({'models': digests, 'points': len(points), 'qdrant_sha256': has
             if ($LASTEXITCODE -ne 0) { throw "HTTP profile $profile did not complete." }
         }
     } else {
-        docker @compose @php "/audit/$script" | Set-Content -Encoding utf8 $target
+        $studyArgs = @()
+        if ($Phase -eq 'VisionR3A') { $studyArgs += '--vision-r3a' }
+        docker @compose @php "/audit/$script" @studyArgs | Set-Content -Encoding utf8 $target
         if ($LASTEXITCODE -ne 0) { throw 'The research phase did not complete.' }
     }
     $last = Get-Content -LiteralPath $target -Tail 1 | ConvertFrom-Json
-    if ($last.kind -ne 'completed') { throw 'The research phase did not emit a completion marker.' }
+    if ($last.kind -ne 'completed' -or ($Phase -eq 'VisionR3A' -and $last.cases -ne 32)) {
+        throw 'The research phase did not emit the expected completion marker.'
+    }
     $after = $verify | docker exec -i $sidecar python - $digest.chat $digest.embedding $digest.vision
     if ($LASTEXITCODE -ne 0 -or $before -ne $after) { throw 'Models or index changed while measuring.' }
     $after | Set-Content -Encoding utf8 "$destination/$($outputs[$Phase])-integrity-after.json"

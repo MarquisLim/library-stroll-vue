@@ -259,5 +259,32 @@
       "metrics.json": "ba6ab8c214af7bb420d8979474a56f42bd8de1b4eae40ae416c676cbb6c4b5d9",
       "wire-metrics.json": "c8379e1a9762705c7a134f477261a606dcfa30d6b8dbab52890b6f199bfdb412"
     }
+  },
+  "r3a": {
+    "frozen_sample_sha256": "a19c31252a042d182ff3337ac5f6d731d28dd61fd15ad4045dbfb8417e7ccb86",
+    "metadata_snapshot_sha256": "89f7b167440473472759cdce49c22f6a07a8455c474675a89ca15de7f3161ece",
+    "upstream_factors_sha256": "4a9f5ed45969c6ce22ea6aab5b4b5a207d5cededf16c798d79493dcec3407505",
+    "controls_sha256": "1db200ff79f2e6987e12786dc016d388a66869775f70be8d308552b29329ec7e",
+    "visual_queue_sha256": "b0ea8631aa4a8dd6bde3b0fc9192fd5775bcc2011b8ca917983daa7089966af7",
+    "holdout_executed": false,
+    "profiles": [
+      "A",
+      "B",
+      "B_short",
+      "Oracle"
+    ],
+    "reference": "local development image inspection and archived ratings",
+    "retrieval": "Hybrid + Reserve",
+    "attribute_evidence": "D1",
+    "evidence": "vision-summary-v2",
+    "policy": "strict",
+    "selection": "ranked",
+    "independent_review": "pending",
+    "provisional_matcher": "B opt-in",
+    "artifact_sha256": {
+      "factors.ndjson": "fee80c097b74f68696a876db7dfe953d5ea6e082731b4d9c0eddcffdbee0a451",
+      "metrics.json": "7306591ef2e8de5e571d341b67f1c6ea9dfaa4687100e76b0c89827760d085ab",
+      "wire.ndjson": "4e35ef9a24d9482464aa87421813c62fb1cf637ad155444ecb1795c4c61833be"
+    }
   }
 }

@@ -34,6 +34,7 @@ final class AssistantSearchDiagnostics
             'assistant_rag_selection_enabled', 'assistant_rag_evidence_enabled', 'assistant_rag_semantic_qualification_enabled',
             'assistant_query_recovery_enabled', 'assistant_attribute_retrieval_enabled',
             'assistant_attribute_full_summary_enabled',
+            'assistant_vision_v1_matching_enabled',
             'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',

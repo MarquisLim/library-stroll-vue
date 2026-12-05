@@ -56,11 +56,24 @@ node scripts/research/assistant-fusion-metrics.mjs "$runs/5.4-2c-r2c-2" "$runs/5
 node scripts/research/assistant-fusion-review.mjs "$runs/5.4-2c-r2c-2" $fusion
 ```
 
+R3A freezes the stratified panel and original media digests before measuring V1 matching. The component runner then verifies the current metadata schema, prompt, canonical snapshot and source UUID. The HTTP runner checks both matching profiles against the same Reserve configuration. A local development reference contains the observer and `independent_human: false`, per-alias format and text-evidence annotations under `media`, and adjudicated pair outcomes under `feature`. Keep the reference and any independent ratings in ignored storage. Give independent reviewers only `review/packet` and preserve their submissions separately.
+
+```powershell
+$runs = 'storage/app/ai-stage-05-04'
+$vision = "$runs/5.4-2c-r3a-replay"
+node scripts/research/assistant-vision-r3a-freeze.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2f" $vision
+./scripts/research/run-assistant-vision-r3a.ps1 -Output $vision -Phase Snapshot
+./scripts/research/run-assistant-vision-r3a.ps1 -Output $vision -Phase Compare
+./scripts/research/run-assistant-attribute.ps1 -Output $vision -Phase VisionR3A
+# Use the archived local development-reference.local.json with the same frozen aliases.
+node scripts/research/assistant-vision-r3a-metrics.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2f" $vision
+```
+
 Generate the public files locally from verified runs. The projector checks the frozen source and review queue checksums. The local directories follow the repository's existing ignore rules.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f"
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f" "$runs/5.4-2c-r3a"
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 
