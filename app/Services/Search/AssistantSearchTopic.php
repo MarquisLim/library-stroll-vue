@@ -25,8 +25,10 @@ final class AssistantSearchTopic
         $conditions = [];
         // Keep the binding in negated, relational or compound queries. Editing their original conditions
         // requires clarification unless the existing subject and scopes can be retained safely.
-        if (! (config('ai.assistant_query_recovery_enabled') && AssistantQueryRules::backgroundOnly($query))
-            && ! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
+        if (config('ai.assistant_query_recovery_enabled') && AssistantQueryRules::backgroundOnly($query)) {
+            $subject = '';
+            $conditions['background'] = AssistantQueryRules::content($query);
+        } elseif (! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
             foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
                 preg_match_all('~(?<![\pL\d-])'.$pattern.'(?![\pL\d-])~iu', $subject, $matches, PREG_OFFSET_CAPTURE);
                 if (count($matches[0]) !== 1) {
@@ -45,7 +47,7 @@ final class AssistantSearchTopic
             'effective' => $query, 'conditions' => $conditions, 'seen' => []];
     }
 
-    public static function edit(string $query): ?array
+    public static function edit(string $query, ?array $topic = null): ?array
     {
         $text = trim(Str::squish($query), " \t.,!?…");
         $removals = [
@@ -60,11 +62,17 @@ final class AssistantSearchTopic
             }
         }
 
-        $text = preg_replace('~\A(?:(?:а|and|but)\s+)?(?:(?:только|лучше|теперь|only|preferably|make (?:it|them)|instead)\s+)?~iu', '', $text);
+        $now = config('ai.assistant_query_recovery_enabled') ? '|now' : '';
+        $text = preg_replace('~\A(?:(?:а|and|but)\s+)?(?:(?:только|лучше|теперь|only|preferably|make (?:it|them)|instead'.$now.')[,\s]+)?~iu', '', $text);
         $text = preg_replace('~\s+(?:instead|please|пожалуйста)\z~iu', '', $text);
         if (config('ai.assistant_query_recovery_enabled')) {
             if (AssistantQueryRules::content($text) === $text && AssistantQueryRules::backgroundOnly($text)) {
                 return ['key' => 'background', 'value' => $text];
+            }
+            $hasBackground = isset($topic['conditions']['background'])
+                || (isset($topic['subject']) && AssistantQueryRules::backgroundOnly($topic['subject']));
+            if ($hasBackground && preg_match('~\A(?<prefix>на|on|against)\s+(?:(?:a|an|the)\s+)?'.self::COLOR.'\z~iu', $text, $match)) {
+                return ['key' => 'background', 'value' => $text.(mb_strtolower($match['prefix']) === 'на' ? ' фоне' : ' background')];
             }
             $text = preg_replace('~\A('.self::COLOR.')\s+ones?\z~iu', '$1', $text);
         }
@@ -80,6 +88,13 @@ final class AssistantSearchTopic
     public static function apply(array $topic, array $edit, int $sequence): ?array
     {
         $key = $edit['key'];
+        if (config('ai.assistant_query_recovery_enabled') && $key === 'background' && $topic['conditions'] === []
+            && AssistantQueryRules::backgroundOnly($topic['subject'])) {
+            $topic['subject'] = ''; // Topics saved by R2B can store a standalone background as the subject.
+        }
+        if ($topic['subject'] === '' && ($key !== 'background' || $edit['value'] === null)) {
+            return null;
+        }
         $conditionPatterns = ['color' => self::COLOR, 'background' => self::BACKGROUND, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
         if (preg_match('~(?<![\pL\d-])'.$conditionPatterns[$key].'(?![\pL\d-])~iu', $topic['subject'])
             || ($key === 'quantity' && preg_match('/\b(?:несколько|много|мало|several|many|few|a pair)\b/iu', $topic['subject']))) {
@@ -90,7 +105,8 @@ final class AssistantSearchTopic
         } else {
             $topic['conditions'][$key] = $edit['value'];
         }
-        $effective = implode(', ', [trim($topic['subject'], ' ,.!?'), ...array_values($topic['conditions'])]);
+        $effective = implode(', ', array_filter([trim($topic['subject'], ' ,.!?'), ...array_values($topic['conditions'])],
+            fn ($part) => $part !== ''));
         if (Str::length($effective) > config('ai.assistant_history.max_query_chars')) {
             return null;
         }

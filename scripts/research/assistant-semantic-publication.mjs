@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory and optionally local R2B')
+const [r1, r2, output, r2b, r2c] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally local R2B and R2C-1')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -39,6 +39,7 @@ const ids = list => list.map(id => {
 })
 const ratio = value => keys(value, ['numerator', 'denominator'])
 const latency = value => value ? keys(value, ['n', 'p50_ms', 'p95_ms']) : null
+const records = (record, names, project) => Object.fromEntries(names.map(name => [name, project(record[name])]))
 const projectR1 = record => keys(record, ['turns', 'searched', 'intent_calls', 'composer_calls',
     'partial', 'supported', 'searched_p50_ms', 'searched_p95_ms', 'citation_check_passes'])
 const rateNames = ['precision_at5', 'known_full_found', 'irrelevant_shown', 'previously_shown_relevant_excluded',
@@ -80,7 +81,6 @@ if (r2b) {
     const run = json(read(r2b, 'metrics.json'))
     assert.equal(sha(bytes), read(r2b, 'development.sha256').toString('utf8').trim())
     assert.deepEqual(protocol.frozen_r2a_cases, r2Protocol.cases.map(row => row.id))
-    const records = (record, names, project) => Object.fromEntries(names.map(name => [name, project(record[name])]))
     const parserRates = ['valid', 'primary', 'additional', 'condition_type', 'binding', 'required_coverage', 'excess_ambiguity', 'coverage_complete']
     const qualificationRates = ['full_precision', 'retained_full', 'irrelevant', 'semantic_refusals', 'unknown', 'fallback', 'false_supported']
     const profiles = ['A', 'B', 'C', 'Oracle']
@@ -104,6 +104,59 @@ if (r2b) {
             correct: ratio(row.correct), llm_calls: number(row.llm_calls), measured_route: latency(row.measured_route),
         })),
         ...keys(run, ['verified_originals', 'vision_expanded']),
+    }
+}
+if (r2c) {
+    assert(r2b)
+    const bytes = readFileSync(new URL('assistant-preselection-cases.json', import.meta.url))
+    const controls = json(bytes)
+    const inputBytes = read(r2c, 'frozen-inputs.json')
+    const input = json(inputBytes)
+    const run = json(read(r2c, 'metrics.json'))
+    const model = json(read(r2c, 'models.json'))
+    const benchmark = read(r2c, 'benchmark.ndjson').toString('utf8').replace(/^\uFEFF/, '').trim().split('\n')
+    assert.equal(JSON.parse(benchmark[0]).input_sha256, sha(inputBytes))
+    assert.equal(JSON.parse(benchmark.at(-1)).kind, 'completed')
+    assert.equal(input.r2a_sha256, sha(read(r2, 'frozen-inputs.json')))
+    assert.equal(input.r2b_sha256, sha(read(r2b, 'benchmark.ndjson')))
+    assert.equal(input.development_sha256, sha(bytes))
+    assert.equal(input.holdout_sha256, frozen.r1_holdout_sha256)
+    assert.equal(input.holdout_executed, false)
+    assert.equal(model.chat_digest, frozen.chat_digest)
+    assert.deepEqual(input.cases.map(row => row.id), r2Protocol.cases.map(row => row.id))
+    const variants = ['A_live', 'B', 'C']
+    const rates = ['precision_at5', 'full_among_shown', 'recall_known_full', 'loss_known_relevant', 'loss_after_admission_full',
+        'avoidable_gap', 'partial', 'unknown', 'judged_window', 'false_supported', 'retained_full', 'semantic_refusals', 'technical']
+    const numeric = ['queries', 'known_window', 'full_before', 'full_selected_raw', 'full_shown', 'shown', 'irrelevants', 'unjudged',
+        'unjudged_supported', 'additional_full', 'abstained_with_admitted', 'omitted_admitted', 'composer_requests', 'composer_llm_calls',
+        'composer_unobserved_calls', 'parser_archived_calls', 'context_bytes']
+    const summarize = row => ({
+        ...keys(row, numeric), ...records(row, rates, ratio),
+        ...records(row, ['qualification', 'packing', 'composer', 'estimated_server'], latency),
+    })
+    files['protocol.json'].r2c_1 = {
+        development_sha256: digest(sha(bytes)), frozen_inputs_sha256: digest(sha(inputBytes)),
+        source_r2b_sha256: digest(input.r2b_sha256), chat_model_digest: digest(model.chat_digest),
+        development_cases: ids(input.cases.map(row => row.id)), constructed_controls: ids(controls.controls.map(row => row.id)),
+        dialogue_cases: ids(controls.dialogue.map(row => row.id)),
+        variants: ['A', ...variants, 'Oracle_A', 'Oracle_C'], qualification_depths: [10, 20], holdout_executed: false,
+        precision_at5: 'full matches over five slots per query', corpus_funnel: 'counts of explicitly confirmed catalog examples',
+    }
+    files['aggregates.json'].r2c_1 = {
+        main: records(run.main, ['A', ...variants, 'Oracle_A', 'Oracle_C'], summarize),
+        depth: records(run.depth, ['top10', 'top20'], group => records(group, variants, summarize)),
+        vision: records(run.vision, ['A', 'Vision_A', 'C', 'Vision_C'], summarize),
+        constructed: records(run.constructed, variants, summarize),
+        dialogue: { ...records(run.dialogue, ['correct', 'live_correct'], ratio), route: latency(run.dialogue.route),
+            ...keys(run.dialogue, ['live_searches', 'excluded_repeats']) },
+        live: records(run.live, variants, row => ({
+            ...records(row, ['http_success', 'archived_retrieval_equal'], ratio),
+            ...records(row, ['wall', 'qualification', 'retrieval', 'composer', 'packing'], latency),
+            ...keys(row, ['composer_calls', 'parser_calls', 'context_bytes']),
+        })),
+        funnel: run.funnel.map(row => ({ case: ids([row.id])[0], ...keys(row, ['confirmed_catalog', 'dense_top50', 'hybrid_top20',
+            'rag_top10', 'r2b', 'ranked_top20']) })),
+        ...keys(run, ['verified_originals', 'vision_extended_pairs']),
     }
 }
 mkdirSync(output, { recursive: true })

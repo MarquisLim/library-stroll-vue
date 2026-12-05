@@ -56,6 +56,11 @@ final class AssistantSearchDiagnostics
             'performance' => ['total_ms' => null, 'capture_ms' => null],
             'configuration' => [
                 'flags' => array_combine($flags, array_map(fn ($flag) => (bool) config('ai.'.$flag), $flags)),
+                'rag_preselection' => match (config('ai.assistant_rag_preselection')) {
+                    AssistantSemanticQualification::PRESELECT_COMPOSER => AssistantSemanticQualification::PRESELECT_COMPOSER,
+                    AssistantSemanticQualification::PRESELECT_RANKED => AssistantSemanticQualification::PRESELECT_RANKED,
+                    default => 'off',
+                },
                 'models' => ['dense' => null, 'intent' => null, 'normalizer' => null, 'resolver' => null, 'composer' => null],
                 'metadata_schema_version' => config('ai.schema_version'),
                 'prompt_version' => config('ai.prompt_version'),
@@ -229,7 +234,7 @@ final class AssistantSearchDiagnostics
 
     public function composerUsage(Response $response): void
     {
-        $usage = self::usage($response, ['Context-Bytes', 'Prompt-Bytes', 'Prompt-Tokens', 'Output-Tokens']);
+        $usage = self::usage($response, ['Context-Bytes', 'Prompt-Bytes', 'Prompt-Tokens', 'Output-Tokens', 'Model-Calls']);
         $this->data['rag']['composer_usage'] = $usage ?: null;
     }
 
@@ -240,7 +245,7 @@ final class AssistantSearchDiagnostics
         }
     }
 
-    public function qualifications(array $decisions, Collection $sources, array $selected): void
+    public function qualifications(array $decisions, Collection $sources, array $selected, string $eligibleOmission = 'not_selected_by_composer'): void
     {
         $rows = [];
         foreach ($decisions as $source => $decision) {
@@ -258,7 +263,7 @@ final class AssistantSearchDiagnostics
             $row = [...$decision, 'artwork_id' => $work->id, 'source_ref' => $source, 'facts' => $facts,
                 'metadata_schema_version' => $work->aiMetadata?->metadata_schema_version,
                 'prompt_version' => $work->aiMetadata?->prompt_version,
-                'exclusion_reason' => $kept ? null : ($eligible ? 'not_selected_by_composer' : $decision['reason'])];
+                'exclusion_reason' => $kept ? null : ($eligible ? $eligibleOmission : $decision['reason'])];
             if (! $eligible) {
                 $this->exclude($work->id, 'semantic_'.$decision['state']);
             }

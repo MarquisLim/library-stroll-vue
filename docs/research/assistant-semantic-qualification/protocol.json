@@ -100,5 +100,50 @@
       "Oracle"
     ],
     "holdout_executed": false
+  },
+  "r2c_1": {
+    "development_sha256": "ec2c085daff7cd7224923ece2909ad7bd91b6cc342ba5fefa7d768013cf84c13",
+    "frozen_inputs_sha256": "6ce8ea03dc9bc177c78d97bddf44b5427b8181dca638c6da049e002674e54c33",
+    "source_r2b_sha256": "14f7e8db6106664510294424ff1378c76e5fec50823ddbe3b2eb2f6caa42c415",
+    "chat_model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "development_cases": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D07",
+      "D08",
+      "C01",
+      "C02",
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "constructed_controls": [
+      "N14",
+      "N15"
+    ],
+    "dialogue_cases": [
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+    ],
+    "variants": [
+      "A",
+      "A_live",
+      "B",
+      "C",
+      "Oracle_A",
+      "Oracle_C"
+    ],
+    "qualification_depths": [
+      10,
+      20
+    ],
+    "holdout_executed": false,
+    "precision_at5": "full matches over five slots per query",
+    "corpus_funnel": "counts of explicitly confirmed catalog examples"
   }
 }

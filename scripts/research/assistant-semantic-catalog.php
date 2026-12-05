@@ -39,7 +39,8 @@ function assistantResearchSources(array $case, array $catalog): array
         $id = $row['artwork_id'];
         $work = $catalog['works']->get($id);
         $snapshot = $catalog['snapshots']->get($id);
-        if ($work === null || $catalog['hashes']->get($id) !== $row['original_sha256'] || array_keys($snapshot['facts']) !== $row['fact_refs']) {
+        if ($work === null || $catalog['hashes']->get($id) !== $row['original_sha256']
+            || (isset($row['fact_refs']) && array_keys($snapshot['facts']) !== $row['fact_refs'])) {
             throw new RuntimeException('Source facts or original changed');
         }
         foreach (['summary', 'objects', 'styles', 'colors', 'tags_ru', 'tags_en', 'themes', 'vision_model'] as $field) {

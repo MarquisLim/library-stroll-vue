@@ -40,11 +40,7 @@ class AssistantRagContext
 
     public function prepare(string $query, Collection $artworks, string $strategy = self::LEGACY, int $window = self::SOURCE_LIMIT): array
     {
-        $snapshots = [];
-        $depth = $strategy === self::COMPACT && in_array($window, [10, 20], true) ? $window : self::SOURCE_LIMIT;
-        foreach ($artworks->take($depth)->values() as $index => $artwork) {
-            $snapshots['s'.($index + 1)] = $this->snapshot($artwork);
-        }
+        $snapshots = $this->windowSnapshots($artworks, $strategy, $window);
 
         $facts = match ($strategy) {
             self::VISUAL, self::BALANCED, self::COMPACT => $this->packVisualFacts($query, $snapshots, $strategy),
@@ -52,6 +48,22 @@ class AssistantRagContext
         };
 
         return [$facts, $snapshots];
+    }
+
+    public function windowSnapshots(Collection $artworks, string $strategy, int $window): array
+    {
+        $snapshots = [];
+        $depth = $strategy === self::COMPACT && in_array($window, [10, 20], true) ? $window : self::SOURCE_LIMIT;
+        foreach ($artworks->take($depth)->values() as $index => $artwork) {
+            $snapshots['s'.($index + 1)] = $this->snapshot($artwork);
+        }
+
+        return $snapshots;
+    }
+
+    public function packCompact(string $query, array $snapshots): array
+    {
+        return $this->packVisualFacts($query, $snapshots, self::COMPACT);
     }
 
     public function packFacts(string $query, array $snapshots, bool $savedFacts = false): array

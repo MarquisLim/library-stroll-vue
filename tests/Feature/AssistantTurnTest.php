@@ -183,11 +183,12 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_failed_legacy_structure_extraction_is_not_repeated_at_composition(): void
+    #[DataProvider('structureFailureProfiles')]
+    public function test_failed_legacy_structure_extraction_is_not_repeated_at_composition(string $profile, int $requests): void
     {
         config(['ai.assistant_intent_routing_enabled' => true, 'ai.assistant_query_understanding_enabled' => true,
             'ai.assistant_query_recovery_enabled' => true, 'ai.assistant_rag_selection_enabled' => true,
-            'ai.assistant_rag_semantic_qualification_enabled' => true]);
+            'ai.assistant_rag_semantic_qualification_enabled' => true, 'ai.assistant_rag_preselection' => $profile]);
         $this->search(self::FIRST, [$this->image('Bird')]);
         Http::fake([
             'http://ai.test/api/v1/assistant/classify-intent' => Http::response(['intent' => 'search_media']),
@@ -196,7 +197,137 @@ class AssistantTurnTest extends TestCase
         ]);
         $this->actingAs($this->owner)->postJson($this->url(), ['query' => self::FIRST])->assertCreated()
             ->assertJsonPath('status', 'qualification_unavailable')->assertJsonPath('sources', []);
-        Http::assertSentCount(3);
+        Http::assertSentCount($requests);
+    }
+
+    public static function structureFailureProfiles(): array
+    {
+        return ['post-selection' => ['off', 3], 'preselection fails before composer' => ['composer', 2]];
+    }
+
+    public function test_ranked_preselection_orders_supported_first_and_preserves_original_references(): void
+    {
+        $this->enablePreselection('ranked');
+        $query = 'Find birds by water';
+        $partial = $this->vision('Branch', 'A bird on a branch.', ['bird']);
+        $wrong = $this->vision('Plate', 'A plate on a table.', ['plate']);
+        $first = $this->vision('Goose', 'A bird stands by water.', ['bird']);
+        $second = $this->vision('Spoonbill', 'A bird stands in shallow water.', ['bird']);
+        $this->search($query, [$partial, $wrong, $first, $second]);
+        Http::fake();
+
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query, 'limit' => 3])->assertCreated()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('sources.0.artwork_id', $first->id)->assertJsonPath('sources.0.source_ref', 's3')
+            ->assertJsonPath('sources.1.artwork_id', $second->id)->assertJsonPath('sources.1.source_ref', 's4')
+            ->assertJsonPath('sources.2.artwork_id', $partial->id)->assertJsonPath('sources.2.source_ref', 's1')
+            ->assertJsonPath('answer.0.match', 'supported')->assertJsonPath('answer.2.match', 'partial');
+        Http::assertNothingSent();
+    }
+
+    #[DataProvider('preselectionComposerOutcomes')]
+    public function test_preselection_composer_receives_only_admissible_sources_and_rechecks_identity(string $outcome, string $status): void
+    {
+        $this->enablePreselection('composer');
+        $query = 'Yellow background';
+        $bright = $this->vision('Bright', 'A bird against a yellow background.', ['bird']);
+        $dark = $this->vision('Dark', 'A bird against a black background.', ['bird']);
+        $other = $this->vision('Field', 'An abstract image against a yellow background.');
+        $this->search($query, [$dark, $bright, $other]);
+        Http::fake([self::COMPOSE => function ($request) use ($outcome, $bright) {
+            $facts = $request['facts'];
+            $this->assertSame(['s2', 's3'], array_values(array_unique(array_column($facts, 'source_ref'))));
+
+            if ($outcome === 'abstain') {
+                return Http::response(['action' => 'insufficient_evidence', 'selections' => []]);
+            }
+            if ($outcome === 'forged') {
+                return Http::response($this->plan('s1', 'f3'));
+            }
+            if ($outcome === 'revision') {
+                $bright->getFirstMedia('artworks')->update(['uuid' => '00000000-0000-4000-8000-000000000001']);
+            }
+            if ($outcome === 'snapshot') {
+                $bright->aiMetadata()->update(['summary' => 'A bird against a black background.']);
+            }
+            if ($outcome === 'visibility') {
+                $bright->update(['is_published' => false]);
+            }
+
+            return Http::response($this->plan('s2', $facts[0]['fact_ref']));
+        }]);
+
+        config(['ai.assistant_debug_enabled' => true]);
+        $this->withSession([auth()->guard('web')->getName() => $this->owner->id, '_token' => 'preselection-csrf']);
+        $this->app->instance('env', 'local');
+        try {
+            $response = $this->postJson($this->url(), ['query' => $query], [
+                'X-Assistant-Debug' => '1', 'X-CSRF-TOKEN' => 'preselection-csrf',
+            ])
+                ->assertCreated()->assertJsonPath('status', $status)
+                ->assertJsonPath('diagnostics.rag.preselection_profile', 'composer');
+        } finally {
+            $this->app->instance('env', 'testing');
+        }
+        if ($status === 'ok') {
+            $response->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.source_ref', 's2')
+                ->assertJsonPath('sources.0.artwork_id', $bright->id)->assertJsonPath('answer.0.fact_ref', 'f3')
+                ->assertJsonPath('diagnostics.rag.qualifications.2.exclusion_reason', 'not_selected_by_composer');
+            $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.answer', $response->json('answer'));
+            $bright->aiMetadata()->update(['summary' => 'A bird against a black background.']);
+            $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.source_status', 'unavailable');
+        } else {
+            $response->assertJsonPath('sources', []);
+        }
+        if ($outcome === 'abstain') {
+            $response->assertJsonPath('diagnostics.rag.qualification_outcome.reason', 'composer_abstained_with_supported');
+        }
+        if ($outcome === 'visibility') {
+            $this->assertNotContains($bright->id, array_column($response->json('diagnostics.rag.qualifications'), 'artwork_id'));
+        }
+        Http::assertSentCount(1);
+    }
+
+    public static function preselectionComposerOutcomes(): array
+    {
+        return [
+            'omits an admissible source' => ['subset', 'ok'],
+            'abstains despite supported sources' => ['abstain', 'insufficient_evidence'],
+            'forges a filtered source' => ['forged', 'qualification_unavailable'],
+            'media UUID changed' => ['revision', 'qualification_unavailable'],
+            'canonical facts changed' => ['snapshot', 'qualification_unavailable'],
+            'visibility revoked' => ['visibility', 'qualification_unavailable'],
+        ];
+    }
+
+    public function test_dialogue_replaces_background_and_searches_with_the_validated_effective_query(): void
+    {
+        $this->enablePreselection('ranked');
+        $yellow = $this->vision('Yellow bird', 'A bird against a yellow background.', ['bird']);
+        $white = $this->vision('White bird', 'A bird against a white background.', ['bird']);
+        $another = $this->vision('Bird study', 'A bird on a branch.', ['bird']);
+        $plate = $this->vision('Plate study', 'A plate on a table.', ['plate']);
+        $search = $this->mock(HybridSearchService::class);
+        $turns = [
+            ['Найди птиц на жёлтом фоне', 'Найди птиц на жёлтом фоне', $yellow, [$yellow, $white]],
+            ['Теперь на белом', 'Найди птиц, на белом фоне', $white, [$yellow, $white]],
+            ['Любой фон', 'Найди птиц', $white, [$white]],
+            ['Покажи ещё', 'Найди птиц', $another, [$white, $another]],
+            ['Теперь найди тарелки', 'Теперь найди тарелки', $plate, [$plate]],
+        ];
+        foreach ($turns as [, $effective, , $candidates]) {
+            $search->shouldReceive('search')->once()->ordered()->with($effective, ['type' => 'image'], 1, 20)
+                ->andReturn(['artworks' => collect($candidates), 'total' => count($candidates)]);
+        }
+        Http::fake();
+        $this->actingAs($this->owner);
+        foreach ($turns as [$input, $effective, $expected]) {
+            $this->postJson($this->url(), ['query' => $input])->assertCreated()
+                ->assertJsonPath('sources.0.artwork_id', $expected->id)->assertJsonPath('answer.0.match', 'supported');
+            $last = $this->conversation->turns()->latest('sequence')->firstOrFail();
+            $this->assertSame($effective, $last->context_state['theme']['effective']);
+        }
+        Http::assertNothingSent();
     }
 
     public function test_dialogue_profile_reopens_fallback_cards_without_renumbering_and_checks_current_metadata(): void
@@ -758,6 +889,23 @@ class AssistantTurnTest extends TestCase
         $work->addMedia(base_path('public/images/favicons/apple.png'))->preservingOriginal()->toMediaCollection('artworks');
 
         return $work;
+    }
+
+    private function vision(string $title, string $summary, array $objects = []): Artwork
+    {
+        $work = $this->image($title);
+        $work->aiMetadata()->create(['status' => 'indexed', 'content_hash' => app(ArtworkIndexingService::class)->contentHash($work),
+            'source_media_uuid' => $work->getFirstMedia('artworks')->uuid, 'vision_model' => 'vision-fixture',
+            'summary' => $summary, 'objects' => $objects]);
+
+        return $work;
+    }
+
+    private function enablePreselection(string $profile): void
+    {
+        config(['ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_query_recovery_enabled' => true,
+            'ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true,
+            'ai.assistant_rag_preselection' => $profile]);
     }
 
     private function search(string $query, array $matches): void

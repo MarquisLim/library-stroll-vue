@@ -1413,5 +1413,1824 @@
     },
     "verified_originals": 52,
     "vision_expanded": 91
+  },
+  "r2c_1": {
+    "main": {
+      "A": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 11,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 15030,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": null,
+        "composer": {
+          "n": 11,
+          "p50_ms": 1791.883,
+          "p95_ms": 1977.688
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 2137.218,
+          "p95_ms": 2748.7239999999997
+        }
+      },
+      "A_live": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 11,
+        "composer_llm_calls": 11,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 15359,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": {
+          "n": 11,
+          "p50_ms": 0.423,
+          "p95_ms": 0.73
+        },
+        "composer": {
+          "n": 11,
+          "p50_ms": 1747.613,
+          "p95_ms": 1944.703
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 2102.165,
+          "p95_ms": 2795.2530000000006
+        }
+      },
+      "B": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 12,
+        "composer_requests": 3,
+        "composer_llm_calls": 3,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 4186,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": {
+          "n": 11,
+          "p50_ms": 0,
+          "p95_ms": 0.461
+        },
+        "composer": {
+          "n": 3,
+          "p50_ms": 1743.559,
+          "p95_ms": 1770.138
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 849.9340000000002,
+          "p95_ms": 2093.18
+        }
+      },
+      "C": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 0,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 0,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": null,
+        "composer": null,
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 345.33500000000004,
+          "p95_ms": 1674.797
+        }
+      },
+      "Oracle_A": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 18,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 11,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 0,
+        "context_bytes": 15030,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 18
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 18,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 9,
+          "denominator": 18
+        },
+        "unknown": {
+          "numerator": 45,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 2.636,
+          "p95_ms": 3.489
+        },
+        "packing": null,
+        "composer": {
+          "n": 11,
+          "p50_ms": 1791.883,
+          "p95_ms": 1977.688
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 2137.016,
+          "p95_ms": 2748.3129999999996
+        }
+      },
+      "Oracle_C": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 0,
+        "full_shown": 9,
+        "shown": 22,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 0,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 0,
+        "context_bytes": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 22
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 14,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 13,
+          "denominator": 22
+        },
+        "unknown": {
+          "numerator": 45,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 2.636,
+          "p95_ms": 3.489
+        },
+        "packing": null,
+        "composer": null,
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 345.13300000000004,
+          "p95_ms": 1673.854
+        }
+      }
+    },
+    "depth": {
+      "top10": {
+        "A_live": {
+          "queries": 11,
+          "known_window": 11,
+          "full_before": 11,
+          "full_selected_raw": 9,
+          "full_shown": 9,
+          "shown": 15,
+          "irrelevants": 0,
+          "unjudged": 0,
+          "unjudged_supported": 0,
+          "additional_full": 0,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 0,
+          "composer_requests": 11,
+          "composer_llm_calls": 11,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 15359,
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "recall_known_full": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "loss_known_relevant": {
+            "numerator": 21,
+            "denominator": 36
+          },
+          "loss_after_admission_full": {
+            "numerator": 2,
+            "denominator": 11
+          },
+          "avoidable_gap": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 15
+          },
+          "unknown": {
+            "numerator": 56,
+            "denominator": 107
+          },
+          "judged_window": {
+            "numerator": 106,
+            "denominator": 107
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "technical": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 3.579,
+            "p95_ms": 17.167
+          },
+          "packing": {
+            "n": 11,
+            "p50_ms": 0.423,
+            "p95_ms": 0.73
+          },
+          "composer": {
+            "n": 11,
+            "p50_ms": 1747.613,
+            "p95_ms": 1944.703
+          },
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 2102.165,
+            "p95_ms": 2795.2530000000006
+          }
+        },
+        "B": {
+          "queries": 11,
+          "known_window": 11,
+          "full_before": 11,
+          "full_selected_raw": 9,
+          "full_shown": 9,
+          "shown": 15,
+          "irrelevants": 0,
+          "unjudged": 0,
+          "unjudged_supported": 0,
+          "additional_full": 0,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 12,
+          "composer_requests": 3,
+          "composer_llm_calls": 3,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 4186,
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "recall_known_full": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "loss_known_relevant": {
+            "numerator": 21,
+            "denominator": 36
+          },
+          "loss_after_admission_full": {
+            "numerator": 2,
+            "denominator": 11
+          },
+          "avoidable_gap": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 15
+          },
+          "unknown": {
+            "numerator": 56,
+            "denominator": 107
+          },
+          "judged_window": {
+            "numerator": 106,
+            "denominator": 107
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "technical": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 3.579,
+            "p95_ms": 17.167
+          },
+          "packing": {
+            "n": 11,
+            "p50_ms": 0,
+            "p95_ms": 0.461
+          },
+          "composer": {
+            "n": 3,
+            "p50_ms": 1743.559,
+            "p95_ms": 1770.138
+          },
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 849.9340000000002,
+            "p95_ms": 2093.18
+          }
+        },
+        "C": {
+          "queries": 11,
+          "known_window": 11,
+          "full_before": 11,
+          "full_selected_raw": 0,
+          "full_shown": 9,
+          "shown": 15,
+          "irrelevants": 0,
+          "unjudged": 0,
+          "unjudged_supported": 0,
+          "additional_full": 0,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 0,
+          "composer_requests": 0,
+          "composer_llm_calls": 0,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 0,
+          "precision_at5": {
+            "numerator": 9,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "recall_known_full": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "loss_known_relevant": {
+            "numerator": 21,
+            "denominator": 36
+          },
+          "loss_after_admission_full": {
+            "numerator": 2,
+            "denominator": 11
+          },
+          "avoidable_gap": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 15
+          },
+          "unknown": {
+            "numerator": 56,
+            "denominator": 107
+          },
+          "judged_window": {
+            "numerator": 106,
+            "denominator": 107
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "technical": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 3.579,
+            "p95_ms": 17.167
+          },
+          "packing": null,
+          "composer": null,
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 345.33500000000004,
+            "p95_ms": 1674.797
+          }
+        }
+      },
+      "top20": {
+        "A_live": {
+          "queries": 11,
+          "known_window": 15,
+          "full_before": 15,
+          "full_selected_raw": 4,
+          "full_shown": 4,
+          "shown": 10,
+          "irrelevants": 0,
+          "unjudged": 4,
+          "unjudged_supported": 0,
+          "additional_full": 0,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 0,
+          "composer_requests": 11,
+          "composer_llm_calls": 11,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 15378,
+          "precision_at5": {
+            "numerator": 4,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 4,
+            "denominator": 10
+          },
+          "recall_known_full": {
+            "numerator": 4,
+            "denominator": 15
+          },
+          "loss_known_relevant": {
+            "numerator": 34,
+            "denominator": 40
+          },
+          "loss_after_admission_full": {
+            "numerator": 11,
+            "denominator": 15
+          },
+          "avoidable_gap": {
+            "numerator": 6,
+            "denominator": 10
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 10
+          },
+          "unknown": {
+            "numerator": 120,
+            "denominator": 211
+          },
+          "judged_window": {
+            "numerator": 110,
+            "denominator": 211
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "retained_full": {
+            "numerator": 4,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "technical": {
+            "numerator": 2,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 5.357,
+            "p95_ms": 9.253
+          },
+          "packing": {
+            "n": 11,
+            "p50_ms": 0.828,
+            "p95_ms": 1.337
+          },
+          "composer": {
+            "n": 11,
+            "p50_ms": 1767.291,
+            "p95_ms": 1915.503
+          },
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 2124.4889999999996,
+            "p95_ms": 2768.8459999999995
+          }
+        },
+        "B": {
+          "queries": 11,
+          "known_window": 15,
+          "full_before": 15,
+          "full_selected_raw": 10,
+          "full_shown": 10,
+          "shown": 16,
+          "irrelevants": 0,
+          "unjudged": 4,
+          "unjudged_supported": 0,
+          "additional_full": 1,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 35,
+          "composer_requests": 4,
+          "composer_llm_calls": 4,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 4746,
+          "precision_at5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 10,
+            "denominator": 16
+          },
+          "recall_known_full": {
+            "numerator": 10,
+            "denominator": 15
+          },
+          "loss_known_relevant": {
+            "numerator": 28,
+            "denominator": 40
+          },
+          "loss_after_admission_full": {
+            "numerator": 5,
+            "denominator": 15
+          },
+          "avoidable_gap": {
+            "numerator": 0,
+            "denominator": 10
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 16
+          },
+          "unknown": {
+            "numerator": 120,
+            "denominator": 211
+          },
+          "judged_window": {
+            "numerator": 110,
+            "denominator": 211
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 10
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "technical": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 5.357,
+            "p95_ms": 9.253
+          },
+          "packing": {
+            "n": 11,
+            "p50_ms": 0,
+            "p95_ms": 0.87
+          },
+          "composer": {
+            "n": 4,
+            "p50_ms": 1722.804,
+            "p95_ms": 1921.209
+          },
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 852.5960000000002,
+            "p95_ms": 2278.375
+          }
+        },
+        "C": {
+          "queries": 11,
+          "known_window": 15,
+          "full_before": 15,
+          "full_selected_raw": 0,
+          "full_shown": 10,
+          "shown": 16,
+          "irrelevants": 0,
+          "unjudged": 0,
+          "unjudged_supported": 0,
+          "additional_full": 1,
+          "abstained_with_admitted": 0,
+          "omitted_admitted": 0,
+          "composer_requests": 0,
+          "composer_llm_calls": 0,
+          "composer_unobserved_calls": 0,
+          "parser_archived_calls": 3,
+          "context_bytes": 0,
+          "precision_at5": {
+            "numerator": 10,
+            "denominator": 55
+          },
+          "full_among_shown": {
+            "numerator": 10,
+            "denominator": 16
+          },
+          "recall_known_full": {
+            "numerator": 10,
+            "denominator": 15
+          },
+          "loss_known_relevant": {
+            "numerator": 24,
+            "denominator": 40
+          },
+          "loss_after_admission_full": {
+            "numerator": 5,
+            "denominator": 15
+          },
+          "avoidable_gap": {
+            "numerator": 0,
+            "denominator": 10
+          },
+          "partial": {
+            "numerator": 6,
+            "denominator": 16
+          },
+          "unknown": {
+            "numerator": 120,
+            "denominator": 211
+          },
+          "judged_window": {
+            "numerator": 110,
+            "denominator": 211
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 10
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "semantic_refusals": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "technical": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "qualification": {
+            "n": 11,
+            "p50_ms": 5.357,
+            "p95_ms": 9.253
+          },
+          "packing": null,
+          "composer": null,
+          "estimated_server": {
+            "n": 11,
+            "p50_ms": 345.54100000000005,
+            "p95_ms": 1680.471
+          }
+        }
+      }
+    },
+    "vision": {
+      "A": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 11,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 15030,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": null,
+        "composer": {
+          "n": 11,
+          "p50_ms": 1791.883,
+          "p95_ms": 1977.688
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 2137.218,
+          "p95_ms": 2748.7239999999997
+        }
+      },
+      "Vision_A": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 9,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 11,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 15030,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 52,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.852,
+          "p95_ms": 4.953
+        },
+        "packing": null,
+        "composer": {
+          "n": 11,
+          "p50_ms": 1791.883,
+          "p95_ms": 1977.688
+        },
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 2137.321,
+          "p95_ms": 2749.6919999999996
+        }
+      },
+      "C": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 0,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 0,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 56,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.579,
+          "p95_ms": 17.167
+        },
+        "packing": null,
+        "composer": null,
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 345.33500000000004,
+          "p95_ms": 1674.797
+        }
+      },
+      "Vision_C": {
+        "queries": 11,
+        "known_window": 11,
+        "full_before": 11,
+        "full_selected_raw": 0,
+        "full_shown": 9,
+        "shown": 15,
+        "irrelevants": 0,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 0,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 3,
+        "context_bytes": 0,
+        "precision_at5": {
+          "numerator": 9,
+          "denominator": 55
+        },
+        "full_among_shown": {
+          "numerator": 9,
+          "denominator": 15
+        },
+        "recall_known_full": {
+          "numerator": 9,
+          "denominator": 11
+        },
+        "loss_known_relevant": {
+          "numerator": 21,
+          "denominator": 36
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 11
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 15
+        },
+        "unknown": {
+          "numerator": 52,
+          "denominator": 107
+        },
+        "judged_window": {
+          "numerator": 106,
+          "denominator": 107
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 9
+        },
+        "retained_full": {
+          "numerator": 9,
+          "denominator": 9
+        },
+        "semantic_refusals": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 11
+        },
+        "qualification": {
+          "n": 11,
+          "p50_ms": 3.852,
+          "p95_ms": 4.953
+        },
+        "packing": null,
+        "composer": null,
+        "estimated_server": {
+          "n": 11,
+          "p50_ms": 345.43800000000005,
+          "p95_ms": 1675.521
+        }
+      }
+    },
+    "constructed": {
+      "A_live": {
+        "queries": 2,
+        "known_window": 5,
+        "full_before": 5,
+        "full_selected_raw": 0,
+        "full_shown": 0,
+        "shown": 6,
+        "irrelevants": 1,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 0,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 2,
+        "composer_llm_calls": 2,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 0,
+        "context_bytes": 2780,
+        "precision_at5": {
+          "numerator": 0,
+          "denominator": 10
+        },
+        "full_among_shown": {
+          "numerator": 0,
+          "denominator": 6
+        },
+        "recall_known_full": {
+          "numerator": 0,
+          "denominator": 5
+        },
+        "loss_known_relevant": {
+          "numerator": 8,
+          "denominator": 13
+        },
+        "loss_after_admission_full": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "avoidable_gap": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 6
+        },
+        "unknown": {
+          "numerator": 1,
+          "denominator": 20
+        },
+        "judged_window": {
+          "numerator": 20,
+          "denominator": 20
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "retained_full": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "semantic_refusals": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 2
+        },
+        "qualification": {
+          "n": 2,
+          "p50_ms": 2.458,
+          "p95_ms": 2.479
+        },
+        "packing": {
+          "n": 2,
+          "p50_ms": 0.416,
+          "p95_ms": 0.44
+        },
+        "composer": {
+          "n": 2,
+          "p50_ms": 1740.085,
+          "p95_ms": 1754.301
+        },
+        "estimated_server": null
+      },
+      "B": {
+        "queries": 2,
+        "known_window": 5,
+        "full_before": 5,
+        "full_selected_raw": 5,
+        "full_shown": 5,
+        "shown": 10,
+        "irrelevants": 1,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 5,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 4,
+        "composer_requests": 2,
+        "composer_llm_calls": 2,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 0,
+        "context_bytes": 2782,
+        "precision_at5": {
+          "numerator": 5,
+          "denominator": 10
+        },
+        "full_among_shown": {
+          "numerator": 5,
+          "denominator": 10
+        },
+        "recall_known_full": {
+          "numerator": 5,
+          "denominator": 5
+        },
+        "loss_known_relevant": {
+          "numerator": 4,
+          "denominator": 13
+        },
+        "loss_after_admission_full": {
+          "numerator": 0,
+          "denominator": 5
+        },
+        "avoidable_gap": {
+          "numerator": 0,
+          "denominator": 5
+        },
+        "partial": {
+          "numerator": 7,
+          "denominator": 10
+        },
+        "unknown": {
+          "numerator": 1,
+          "denominator": 20
+        },
+        "judged_window": {
+          "numerator": 20,
+          "denominator": 20
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 3
+        },
+        "retained_full": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "semantic_refusals": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 2
+        },
+        "qualification": {
+          "n": 2,
+          "p50_ms": 2.458,
+          "p95_ms": 2.479
+        },
+        "packing": {
+          "n": 2,
+          "p50_ms": 0.305,
+          "p95_ms": 0.345
+        },
+        "composer": {
+          "n": 2,
+          "p50_ms": 1727.152,
+          "p95_ms": 1761.437
+        },
+        "estimated_server": null
+      },
+      "C": {
+        "queries": 2,
+        "known_window": 5,
+        "full_before": 5,
+        "full_selected_raw": 0,
+        "full_shown": 3,
+        "shown": 10,
+        "irrelevants": 1,
+        "unjudged": 0,
+        "unjudged_supported": 0,
+        "additional_full": 3,
+        "abstained_with_admitted": 0,
+        "omitted_admitted": 0,
+        "composer_requests": 0,
+        "composer_llm_calls": 0,
+        "composer_unobserved_calls": 0,
+        "parser_archived_calls": 0,
+        "context_bytes": 0,
+        "precision_at5": {
+          "numerator": 3,
+          "denominator": 10
+        },
+        "full_among_shown": {
+          "numerator": 3,
+          "denominator": 10
+        },
+        "recall_known_full": {
+          "numerator": 3,
+          "denominator": 5
+        },
+        "loss_known_relevant": {
+          "numerator": 4,
+          "denominator": 13
+        },
+        "loss_after_admission_full": {
+          "numerator": 2,
+          "denominator": 5
+        },
+        "avoidable_gap": {
+          "numerator": 2,
+          "denominator": 5
+        },
+        "partial": {
+          "numerator": 7,
+          "denominator": 10
+        },
+        "unknown": {
+          "numerator": 1,
+          "denominator": 20
+        },
+        "judged_window": {
+          "numerator": 20,
+          "denominator": 20
+        },
+        "false_supported": {
+          "numerator": 0,
+          "denominator": 3
+        },
+        "retained_full": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "semantic_refusals": {
+          "numerator": 0,
+          "denominator": 0
+        },
+        "technical": {
+          "numerator": 0,
+          "denominator": 2
+        },
+        "qualification": {
+          "n": 2,
+          "p50_ms": 2.458,
+          "p95_ms": 2.479
+        },
+        "packing": null,
+        "composer": null,
+        "estimated_server": null
+      }
+    },
+    "dialogue": {
+      "correct": {
+        "numerator": 16,
+        "denominator": 16
+      },
+      "live_correct": {
+        "numerator": 16,
+        "denominator": 16
+      },
+      "route": {
+        "n": 16,
+        "p50_ms": 0.177,
+        "p95_ms": 9.402
+      },
+      "live_searches": 15,
+      "excluded_repeats": 18
+    },
+    "live": {
+      "A_live": {
+        "http_success": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "archived_retrieval_equal": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "wall": {
+          "n": 3,
+          "p50_ms": 1994.171,
+          "p95_ms": 2241.22
+        },
+        "qualification": {
+          "n": 3,
+          "p50_ms": 3.834,
+          "p95_ms": 12.137
+        },
+        "retrieval": {
+          "n": 3,
+          "p50_ms": 53.864,
+          "p95_ms": 71.511
+        },
+        "composer": {
+          "n": 3,
+          "p50_ms": 1797.463,
+          "p95_ms": 1875.977
+        },
+        "packing": {
+          "n": 3,
+          "p50_ms": 2.898,
+          "p95_ms": 3.064
+        },
+        "composer_calls": 3,
+        "parser_calls": 0,
+        "context_bytes": 4194
+      },
+      "B": {
+        "http_success": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "archived_retrieval_equal": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "wall": {
+          "n": 3,
+          "p50_ms": 1888.8,
+          "p95_ms": 2094.557
+        },
+        "qualification": {
+          "n": 3,
+          "p50_ms": 3.552,
+          "p95_ms": 3.554
+        },
+        "retrieval": {
+          "n": 3,
+          "p50_ms": 43.882,
+          "p95_ms": 47.02
+        },
+        "composer": {
+          "n": 2,
+          "p50_ms": 1738.923,
+          "p95_ms": 1961.02
+        },
+        "packing": {
+          "n": 3,
+          "p50_ms": 0.538,
+          "p95_ms": 0.594
+        },
+        "composer_calls": 2,
+        "parser_calls": 0,
+        "context_bytes": 2796
+      },
+      "C": {
+        "http_success": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "archived_retrieval_equal": {
+          "numerator": 3,
+          "denominator": 3
+        },
+        "wall": {
+          "n": 3,
+          "p50_ms": 155.389,
+          "p95_ms": 166.724
+        },
+        "qualification": {
+          "n": 3,
+          "p50_ms": 3.399,
+          "p95_ms": 3.409
+        },
+        "retrieval": {
+          "n": 3,
+          "p50_ms": 41.35,
+          "p95_ms": 44.992
+        },
+        "composer": null,
+        "packing": {
+          "n": 3,
+          "p50_ms": 0.048,
+          "p95_ms": 0.085
+        },
+        "composer_calls": 0,
+        "parser_calls": 0,
+        "context_bytes": 0
+      }
+    },
+    "funnel": [
+      {
+        "case": "D07",
+        "confirmed_catalog": 2,
+        "dense_top50": 1,
+        "hybrid_top20": 0,
+        "rag_top10": 0,
+        "r2b": 0,
+        "ranked_top20": 0
+      },
+      {
+        "case": "D08",
+        "confirmed_catalog": 1,
+        "dense_top50": 0,
+        "hybrid_top20": 0,
+        "rag_top10": 0,
+        "r2b": 0,
+        "ranked_top20": 0
+      },
+      {
+        "case": "C10",
+        "confirmed_catalog": 2,
+        "dense_top50": 1,
+        "hybrid_top20": 1,
+        "rag_top10": 0,
+        "r2b": 0,
+        "ranked_top20": 1
+      }
+    ],
+    "verified_originals": 101,
+    "vision_extended_pairs": 91
   }
 }

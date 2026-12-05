@@ -61,7 +61,7 @@ final class AssistantDialogue
         }
         $recovery = config('ai.assistant_query_recovery_enabled');
         $standaloneBackground = $recovery && $plan['theme'] === null && AssistantQueryRules::backgroundOnly($query);
-        if (! $standaloneBackground && ($edit = AssistantSearchTopic::edit($query)) !== null) {
+        if (! $standaloneBackground && ($edit = AssistantSearchTopic::edit($query, $plan['theme'])) !== null) {
             if ($plan['theme'] === null) {
                 return [...$plan, 'reason' => 'missing_topic'];
             }

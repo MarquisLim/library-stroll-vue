@@ -6,6 +6,10 @@ use App\Services\AiService\AssistantQueryCoverage;
 
 final class AssistantSemanticQualification
 {
+    public const PRESELECT_COMPOSER = 'composer';
+
+    public const PRESELECT_RANKED = 'ranked';
+
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
     public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false): array
@@ -49,8 +53,8 @@ final class AssistantSemanticQualification
         $eligible = [];
         foreach ($selections as $selection) {
             $source = $selection['source_ref'];
-            $decision = $decisions[$source];
-            $state = $packed ? $decision['packed_state'] : $decision['state'];
+            $decision = $decisions[$source] ?? [];
+            $state = $decision[$packed ? 'packed_state' : 'state'] ?? null;
             if (in_array($state, ['supported', 'partial'], true)) {
                 $eligible[] = [...$selection, 'match' => $state,
                     'fact_ref' => ($packed ? null : $decision['citation']) ?? $selection['fact_ref']];
@@ -58,6 +62,21 @@ final class AssistantSemanticQualification
         }
 
         return array_slice($eligible, 0, $limit);
+    }
+
+    /** Keep original source references and rank within each qualification group. */
+    public function admitted(array $decisions): array
+    {
+        $groups = ['supported' => [], 'partial' => []];
+        foreach ($decisions as $source => $decision) {
+            $state = $decision['state'];
+            $citation = $decision['citation'];
+            if (isset($groups[$state]) && $citation !== null && ! in_array($citation, ['f7', 'f8'], true)) {
+                $groups[$state][$source] = ['source_ref' => $source, 'fact_ref' => $citation, 'match' => $state];
+            }
+        }
+
+        return $groups['supported'] + $groups['partial'];
     }
 
     public function emptyStatus(array $decisions, bool $packed = false): string
