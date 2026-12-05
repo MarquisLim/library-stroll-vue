@@ -20,6 +20,7 @@ foreach ([
     'BROADCAST_CONNECTION' => 'log',
     'MAIL_MAILER' => 'array',
     'AI_SERVICE_ENABLED' => 'false',
+    'AI_ASSISTANT_PRESET' => '',
     'LOG_CHANNEL' => 'null',
 ] as $name => $value) {
     putenv("$name=$value");

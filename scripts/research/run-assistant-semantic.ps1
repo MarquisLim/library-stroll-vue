@@ -18,7 +18,7 @@ try {
     node scripts/research/assistant-semantic-freeze.mjs $r1Path $destination
     if ($LASTEXITCODE -ne 0) { throw 'Could not verify and freeze the R1 inputs.' }
 
-    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm', '-T')
+    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=', '--rm', '-T')
     docker @compose -v "${root}/scripts/research:/audit:ro" ai-api python -B /audit/assistant-semantic-parse.py |
         Set-Content -Encoding utf8 "$destination/query-parser.ndjson"
     if ($LASTEXITCODE -ne 0) { throw 'The query parser run failed.' }

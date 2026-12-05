@@ -1,4 +1,7 @@
-from pydantic import AliasChoices, Field
+import json
+from pathlib import Path
+
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,12 +10,16 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     ai_service_host: str = "127.0.0.1"
     ai_service_port: int = 8001
     ai_service_api_key: str = ""
     laravel_internal_url: str = ""
+    ai_assistant_preset: str = ""
+    ai_service_enabled: bool = False
+    ai_assistant_history_enabled: bool = False
     ai_assistant_enabled: bool = False
     ai_assistant_llm_enabled: bool = False
     ai_assistant_rag_enabled: bool = False
@@ -54,9 +61,65 @@ class Settings(BaseSettings):
         default=1, validation_alias=AliasChoices("AI_PROMPT_VERSION", "prompt_version")
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def apply_assistant_preset(cls, incoming):
+        if not isinstance(incoming, dict):
+            return incoming
+        values = incoming.copy()
+        preset = values.get("ai_assistant_preset", "")
+        if preset == "":
+            # These deployment switches only had Laravel consumers in legacy mode.
+            values.pop("ai_service_enabled", None)
+            values.pop("ai_assistant_history_enabled", None)
+            return values
+
+        manifest = json.loads(Path(__file__).with_name("assistant-presets.json").read_text(encoding="utf-8"))
+        if manifest["schema_version"] != 1:
+            raise ValueError("Unsupported assistant preset manifest version.")
+        if not isinstance(preset, str) or preset not in manifest["presets"]:
+            raise ValueError("Unknown AI_ASSISTANT_PRESET.")
+        definition = manifest["presets"][preset]
+
+        conflicts = []
+        for name, expected in definition["fixed"].items():
+            field = name.lower()
+            if field in cls.model_fields:
+                supplied = _preset_boolean(values[field]) if field in values else None
+                if field in values and supplied is not expected:
+                    conflicts.append(name)
+                values[field] = expected
+        for name, default in definition["switches"].items():
+            field = name.lower()
+            if field in cls.model_fields:
+                value = _preset_boolean(values[field]) if field in values else default
+                if value is None:
+                    conflicts.append(name)
+                values[field] = value
+        if conflicts:
+            raise ValueError("Invalid or conflicting assistant preset settings: " + ", ".join(conflicts) + ".")
+
+        for name, required in definition["requires"].items():
+            field = name.lower()
+            if field in cls.model_fields:
+                values[field] = values[field] and all(values[dependency.lower()] for dependency in required)
+        return values
+
     @property
     def auth_enabled(self) -> bool:
         return bool(self.ai_service_api_key)
+
+
+def _preset_boolean(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        value = value.lower()
+        if value in {"true", "(true)", "1"}:
+            return True
+        if value in {"false", "(false)", "0"}:
+            return False
+    return None
 
 
 settings = Settings()

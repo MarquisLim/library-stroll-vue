@@ -34,6 +34,7 @@ final class AssistantProfiles
 
         return [
             'schema_version' => 1,
+            'server_preset' => config('ai.assistant_preset'),
             'search_profiles' => $this->entries('search', self::SEARCH, $capabilities),
             'answer_modes' => $this->entries('answer', self::ANSWER, $capabilities),
             'teaching' => AssistantSearchTeaching::entries(),

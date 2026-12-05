@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from app.clients.ollama import OllamaClient
-from app.config import settings
+from app.config import Settings, settings
 
 
 PATH = "/api/v1/assistant/natural-answer"
@@ -70,3 +70,13 @@ def test_natural_answer_rejects_disabled_and_unauthorized_requests(planner, monk
     monkeypatch.setattr(settings, "ai_assistant_natural_enabled", False)
     assert client.post(PATH, json=REQUEST, headers=HEADERS).status_code == 404
     assert generate.call_count == 0
+
+
+def test_grounded_preset_leaves_planner_unavailable_without_opt_in(test_app, assistant_environment, mock_ollama):
+    configured = Settings(ai_assistant_preset="grounded-v1", ai_service_enabled=True,
+                          ai_service_api_key=HEADERS["X-AI-Service-Key"], _env_file=None)
+    assistant_environment.setattr("app.api.routes.settings", configured)
+    assistant_environment.setattr("app.api.dependencies.settings", configured)
+    assert test_app.post(PATH, json=REQUEST).status_code == 401
+    assert test_app.post(PATH, json=REQUEST, headers=HEADERS).status_code == 404
+    mock_ollama.plan_natural_answer.assert_not_called()

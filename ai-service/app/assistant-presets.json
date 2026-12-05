@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "presets": {
+    "grounded-v1": {
+      "version": "1",
+      "fixed": {
+        "AI_ASSISTANT_LLM_ENABLED": false,
+        "AI_ASSISTANT_RAG_EVIDENCE_ENABLED": false,
+        "AI_ASSISTANT_RAG_SELECTION_ENABLED": true,
+        "AI_ASSISTANT_RAG_SEMANTIC_QUALIFICATION_ENABLED": true,
+        "AI_ASSISTANT_RAG_PRESELECTION": "ranked",
+        "AI_ASSISTANT_RAG_FULL_EVIDENCE": "vision-summary-v2",
+        "AI_ASSISTANT_VISION_V1_MATCHING_ENABLED": true,
+        "AI_ASSISTANT_RAG_PARTIAL_POLICY": "strict",
+        "AI_ASSISTANT_ATTRIBUTE_RETRIEVAL_ENABLED": true,
+        "AI_ASSISTANT_ATTRIBUTE_FUSION": "reserve",
+        "AI_ASSISTANT_ATTRIBUTE_FULL_SUMMARY_ENABLED": false,
+        "AI_ASSISTANT_DIALOGUE_V2_ENABLED": true,
+        "AI_ASSISTANT_NATURAL_MODE": "deterministic",
+        "AI_ASSISTANT_INTENT_ROUTING_ENABLED": false,
+        "AI_ASSISTANT_QUERY_UNDERSTANDING_ENABLED": true,
+        "AI_ASSISTANT_QUERY_RECOVERY_ENABLED": true,
+        "AI_ASSISTANT_CONSTRAINT_RERANKING_ENABLED": false,
+        "AI_ASSISTANT_LEXICAL_METADATA_ENABLED": false,
+        "AI_ASSISTANT_COLBERT_POST_RRF_ENABLED": false
+      },
+      "switches": {
+        "AI_SERVICE_ENABLED": false,
+        "AI_ASSISTANT_ENABLED": true,
+        "AI_ASSISTANT_RAG_ENABLED": true,
+        "AI_ASSISTANT_HISTORY_ENABLED": true,
+        "AI_ASSISTANT_CONTEXT_ENABLED": true,
+        "AI_ASSISTANT_NATURAL_ENABLED": false,
+        "AI_ASSISTANT_ATTRIBUTE_RRF_PROFILE_ENABLED": false
+      },
+      "requires": {
+        "AI_ASSISTANT_ENABLED": ["AI_SERVICE_ENABLED"],
+        "AI_ASSISTANT_DIALOGUE_V2_ENABLED": [
+          "AI_ASSISTANT_ENABLED",
+          "AI_ASSISTANT_RAG_ENABLED",
+          "AI_ASSISTANT_HISTORY_ENABLED",
+          "AI_ASSISTANT_CONTEXT_ENABLED"
+        ],
+        "AI_ASSISTANT_NATURAL_ENABLED": ["AI_ASSISTANT_DIALOGUE_V2_ENABLED"]
+      }
+    }
+  }
+}

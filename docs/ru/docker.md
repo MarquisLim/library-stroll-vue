@@ -31,7 +31,15 @@ ollama pull qwen3-vl:4b
 ollama pull qwen3-embedding:0.6b
 ```
 
-`check` показывает состояние сервисов, проверяет Redis реальным заданием и выполняет `ai:health`/`ai:status`. Перед массовым импортом убедитесь, что AI health успешен.
+`check` показывает состояние сервисов, проверяет Redis реальным заданием и выполняет `ai:health`, `ai:status` и `ai:assistant-config`. Перед массовым импортом убедитесь, что AI health успешен.
+
+## Конфигурация ассистента
+
+Укажите `AI_ASSISTANT_PRESET=grounded-v1` в `docker/.env` для рекомендуемого серверного профиля. Laravel и FastAPI получают одно значение из этого файла. Пустой preset сохраняет legacy-конфигурацию. Перед включением снимите несовместимые старые флаги и проверьте эксплуатационные выключатели. [Таблица параметров и инструкция перехода](ai-stage-05-04-configuration-consolidation.md).
+
+```powershell
+.\scripts\docker.ps1 artisan ai:assistant-config
+```
 
 ## Адреса
 

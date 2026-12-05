@@ -115,6 +115,7 @@ final class AssistantSearchExplanation
 
         return [
             'schema_version' => 1, 'action' => $action, 'ms' => AssistantSearchDiagnostics::ms($this->started),
+            ...($this->options->preset === null ? [] : ['server_preset' => $this->options->preset]),
             'search' => [
                 'requested_profile' => $this->options->search, 'effective_profile' => $effective,
                 'profile_version' => $effective === null && $this->options->search === null ? null : AssistantProfiles::VERSION,

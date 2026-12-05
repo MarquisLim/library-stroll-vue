@@ -2,6 +2,8 @@
 
 База — ветка `docker`, коммит `2d624fc2723401eae15afea8f671cad249a31fe4`. Рекомендуемая исследовательская комбинация — `intelligent` и `deterministic`. Она использует Hybrid + Reserve, короткие доказательства D1 в атрибутной ветке и общую квалификацию F2 → Strict → ranked с сопоставителем Vision V1 R3A. [Объединение кандидатов](ai-stage-05-04-retrieval-fusion.md) · [Детерминированный ответ](ai-stage-05-04-natural-answer-generation.md).
 
+С этапа 5.4-2D-2A-R эту серверную конфигурацию можно выбирать через `AI_ASSISTANT_PRESET=grounded-v1`. Реестр и исполнение передают версию выбранного серверного preset. [Настройка и переход](ai-stage-05-04-configuration-consolidation.md).
+
 ## Серверный реестр
 
 | ID поиска | Исполнение | Дополнительные возможности |

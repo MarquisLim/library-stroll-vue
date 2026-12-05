@@ -35,6 +35,7 @@ class HybridSearchService
         ?Closure $assistantDocuments = null,
         ?Closure $assistantConstraintOrder = null,
         ?AssistantSearchExplanation $execution = null,
+        bool $allowSemanticRerank = true,
     ): array {
         $trace = AssistantSearchDiagnostics::current();
         $lexicalLimit = config('ai.search.lexical_limit', 50);
@@ -68,7 +69,7 @@ class HybridSearchService
         $semanticIds = [];
         if (! $lexicalOnly && config('ai.enabled')) {
             $semanticIds = $this->semanticSearch($query, $filters, $semanticLimit, $execution, $denseOnly);
-            if ($profile === null && $assistantDocuments === null && config('ai.rerank_enabled') && $semanticIds !== []) {
+            if ($allowSemanticRerank && $profile === null && $assistantDocuments === null && config('ai.rerank_enabled') && $semanticIds !== []) {
                 $semanticIds = $this->rerankSemanticResults($query, $semanticIds, $execution);
             }
         }

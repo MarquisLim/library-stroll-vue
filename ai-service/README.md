@@ -14,7 +14,7 @@ Laravel  →  Python AI Service  →  Ollama (LLM/Vision/Embeddings)
 - Python 3.12
 - Ollama running at `http://127.0.0.1:11434` with models:
   - `qwen3:8b` (chat/structured output)
-  - `qwen3-vl:4b` (vision analysis)
+  - `qwen3-vl:4b-instruct` (vision analysis)
   - `qwen3-embedding:0.6b` (embeddings)
 - Qdrant running at `http://127.0.0.1:6333`
 
@@ -34,6 +34,8 @@ Copy `.env.example` to `.env` and adjust values if needed:
 ```powershell
 copy .env.example .env
 ```
+
+Keep the service key and the assistant preset aligned with Laravel. To select the grounded configuration, set `AI_SERVICE_ENABLED=true` and `AI_ASSISTANT_PRESET=grounded-v1` in both environments and check the explicit deployment switches. A blank preset uses the legacy settings. The planner has a separate opt-in, `AI_ASSISTANT_NATURAL_ENABLED=true`. [Configuration and migration](../docs/ru/ai-stage-05-04-configuration-consolidation.md).
 
 ## Running
 

@@ -1,7 +1,9 @@
 <?php
 
-return [
+use App\Services\Search\AssistantPreset;
+use Illuminate\Support\Env;
 
+$settings = [
     'enabled' => (bool) env('AI_SERVICE_ENABLED', false),
     'assistant_enabled' => (bool) env('AI_ASSISTANT_ENABLED', false),
     'assistant_llm_enabled' => (bool) env('AI_ASSISTANT_LLM_ENABLED', false),
@@ -81,7 +83,9 @@ return [
         'lexical_limit' => (int) env('AI_SEARCH_LEXICAL_LIMIT', 50),
         'semantic_limit' => (int) env('AI_SEARCH_SEMANTIC_LIMIT', 50),
         'rrf_k' => (int) env('AI_SEARCH_RRF_K', 60),
-        'final_limit' => (int) env('AI_SEARCH_FINAL_LIMIT', 20),
     ],
 
 ];
+
+$read = Env::getRepository()->get(...);
+return AssistantPreset::apply($settings, $read('AI_ASSISTANT_PRESET'), $read);

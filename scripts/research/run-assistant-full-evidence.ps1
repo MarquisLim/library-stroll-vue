@@ -19,7 +19,7 @@ Push-Location $root
 try {
     node scripts/research/assistant-evidence-review.mjs prepare $r2c2Path $run
     if ($LASTEXITCODE -ne 0) { throw 'Frozen visual review verification failed.' }
-    $params = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps','--rm','-T',
+    $params = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps', '-e', 'AI_ASSISTANT_PRESET=','--rm','-T',
         '-v', "${root}/scripts/research:/audit:ro", '-v', "${r1Path}:/r1:ro", '-v', "${r2c1Path}:/r2c1:ro", '-v', "${r2c2Path}:/r2c2:ro",
         '-v', "${root}/app:/var/www/html/app:ro", '-v', "${root}/config:/var/www/html/config:ro",
         '-e','APP_CONFIG_CACHE=/tmp/full-evidence-config.php','-e','CACHE_STORE=array','-e','SESSION_DRIVER=array',

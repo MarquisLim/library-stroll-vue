@@ -6,7 +6,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path.Replace('\', '/')
 $destination = [IO.Path]::GetFullPath($Output).Replace('\', '/')
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
 $name = "library-stroll-rag-recovery-$PID"
-$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm')
+$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=', '--rm')
 $python = @('-e', 'PYTHONPATH=/service', '-v', "${root}/ai-service/app:/service/app:ro")
 
 Push-Location $root

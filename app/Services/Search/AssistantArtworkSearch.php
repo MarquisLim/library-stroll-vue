@@ -42,6 +42,9 @@ class AssistantArtworkSearch
             ? $loadMetadata : null;
         $options = array_filter(['assistantVisibility' => $visibility, 'assistantDocuments' => $documents,
             'assistantConstraintOrder' => $ordering, 'execution' => $execution]);
+        if (($execution ? $execution->options->preset : config('ai.assistant_preset')) !== null) {
+            $options['allowSemanticRerank'] = false;
+        }
         $candidates = $this->search->search($query, ['type' => 'image'], 1, $depth, ...$options);
         $ranked = $candidates['artworks']->take($depth)->pluck('id')->unique();
         $ids = $ranked->diff($excludedIds)->take(self::CANDIDATE_LIMIT);

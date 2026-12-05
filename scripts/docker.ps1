@@ -108,14 +108,15 @@ try {
             Invoke-Compose @('exec','-T','app','php','artisan','redis:check','--queue')
             Invoke-Compose @('exec','-T','app','php','artisan','ai:health')
             Invoke-Compose @('exec','-T','app','php','artisan','ai:status')
+            Invoke-Compose @('exec','-T','app','php','artisan','ai:assistant-config')
             break
         }
         'test' {
             Invoke-Compose @('exec','-T','-e','DB_CONNECTION=sqlite','-e','DB_DATABASE=:memory:','-e','DB_URL=',
                 '-e','APP_ENV=testing','-e','CACHE_STORE=array','-e','SESSION_DRIVER=array','-e','QUEUE_CONNECTION=sync',
-                '-e','AI_SERVICE_ENABLED=false','-e','LOG_CHANNEL=null',
+                '-e','AI_SERVICE_ENABLED=false','-e','AI_ASSISTANT_PRESET=','-e','LOG_CHANNEL=null',
                 '-e','RUN_REDIS_SMOKE=1','app','php','vendor/bin/phpunit','--do-not-cache-result')
-            Invoke-Compose @('exec','-T','ai-api','python','-m','pytest','-q','-p','no:cacheprovider')
+            Invoke-Compose @('exec','-T','-e','AI_ASSISTANT_PRESET=','ai-api','python','-m','pytest','-q','-p','no:cacheprovider')
             break
         }
         'smoke' {

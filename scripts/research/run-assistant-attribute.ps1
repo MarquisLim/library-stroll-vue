@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path.Replace('\', '/')
 $destination = [IO.Path]::GetFullPath($Output).Replace('\', '/')
-$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm')
+$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=', '--rm')
 $sidecar = "assistant-attribute-$PID"
 $startedSidecar = $false
 $outputs = @{ Retrieve = 'retrieval'; Answers = 'answers'; Http = 'http'; FusionHttp = 'http'; Fusion = 'factors'; FusionWire = 'wire'; VisionR3A = 'wire'; TypedR3B = 'wire' }

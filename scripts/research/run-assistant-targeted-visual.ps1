@@ -11,7 +11,7 @@ $prior=(Resolve-Path $R3B).Path.Replace('\','/')
 $files=@{Before='gate-before.json';Vision='vision.ndjson';After='gate-after.json';Compare='factors.ndjson';Integrity='integrity.json'}
 $target="$run/$($files[$Phase])"
 if(Test-Path -LiteralPath $target){throw 'The selected phase already exists.'}
-$compose=@('compose','--env-file','docker/.env','run','--pull','never','--no-deps','--rm','-T',
+$compose=@('compose','--env-file','docker/.env','run','--pull','never','--no-deps', '-e', 'AI_ASSISTANT_PRESET=','--rm','-T',
     '-v',"${root}/scripts/research:/audit:ro",'-v',"${run}:/r4:ro",'-v',"${prior}:/study:ro")
 Push-Location $root
 try {

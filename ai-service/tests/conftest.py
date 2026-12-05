@@ -1,9 +1,19 @@
+import os
+
 import pytest
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def assistant_environment(monkeypatch):
+    for name in tuple(os.environ):
+        if name.upper().startswith(("AI_ASSISTANT_", "AI_SERVICE_")):
+            monkeypatch.delenv(name)
+    return monkeypatch
 
 
 @pytest.fixture

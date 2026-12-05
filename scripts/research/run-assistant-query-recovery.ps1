@@ -15,7 +15,7 @@ Push-Location $root
 try {
     (Get-FileHash scripts/research/assistant-query-recovery-cases.json -Algorithm SHA256).Hash.ToLowerInvariant() |
         Set-Content -Encoding ascii "$destination/development.sha256"
-    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm', '-T',
+    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=', '--rm', '-T',
         '-v', "${root}/scripts/research:/audit:ro", '-v', "${archive}:/r2a:ro")
     docker @compose -e PYTHONPATH=/service -v "${root}/ai-service/app:/service/app:ro" ai-api python -B /audit/assistant-query-recovery-parse.py |
         Set-Content -Encoding utf8 "$destination/parsers.ndjson"

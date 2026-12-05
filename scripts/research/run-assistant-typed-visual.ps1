@@ -14,7 +14,7 @@ $baseline = (Resolve-Path $R2C2).Path.Replace('\', '/')
 $name = @{ Export = 'inputs.json'; Extract = 'vision.ndjson'; Compare = 'factors.ndjson'; ResourceProbe = 'resource-probe.ndjson' }[$Phase]
 $target = "$destination/$name"
 if (Test-Path -LiteralPath $target) { throw 'Choose an output directory without this phase.' }
-$compose = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps','--rm','-T', '-v', "${root}/scripts/research:/audit:ro")
+$compose = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps', '-e', 'AI_ASSISTANT_PRESET=','--rm','-T', '-v', "${root}/scripts/research:/audit:ro")
 Push-Location $root
 try {
     if ($Phase -in @('Extract','ResourceProbe')) {

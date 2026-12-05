@@ -17,6 +17,8 @@ Docker (PowerShell, из корня проекта):
 По умолчанию используется Ollama на Windows; для полного Docker-запуска: `.\scripts\docker.ps1 up -Ollama gpu` (NVIDIA) или `-Ollama docker` (CPU).
 Подробности, команды и сохранность данных: [Docker-инструкция](docs/ru/docker.md).
 
+Рекомендуемый серверный профиль ассистента включается через `AI_ASSISTANT_PRESET=grounded-v1`. Состояние preset и доступные профили показывает `.\scripts\docker.ps1 artisan ai:assistant-config`. [Настройка и переход с legacy](docs/ru/ai-stage-05-04-configuration-consolidation.md).
+
 ## Локальный запуск после обновления
 
 В OpenServer выберите PHP 8.5 для сайта и перезапустите его. CLI тоже должен использовать PHP 8.5: `.php-version` служит подсказкой для менеджеров версий, но не переключает PHP в PATH или настройках OpenServer автоматически. Для уже установленного в этом окружении PHP можно выполнить в текущем PowerShell:

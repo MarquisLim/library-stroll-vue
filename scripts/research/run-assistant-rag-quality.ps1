@@ -7,7 +7,7 @@ $destination = [IO.Path]::GetFullPath($Output).Replace('\', '/')
 if (Test-Path -LiteralPath $destination) { throw 'Choose a new output directory.' }
 New-Item -ItemType Directory -Path $destination | Out-Null
 $name = "library-stroll-rag-542b-$PID"
-$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '--rm')
+$compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=', '--rm')
 
 Push-Location $root
 try {

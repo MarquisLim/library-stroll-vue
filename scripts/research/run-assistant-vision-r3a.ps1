@@ -17,7 +17,7 @@ $retrieval = (Resolve-Path $R2C2).Path.Replace('\', '/')
 $prior = (Resolve-Path $R2C2F).Path.Replace('\', '/')
 Push-Location $root
 try {
-    $argsDocker = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps','--rm','-T',
+    $argsDocker = @('compose','--env-file','docker/.env','run','--pull','never','--no-deps', '-e', 'AI_ASSISTANT_PRESET=','--rm','-T',
         '-v', "${root}/scripts/research:/audit:ro", '-v', "${root}/app:/var/www/html/app:ro", '-v', "${root}/config:/var/www/html/config:ro",
         '-v', "${run}:/r3a:ro", '-v', "${archive}:/r1:ro", '-v', "${retrieval}:/r2c2:ro", '-v', "${prior}:/r2c2f:ro",
         '-e','APP_CONFIG_CACHE=/tmp/vision-r3a-config.php','-e','CACHE_STORE=array','-e','SESSION_DRIVER=array',

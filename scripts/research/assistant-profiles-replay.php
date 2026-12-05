@@ -5,11 +5,14 @@ use App\DTOs\AiSearchResult;
 use App\Models\User;
 use App\Services\Search\AssistantCanonicalEvidence;
 use App\Services\Search\AssistantNaturalAnswer;
+use App\Services\Search\AssistantPreset;
 use App\Services\Search\AssistantProfileOptions;
 use App\Services\Search\AssistantProfiles;
 use App\Services\Search\AssistantRagAnswer;
+use App\Services\Search\AssistantSearchDiagnostics;
 use App\Services\Search\AssistantSearchExplanation;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 require 'vendor/autoload.php';
@@ -24,6 +27,7 @@ set_exception_handler(static function (Throwable $error): void {
 });
 
 $directory = $argv[1] ?? null;
+$comparePreset = ($argv[2] ?? null) === '--compare-preset';
 if ($directory === null) {
     throw new RuntimeException('Provide the archived development study directory.');
 }
@@ -44,7 +48,8 @@ if (count($baseline) !== 20 || array_keys($baseline) !== array_keys($frozen)) {
 }
 
 config(['ai.enabled' => true, 'ai.assistant_enabled' => true, 'ai.assistant_rag_enabled' => true,
-    'ai.assistant_history_enabled' => true, 'ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_natural_mode' => 'deterministic',
+    'ai.assistant_preset' => null, 'ai.assistant_history_enabled' => true, 'ai.assistant_context_enabled' => true,
+    'ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_natural_mode' => 'deterministic',
     'ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true,
     'ai.assistant_rag_preselection' => 'ranked', 'ai.assistant_rag_partial_policy' => 'strict',
     'ai.assistant_rag_full_evidence' => AssistantCanonicalEvidence::SUMMARY, 'ai.assistant_vision_v1_matching_enabled' => true,
@@ -54,6 +59,9 @@ config(['ai.enabled' => true, 'ai.assistant_enabled' => true, 'ai.assistant_rag_
     'ai.assistant_lexical_metadata_enabled' => false, 'ai.rerank_enabled' => false, 'ai.assistant_colbert_post_rrf_enabled' => false,
     'ai.assistant_query_recovery_enabled' => true, 'ai.search.semantic_limit' => 50, 'ai.search.lexical_limit' => 50, 'ai.search.rrf_k' => 60,
     'ai.api_key' => 'frozen-development']);
+$legacy = config('ai');
+$grounded = $comparePreset ? AssistantPreset::apply($legacy, 'grounded-v1',
+    fn ($key) => $key === 'AI_SERVICE_ENABLED' ? 'true' : null) : null;
 Http::preventStrayRequests();
 $catalog = assistantResearchCatalog(['cases' => array_map(fn ($case) => [
     'available' => array_map(fn ($id) => ['artwork_id' => $id], $case['rankings']['A']),
@@ -74,7 +82,13 @@ $registry = app(AssistantProfiles::class);
 $rag = app(AssistantRagAnswer::class);
 $natural = app(AssistantNaturalAnswer::class);
 $user = User::query()->where('is_blocked', false)->whereNotNull('email_verified_at')->orderBy('id')->firstOrFail();
+if ($comparePreset) {
+    $request = Request::create('/assistant/conversations/frozen/turns', 'POST', server: ['HTTP_X_ASSISTANT_DEBUG' => '1']);
+    $app->instance('request', $request);
+    $request->setUserResolver(fn () => $user);
+}
 $elapsed = $preserved = $methods = $mismatches = $archivedStatuses = [];
+$qualifiedCases = 0;
 foreach (array_values($frozen) as $index => $case) {
     ['id' => $id, 'query' => $query, 'structure' => $structure] = $case;
     $expected = array_column($baseline[$id]['cards'], 'artwork_id');
@@ -85,14 +99,23 @@ foreach (array_values($frozen) as $index => $case) {
     $budget = 5;
     foreach ($index % 2 === 0 ? [false, true] : [true, false] as $explicit) {
         $started = hrtime(true);
+        $trace = null;
+        if ($comparePreset) {
+            config(['ai' => $explicit ? $grounded : $legacy, 'ai.assistant_debug_enabled' => true]);
+            $trace = AssistantSearchDiagnostics::begin($request, $query) ?? throw new RuntimeException('Qualification trace unavailable.');
+        }
         if ($explicit && (! in_array('intelligent', $registry->availableIds('search'), true)
             || ! in_array('deterministic', $registry->availableIds('answer'), true))) {
             throw new RuntimeException('Recommended profile is unavailable.');
         }
-        $execution = $explicit ? new AssistantSearchExplanation(new AssistantProfileOptions('intelligent', 'deterministic')) : null;
+        $execution = match (true) {
+            $comparePreset => new AssistantSearchExplanation(new AssistantProfileOptions),
+            $explicit => new AssistantSearchExplanation(new AssistantProfileOptions('intelligent', 'deterministic')),
+            default => null,
+        };
         $result = $rag->search($query, $budget, $user, $structure, structureAttempted: true, execution: $execution);
         $answerStarted = hrtime(true);
-        [, $metrics] = $natural->plan($result, $query, $query, 'new_search', null, null, 'deterministic');
+        [$plan, $metrics] = $natural->plan($result, $query, $query, 'new_search', null, null, config('ai.assistant_natural_mode'));
         if ($execution !== null) {
             $metrics['ms'] = (hrtime(true) - $answerStarted) / 1e6;
             $explanation = $execution->finish('new_search', $result, $metrics);
@@ -101,9 +124,24 @@ foreach (array_values($frozen) as $index => $case) {
         }
         $pair[(int) $explicit] = ['ms' => (hrtime(true) - $started) / 1e6,
             'cards' => array_column($result['sources'], 'artwork_id'), 'status' => $result['status']];
+        if ($comparePreset) {
+            $pair[(int) $explicit] += ['decisions' => $trace->data['rag']['qualifications'] ?? [],
+                'outcome' => $trace->data['rag']['qualification_outcome'] ?? null,
+                'references' => $result['references'], 'plan' => $plan];
+            $request->attributes->remove(AssistantSearchDiagnostics::class);
+        }
     }
     if ($pair[0]['cards'] !== $pair[1]['cards'] || $pair[0]['status'] !== $pair[1]['status'] || $pair[1]['cards'] !== $expected) {
         $mismatches[] = $id;
+    }
+    if ($comparePreset) {
+        $checks = array_fill_keys(['decisions', 'outcome', 'references', 'plan'], true);
+        if (array_intersect_key($pair[0], $checks) !== array_intersect_key($pair[1], $checks)) {
+            $mismatches[] = $id.':qualification_or_answer';
+        }
+        if ($pair[1]['decisions'] !== []) {
+            $qualifiedCases++;
+        }
     }
     if ($pair[1]['status'] !== $baseline[$id]['status']) {
         $archivedStatuses[] = ['case' => $id, 'expected_count' => count($expected), 'found_count' => count($pair[1]['cards']),
@@ -111,6 +149,14 @@ foreach (array_values($frozen) as $index => $case) {
     }
     $preserved[] = count(array_intersect($expected, $pair[1]['cards']));
     $elapsed[] = $pair[1]['ms'] - $pair[0]['ms'];
+}
+if ($comparePreset) {
+    echo json_encode([
+        'server_preset' => $grounded['assistant_preset'], 'cases' => count($frozen),
+        'cases_with_qualification_decisions' => $qualifiedCases, 'full_pairs' => array_sum($preserved),
+        'mismatches' => $mismatches, 'archived_status_differences' => $archivedStatuses, 'final_holdout_executed' => false,
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
+    exit($mismatches === [] && array_sum($preserved) === 21 ? 0 : 1);
 }
 sort($elapsed);
 $percentile = fn (array $samples, float $p) => round($samples[(int) ceil(count($samples) * $p) - 1], 3);

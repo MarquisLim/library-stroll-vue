@@ -10,7 +10,7 @@ $sidecar = 'assistant-natural-' + [guid]::NewGuid().ToString('N').Substring(0, 1
 $container = $null
 Push-Location $root
 try {
-    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps')
+    $compose = @('compose', '--env-file', 'docker/.env', 'run', '--pull', 'never', '--no-deps', '-e', 'AI_ASSISTANT_PRESET=')
     $aiMount = @('-v', "${root}/ai-service/app:/service/app:ro", '-e', 'AI_ASSISTANT_ENABLED=true', '-e', 'AI_ASSISTANT_NATURAL_ENABLED=true')
     $container = docker @compose -d --name $sidecar @aiMount ai-api
     if ($LASTEXITCODE -ne 0 -or $container -notmatch '\A[a-f0-9]{64}\z') { throw 'Could not start isolated FastAPI.' }

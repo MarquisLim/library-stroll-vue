@@ -8,8 +8,11 @@ final readonly class AssistantProfileOptions
 
     public string $naturalMode;
 
+    public ?array $preset;
+
     public function __construct(public ?string $search = null, public ?string $answer = null)
     {
+        $this->preset = config('ai.assistant_preset');
         $this->attributeFusion = match ($search) {
             'intelligent' => 'reserve',
             'attribute_rrf' => 'rrf',

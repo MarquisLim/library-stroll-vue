@@ -52,8 +52,9 @@ Documents appearing in both lists get boosted scores.
 AI_SEARCH_LEXICAL_LIMIT=50    # Max lexical candidates
 AI_SEARCH_SEMANTIC_LIMIT=50   # Max semantic candidates
 AI_SEARCH_RRF_K=60            # RRF smoothing constant
-AI_SEARCH_FINAL_LIMIT=20      # Final page size
 ```
+
+Result page size comes from the caller. Assistant deployments and their legacy settings are documented in [Configuration consolidation](../ru/ai-stage-05-04-configuration-consolidation.md).
 
 ## Fallback Behavior
 
