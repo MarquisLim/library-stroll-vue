@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a, r3b, r4] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, and optionally R2B, R2C-1, R2C-2, R2C-2R, R2C-2F, R3A, R3B and R4')
+const [r1, r2, output, r2b, r2c, r2c2, r2c2r, r2c2f, r3a, r3b, r4, r2d1] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory, then optional stages through 2D-1')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -560,6 +560,46 @@ if (r4) {
         resource:{ ...keys(m.resources,['samples','active_samples']),
             ...records(m.resources,['active_gpu_percent','max_gpu_percent','active_gpu_mib','active_ram_mib','model_vram'],safeNullable) },
         review:keys(m.reference,['independent_submissions','supplement_pairs']),verified_index_points:number(m.integrity.points),
+    }
+}
+if (r2d1) {
+    assert(r4)
+    const metricsBytes = read(r2d1, 'metrics.json')
+    const m = json(metricsBytes)
+    const protocol = readFileSync(new URL('assistant-natural-protocol.json', import.meta.url))
+    const controls = readFileSync(new URL('assistant-natural-wire-controls.json', import.meta.url))
+    assert.equal(m.protocol_sha256, sha(protocol))
+    assert.equal(m.controls_sha256, sha(controls))
+    assert.equal(m.holdout_sha256, r1Manifest.protocol_sha256)
+    assert.equal(m.candidate_plan_sha256, sha(read(r4, 'plan.json')))
+    assert.equal(m.blind_packet_sha256, sha(read(r2d1, 'review/packet.json')))
+    assert.equal(m.local_artifact_sha256.replay_sha256, sha(read(r2d1, 'frozen-final.ndjson')))
+    assert.equal(m.local_artifact_sha256.wire_sha256, sha(read(r2d1, 'wire-study.ndjson')))
+    assert.equal(m.holdout_executed, false)
+    const modes = ['A','B','C','D']
+    const series = (row, unit = 'ms') => row.n === 0
+        ? {n:0, ['p50_'+unit]:null, ['p95_'+unit]:null}
+        : keys(row, ['n', 'p50_'+unit, 'p95_'+unit])
+    files['protocol.json'].r2d1 = {
+        protocol_sha256:digest(m.protocol_sha256), controls_sha256:digest(m.controls_sha256), candidate_plan_sha256:digest(m.candidate_plan_sha256),
+        blind_packet_sha256:digest(m.blind_packet_sha256), metrics_sha256:digest(sha(metricsBytes)), comparisons:modes,
+        schema:'grounded-v1', model:'qwen3:8b', warm_generation_p95_target_ms:number(json(protocol).warm_generation_p95_ms),
+        holdout_executed:false, independent_review:'pending', default_mode:'off', recommended_experiment:'deterministic', next:'5.4-2D-2',
+    }
+    files['aggregates.json'].r2d1 = {
+        ...keys(m,['frozen_queries','frozen_cards','eligible_cases','paired_http_steps','independent_reviews']),
+        frozen:records(m.frozen_modes,modes,row=>({
+            ...keys(row,['cards','claims','requests','llm_calls','fallback','presentation_changes_vs_b']), text_chars:series(row.text_chars,'chars'),
+            ...records(row,['component','generation','validation'],value=>series(value)),
+            input_bytes:series(row.input_bytes,'bytes'), output_tokens:series(row.output_tokens,'tokens'),
+        })),
+        wire:records(m.http_modes,modes,row=>({
+            ...keys(row,['turns','requests','llm_calls','fallback','unknown_call_count','parse_calls','retrievals','no_retrieval_info','preserved_histories','first_http_ms']),
+            presentation_changes_vs_b:row.presentation_changes_vs_b===null?null:number(row.presentation_changes_vs_b),
+            ...records(row,['http','generation','validation','active_http','history','export'],value=>series(value)),
+            lanes:records(row.lanes,['search','description','comparison','other'],value=>series(value)),
+            input_bytes:series(row.input_bytes,'bytes'), output_tokens:series(row.output_tokens,'tokens'),
+        })),
     }
 }
 mkdirSync(output, { recursive: true })

@@ -6,8 +6,10 @@ use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantConversationExport;
+use App\Services\Search\AssistantNaturalAnswer;
 use App\Services\Search\AssistantSavedSources;
 use App\Services\Search\AssistantSearchDiagnostics;
+use Illuminate\Support\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -55,7 +57,9 @@ class AssistantConversationController extends Controller
                 'id', 'sequence', 'user_query', 'result_status', 'requested_limit', 'source_references', 'reply_code', 'context_state', 'created_at', 'updated_at',
                 ...($debug ? ['diagnostics'] : []),
             ], 'page', $page);
-            $references = $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => $turn->citations());
+            $references = $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => [
+                ...$turn->citations(), ...AssistantNaturalAnswer::dependencies($turn->context_state['natural'] ?? null),
+            ]);
             $visible = $sources->visible($references->pluck('artwork_id')->concat(
                 $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => array_column($turn->context_state['displayed'] ?? [], 'id')),
             ), $request->user());
@@ -72,7 +76,7 @@ class AssistantConversationController extends Controller
                     'requested_limit' => $turn->requested_limit,
                     'created_at' => $turn->created_at->toISOString(),
                     'updated_at' => $turn->updated_at->toISOString(),
-                    ...$sources->restore($turn->citations(), $resolved, $turn->user_query, $turn->context_state['displayed'] ?? null, $visible),
+                    ...$this->restored($turn, $sources, $resolved, $visible),
                     ...$turn->replyPayload(),
                     ...$turn->contextPayload(),
                     ...($debug ? ($turn->context_state === null ? $this->debugHistory($turn, $diagnostics[$turn->id] ?? null)
@@ -87,6 +91,13 @@ class AssistantConversationController extends Controller
 
             return response()->json(['message' => 'Assistant history could not be verified.'], 503);
         }
+    }
+
+    private function restored(AssistantTurn $turn, AssistantSavedSources $sources, array $resolved, Collection $visible): array
+    {
+        $result = $sources->restore($turn->citations(), $resolved, $turn->user_query, $turn->context_state['displayed'] ?? null, $visible);
+
+        return $result + AssistantNaturalAnswer::render($turn->context_state['natural'] ?? null, $result, $resolved);
     }
 
     public function export(Request $request, string $conversation, AssistantConversationExport $export): Response

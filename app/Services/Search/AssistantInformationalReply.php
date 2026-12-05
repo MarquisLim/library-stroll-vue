@@ -21,6 +21,14 @@ final class AssistantInformationalReply
             'ru' => 'Напишите, что должно быть на изображении. Можно указать объект, цвет или стиль. Например, «две птицы на ветке».',
             'en' => 'Describe what should be in the image. You can include a subject, color, or style, such as “two birds on a branch.”',
         ],
+        'instructions' => [
+            'ru' => 'Напишите, что должно быть на изображении. В следующем сообщении можно уточнить условие или попросить ещё варианты.',
+            'en' => 'Describe what you want to see. In your next message you can refine a detail or ask for more results.',
+        ],
+        'examples' => [
+            'ru' => 'Попробуйте «птицы у воды», «тарелка на белом фоне» или «человек в историческом костюме».',
+            'en' => 'Try “birds by water,” “a plate on a white background,” or “a person in historical clothing.”',
+        ],
         'unsupported_media' => [
             'ru' => 'Здесь доступен поиск изображений. Если подойдёт кадр или иллюстрация, опишите, что должно быть на ней.',
             'en' => 'This assistant searches for images. If a still image would work, describe what you would like it to show.',
@@ -39,7 +47,20 @@ final class AssistantInformationalReply
     {
         $locale = preg_match('/\p{Cyrillic}/u', $query) ? 'ru' : 'en';
 
-        return $locale.'.'.$intent->value;
+        $name = $intent === AssistantIntent::Help && AssistantNaturalClaims::enabled()
+            ? (self::asksForExamples($query) ? 'examples' : 'instructions') : $intent->value;
+
+        return $locale.'.'.$name;
+    }
+
+    public static function asksForExamples(string $query): bool
+    {
+        $text = trim(\Illuminate\Support\Str::squish($query), " \t.!?");
+
+        return preg_match('~\A(?:какие (?:поисковые )?запросы (?:можно |могу )?(?:написать|задать|попробовать)'
+            .'|(?:покажи|приведи|дай) (?:несколько )?пример[ыа]? (?:поисковых )?запросов'
+            .'|what (?:search )?quer(?:y|ies) (?:can|could|should) i (?:write|try|use)'
+            .'|(?:give|show) me (?:some |a few )?(?:example search queries|examples? of (?:search )?queries))\z~iu', $text) === 1;
     }
 
     public static function restore(?string $code): array

@@ -18397,5 +18397,468 @@
       "supplement_pairs": 4
     },
     "verified_index_points": 511
+  },
+  "r2d1": {
+    "frozen_queries": 20,
+    "frozen_cards": 21,
+    "eligible_cases": 8,
+    "paired_http_steps": 41,
+    "independent_reviews": 0,
+    "frozen": {
+      "A": {
+        "cards": 21,
+        "claims": 21,
+        "requests": 0,
+        "llm_calls": 0,
+        "fallback": 0,
+        "presentation_changes_vs_b": 20,
+        "text_chars": {
+          "n": 20,
+          "p50_chars": 93,
+          "p95_chars": 1384
+        },
+        "component": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "generation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "validation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "input_bytes": {
+          "n": 0,
+          "p50_bytes": null,
+          "p95_bytes": null
+        },
+        "output_tokens": {
+          "n": 0,
+          "p50_tokens": null,
+          "p95_tokens": null
+        }
+      },
+      "B": {
+        "cards": 21,
+        "claims": 10,
+        "requests": 0,
+        "llm_calls": 0,
+        "fallback": 0,
+        "presentation_changes_vs_b": 0,
+        "text_chars": {
+          "n": 20,
+          "p50_chars": 57,
+          "p95_chars": 89
+        },
+        "component": {
+          "n": 20,
+          "p50_ms": 0.009,
+          "p95_ms": 0.043
+        },
+        "generation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "validation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "input_bytes": {
+          "n": 0,
+          "p50_bytes": null,
+          "p95_bytes": null
+        },
+        "output_tokens": {
+          "n": 0,
+          "p50_tokens": null,
+          "p95_tokens": null
+        }
+      },
+      "C": {
+        "cards": 21,
+        "claims": 10,
+        "requests": 8,
+        "llm_calls": 8,
+        "fallback": 2,
+        "presentation_changes_vs_b": 0,
+        "text_chars": {
+          "n": 20,
+          "p50_chars": 57,
+          "p95_chars": 89
+        },
+        "component": {
+          "n": 20,
+          "p50_ms": 0.003,
+          "p95_ms": 3007.156
+        },
+        "generation": {
+          "n": 8,
+          "p50_ms": 722.347,
+          "p95_ms": 3015.037
+        },
+        "validation": {
+          "n": 8,
+          "p50_ms": 0.019,
+          "p95_ms": 0.024
+        },
+        "input_bytes": {
+          "n": 8,
+          "p50_bytes": 348,
+          "p95_bytes": 582
+        },
+        "output_tokens": {
+          "n": 6,
+          "p50_tokens": 27,
+          "p95_tokens": 30
+        }
+      },
+      "D": {
+        "cards": 21,
+        "claims": 10,
+        "requests": 0,
+        "llm_calls": 0,
+        "fallback": 0,
+        "presentation_changes_vs_b": 0,
+        "text_chars": {
+          "n": 20,
+          "p50_chars": 57,
+          "p95_chars": 89
+        },
+        "component": {
+          "n": 20,
+          "p50_ms": 0.002,
+          "p95_ms": 0.022
+        },
+        "generation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "validation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "input_bytes": {
+          "n": 0,
+          "p50_bytes": null,
+          "p95_bytes": null
+        },
+        "output_tokens": {
+          "n": 0,
+          "p50_tokens": null,
+          "p95_tokens": null
+        }
+      }
+    },
+    "wire": {
+      "A": {
+        "turns": 41,
+        "requests": 0,
+        "llm_calls": 0,
+        "fallback": 0,
+        "unknown_call_count": 0,
+        "parse_calls": 0,
+        "retrievals": 14,
+        "no_retrieval_info": 14,
+        "preserved_histories": 9,
+        "first_http_ms": 257.976,
+        "presentation_changes_vs_b": null,
+        "http": {
+          "n": 41,
+          "p50_ms": 121.856,
+          "p95_ms": 219.013
+        },
+        "generation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "validation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "active_http": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "history": {
+          "n": 9,
+          "p50_ms": 106.436,
+          "p95_ms": 178.009
+        },
+        "export": {
+          "n": 9,
+          "p50_ms": 102.321,
+          "p95_ms": 110.622
+        },
+        "lanes": {
+          "search": {
+            "n": 11,
+            "p50_ms": 141.863,
+            "p95_ms": 219.013
+          },
+          "description": {
+            "n": 8,
+            "p50_ms": 116,
+            "p95_ms": 166.383
+          },
+          "comparison": {
+            "n": 2,
+            "p50_ms": 115.732,
+            "p95_ms": 121.856
+          },
+          "other": {
+            "n": 20,
+            "p50_ms": 113.138,
+            "p95_ms": 257.976
+          }
+        },
+        "input_bytes": {
+          "n": 0,
+          "p50_bytes": null,
+          "p95_bytes": null
+        },
+        "output_tokens": {
+          "n": 0,
+          "p50_tokens": null,
+          "p95_tokens": null
+        }
+      },
+      "B": {
+        "turns": 41,
+        "requests": 0,
+        "llm_calls": 0,
+        "fallback": 0,
+        "unknown_call_count": 0,
+        "parse_calls": 0,
+        "retrievals": 14,
+        "no_retrieval_info": 14,
+        "preserved_histories": 9,
+        "first_http_ms": 111.596,
+        "presentation_changes_vs_b": 0,
+        "http": {
+          "n": 41,
+          "p50_ms": 122.616,
+          "p95_ms": 185.942
+        },
+        "generation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "validation": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "active_http": {
+          "n": 0,
+          "p50_ms": null,
+          "p95_ms": null
+        },
+        "history": {
+          "n": 9,
+          "p50_ms": 105.6,
+          "p95_ms": 139.674
+        },
+        "export": {
+          "n": 9,
+          "p50_ms": 107.114,
+          "p95_ms": 192.994
+        },
+        "lanes": {
+          "search": {
+            "n": 11,
+            "p50_ms": 144.127,
+            "p95_ms": 154.353
+          },
+          "description": {
+            "n": 8,
+            "p50_ms": 117.836,
+            "p95_ms": 220.612
+          },
+          "comparison": {
+            "n": 2,
+            "p50_ms": 117.363,
+            "p95_ms": 185.942
+          },
+          "other": {
+            "n": 20,
+            "p50_ms": 110.955,
+            "p95_ms": 163.669
+          }
+        },
+        "input_bytes": {
+          "n": 0,
+          "p50_bytes": null,
+          "p95_bytes": null
+        },
+        "output_tokens": {
+          "n": 0,
+          "p50_tokens": null,
+          "p95_tokens": null
+        }
+      },
+      "C": {
+        "turns": 41,
+        "requests": 16,
+        "llm_calls": 16,
+        "fallback": 0,
+        "unknown_call_count": 0,
+        "parse_calls": 0,
+        "retrievals": 14,
+        "no_retrieval_info": 14,
+        "preserved_histories": 9,
+        "first_http_ms": 109.184,
+        "presentation_changes_vs_b": 11,
+        "http": {
+          "n": 41,
+          "p50_ms": 156.098,
+          "p95_ms": 1041.852
+        },
+        "generation": {
+          "n": 16,
+          "p50_ms": 795.414,
+          "p95_ms": 1017.852
+        },
+        "validation": {
+          "n": 16,
+          "p50_ms": 0.022,
+          "p95_ms": 0.03
+        },
+        "active_http": {
+          "n": 16,
+          "p50_ms": 938.484,
+          "p95_ms": 1163.842
+        },
+        "history": {
+          "n": 9,
+          "p50_ms": 105.491,
+          "p95_ms": 183.284
+        },
+        "export": {
+          "n": 9,
+          "p50_ms": 108.633,
+          "p95_ms": 170.456
+        },
+        "lanes": {
+          "search": {
+            "n": 11,
+            "p50_ms": 937.46,
+            "p95_ms": 1163.842
+          },
+          "description": {
+            "n": 8,
+            "p50_ms": 119.108,
+            "p95_ms": 1036.769
+          },
+          "comparison": {
+            "n": 2,
+            "p50_ms": 875.894,
+            "p95_ms": 1008.781
+          },
+          "other": {
+            "n": 20,
+            "p50_ms": 110.145,
+            "p95_ms": 210.054
+          }
+        },
+        "input_bytes": {
+          "n": 16,
+          "p50_bytes": 360,
+          "p95_bytes": 606
+        },
+        "output_tokens": {
+          "n": 16,
+          "p50_tokens": 30,
+          "p95_tokens": 30
+        }
+      },
+      "D": {
+        "turns": 41,
+        "requests": 6,
+        "llm_calls": 6,
+        "fallback": 0,
+        "unknown_call_count": 0,
+        "parse_calls": 0,
+        "retrievals": 14,
+        "no_retrieval_info": 14,
+        "preserved_histories": 9,
+        "first_http_ms": 107.646,
+        "presentation_changes_vs_b": 4,
+        "http": {
+          "n": 41,
+          "p50_ms": 130.325,
+          "p95_ms": 922.142
+        },
+        "generation": {
+          "n": 6,
+          "p50_ms": 773.109,
+          "p95_ms": 861.267
+        },
+        "validation": {
+          "n": 6,
+          "p50_ms": 0.021,
+          "p95_ms": 0.045
+        },
+        "active_http": {
+          "n": 6,
+          "p50_ms": 896.842,
+          "p95_ms": 988.461
+        },
+        "history": {
+          "n": 9,
+          "p50_ms": 113.063,
+          "p95_ms": 175.664
+        },
+        "export": {
+          "n": 9,
+          "p50_ms": 104.105,
+          "p95_ms": 120.162
+        },
+        "lanes": {
+          "search": {
+            "n": 11,
+            "p50_ms": 157.183,
+            "p95_ms": 228.551
+          },
+          "description": {
+            "n": 8,
+            "p50_ms": 141.073,
+            "p95_ms": 988.461
+          },
+          "comparison": {
+            "n": 2,
+            "p50_ms": 819.129,
+            "p95_ms": 880.452
+          },
+          "other": {
+            "n": 20,
+            "p50_ms": 106.908,
+            "p95_ms": 179.4
+          }
+        },
+        "input_bytes": {
+          "n": 6,
+          "p50_bytes": 344,
+          "p95_bytes": 369
+        },
+        "output_tokens": {
+          "n": 6,
+          "p50_tokens": 30,
+          "p95_tokens": 30
+        }
+      }
+    }
   }
 }

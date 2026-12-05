@@ -60,6 +60,7 @@ final class AssistantSearchDiagnostics
             'configuration' => [
                 'flags' => array_combine($flags, array_map(fn ($flag) => (bool) config('ai.'.$flag), $flags)),
                 'attribute_fusion' => config('ai.assistant_attribute_fusion') === 'rrf' ? 'rrf' : 'reserve',
+                'natural_mode' => AssistantNaturalClaims::enabled() ? config('ai.assistant_natural_mode') : 'off',
                 'rag_preselection' => match (config('ai.assistant_rag_preselection')) {
                     AssistantSemanticQualification::PRESELECT_COMPOSER => AssistantSemanticQualification::PRESELECT_COMPOSER,
                     AssistantSemanticQualification::PRESELECT_RANKED => AssistantSemanticQualification::PRESELECT_RANKED,

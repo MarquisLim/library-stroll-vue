@@ -8,6 +8,8 @@ import httpx
 from pydantic import BaseModel
 
 from app.config import settings
+from app.prompts.natural_answer import NATURAL_ANSWER_PROMPT
+from app.schemas.natural_answer import NaturalAnswerPlan, NaturalAnswerRequest
 from app.prompts.typed_visual import TYPED_VISUAL_PROMPT
 from app.prompts.targeted_visual import TARGETED_VISUAL_PROMPT
 from app.schemas.assistant import (
@@ -308,6 +310,14 @@ class OllamaClient:
                                           QueryUnderstandingPlan, usage, input_tokens=1840, output_tokens=448,
                                           generation_schema=QueryUnderstandingPlan.generation_schema(request.query))
         plan.check_grounding(request.query)
+        return plan
+
+    async def plan_natural_answer(self, request: NaturalAnswerRequest, usage: dict[str, int]) -> NaturalAnswerPlan:
+        async with asyncio.timeout(3.0):
+            plan = await self._assistant_plan(
+                request.model_dump(exclude_none=True), NATURAL_ANSWER_PROMPT, NaturalAnswerPlan, usage, output_tokens=96,
+            )
+        plan.check_offers(request)
         return plan
 
     async def _assistant_plan(

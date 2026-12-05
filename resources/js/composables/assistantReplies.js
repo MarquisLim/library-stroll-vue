@@ -83,7 +83,7 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     let message = null
     if (informational) {
         const { code, text } = data.reply ?? {}
-        const valid = typeof code === 'string' && /^(ru|en)\.(greeting|thanks|capabilities|help|unsupported_media|organize_media|out_of_scope)$/.test(code)
+        const valid = typeof code === 'string' && /^(ru|en)\.(greeting|thanks|capabilities|help|instructions|examples|unsupported_media|organize_media|out_of_scope)$/.test(code)
         message = valid && typeof text === 'string' && text.trim() ? text : 'Ответ недоступен.'
     } else if (status === 'clarification_required') {
         message = clarification(data.clarification_code)
@@ -114,9 +114,22 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
             : contextNotices[data.context_notice][Number(english)]
     }
 
+    const natural = data.natural_answer
+    const naturalAnswer = natural?.version === 'grounded-v1' && ['ru', 'en'].includes(natural.locale)
+        && typeof natural.intro === 'string' && Array.isArray(natural.claims)
+        ? { intro: natural.intro, locale: natural.locale,
+            limitation: typeof natural.limitation === 'string' ? natural.limitation : null,
+            claims: natural.claims.slice(0, 3).flatMap(claim => {
+                if (typeof claim?.text !== 'string' || !Array.isArray(claim.sources)
+                    || !claim.sources.length || claim.sources.length > 3
+                    || !claim.sources.every(ref => references.has(ref))) return []
+                return [{ text: claim.text, sources: claim.sources.map(ref => references.get(ref)) }]
+            }) }
+        : null
     const partialSources = new Set(fragments.filter(fragment => fragment.match === 'partial').map(fragment => fragment.source.number))
     const possibleResults = sources.filter(source => status === 'insufficient_evidence' || partialSources.has(source.number))
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
+        ...(naturalAnswer ? { naturalAnswer } : {}),
         ...(possibleResults.length ? { possibleResults, possibleHeading: english ? 'Possible matches' : 'Возможные совпадения' } : {}),
         ...(Object.hasOwn(data, 'diagnostics') ? { diagnostics: data.diagnostics } : {}) }
 }

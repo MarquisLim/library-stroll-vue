@@ -39,12 +39,13 @@ final class AssistantDialogue
             return $this->intent($plan, $rule, $query);
         }
         $ordinalContext = preg_match('/\b(?:картин\pL*|фото\pL*|работ\pL*|изображени\pL*|рисун\pL*|карточк\pL*|image\pL*|picture\pL*|work\pL*|result\pL*|card\pL*|one)\b/iu', $text);
-        $comparison = (bool) preg_match('/\b(?:сравни\pL*|разница между|compare|difference between)\b/iu', $text);
+        $comparison = (bool) preg_match('/\b(?:сравни\pL*|разница между|чем отлича\pL*|compare|difference between|how do .{1,64} differ)\b/iu', $text);
         $filter = (bool) preg_match('/\b(?:каки[ея] из (?:них|этих|показанных|предыдущих)|котор\pL* из (?:них|этих)|среди (?:них|показанных)|(?:which|any) (?:of (?:them|these|those)|ones)|among (?:these|them))\b/iu', $text);
-        $about = (bool) preg_match('/\b(?:расскажи\pL*|опиши\pL*|что (?:на|изображено|за)|когда|describe|tell me about|what(?: is|’s|\x27s) (?:in|on)|when)\b/iu', $text);
+        $about = (bool) preg_match('/\b(?:расскажи\pL*|опиши\pL*|что (?:на|изображено|за)|когда|кто автор|в каком году|describe|tell me about|what(?: is|’s|\x27s) (?:in|on)|when|who (?:made|created|painted)|what year)\b/iu', $text);
         $positions = $this->positions($text, $ordinalContext || $about || $comparison);
         $quoted = $about && preg_match('/[«“"]([^»”"]{1,160})[»”"]/u', $query, $title) ? $title[1] : null;
-        $deictic = $this->context->dependsOnHistory($query);
+        $deictic = $this->context->dependsOnHistory($query)
+            || ($about && preg_match('/\b(?:он[ао]?|е[её]|н[её][мй]|it)\b/iu', $text));
         if (preg_match('/\b(?:похож\pL*|similar|like)\b/iu', $text) && ($positions !== [] || $deictic)) {
             return [...$plan, 'reason' => 'visual_similarity_unavailable'];
         }
@@ -184,6 +185,10 @@ final class AssistantDialogue
             $result['sources'][] = ['source_ref' => $source, ...AssistantArtworkSearch::card($work)];
             $result['answer'][] = ['source_ref' => $source, 'fact_ref' => $ref, 'text' => $this->facts->render($ref, $facts[$ref]['value'], query: $query)];
             $result['references'][] = AssistantSavedSources::reference($work, $snapshot, $ref);
+            if (AssistantNaturalClaims::enabled()) {
+                $offers = app(AssistantNaturalClaims::class)->previous($query, $plan['action'], $source, $work, $snapshot);
+                $result['natural_claims'] = [...($result['natural_claims'] ?? []), ...$offers];
+            }
         }
         AssistantSearchDiagnostics::current()?->stage('previous_sources', $started, count($plan['resolved'] ?? []));
 

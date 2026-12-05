@@ -23,6 +23,7 @@ const cardGroups = computed(() => {
 })
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {
+    if (reply.naturalAnswer) return reply.naturalAnswer.intro
     if (reply.message && ['ok', 'no_results', 'insufficient_evidence', 'search_fallback'].includes(reply.status)) return reply.message
     switch (reply.status) {
         case 'success': {
@@ -56,7 +57,17 @@ const summary = computed(() => {
             <p v-if="reply.sourceStatus === 'partial' || reply.sourceStatus === 'unavailable'" class="mb-2 text-xs font-semibold text-base-content/70">
                 {{ reply.sourceStatus === 'partial' ? 'Часть прежних источников больше недоступна.' : 'Прежние источники больше нельзя подтвердить.' }}
             </p>
-            <ul v-if="reply.fragments?.length" class="space-y-2.5 text-sm leading-relaxed sm:text-base" aria-label="Подтверждённые фрагменты">
+            <div v-if="reply.naturalAnswer" class="space-y-1 text-sm leading-relaxed sm:text-base" :lang="reply.naturalAnswer.locale">
+                <p v-for="(claim, index) in reply.naturalAnswer.claims" :key="index" class="[overflow-wrap:anywhere]">
+                    {{ claim.text }}
+                    <Link v-for="source in claim.sources" :key="source.number" :href="source.url"
+                          class="ml-1 inline-flex rounded-md bg-primary/10 px-1.5 py-0.5 align-baseline text-xs font-bold text-primary hover:bg-primary/20">
+                        [{{ source.number }}]
+                    </Link>
+                </p>
+                <p v-if="reply.naturalAnswer.limitation">{{ reply.naturalAnswer.limitation }}</p>
+            </div>
+            <ul v-else-if="reply.fragments?.length" class="space-y-2.5 text-sm leading-relaxed sm:text-base" aria-label="Подтверждённые фрагменты">
                 <li v-for="(fragment, index) in reply.fragments" :key="index" class="whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {{ fragment.text }}
                     <Link :href="fragment.source.url" :aria-label="`Источник ${fragment.source.number}: ${fragment.source.title || 'Без названия'}`"

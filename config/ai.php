@@ -19,6 +19,7 @@ return [
     'assistant_history_enabled' => (bool) env('AI_ASSISTANT_HISTORY_ENABLED', false),
     'assistant_context_enabled' => (bool) env('AI_ASSISTANT_CONTEXT_ENABLED', false),
     'assistant_dialogue_v2_enabled' => (bool) env('AI_ASSISTANT_DIALOGUE_V2_ENABLED', false),
+    'assistant_natural_mode' => env('AI_ASSISTANT_NATURAL_MODE', 'off'),
     'assistant_intent_routing_enabled' => (bool) env('AI_ASSISTANT_INTENT_ROUTING_ENABLED', false),
     'assistant_query_understanding_enabled' => (bool) env('AI_ASSISTANT_QUERY_UNDERSTANDING_ENABLED', false),
     'assistant_query_recovery_enabled' => (bool) env('AI_ASSISTANT_QUERY_RECOVERY_ENABLED', false),

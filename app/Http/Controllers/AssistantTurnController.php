@@ -12,6 +12,8 @@ use App\Services\Search\AssistantDialogue;
 use App\Services\Search\AssistantInformationalReply;
 use App\Services\Search\AssistantIntent;
 use App\Services\Search\AssistantIntentRouter;
+use App\Services\Search\AssistantNaturalAnswer;
+use App\Services\Search\AssistantNaturalClaims;
 use App\Services\Search\AssistantRagAnswer;
 use App\Services\Search\AssistantSavedSources;
 use App\Services\Search\AssistantSearchDiagnostics;
@@ -180,16 +182,33 @@ class AssistantTurnController extends Controller
             $source['position'] = $index + 1;
         }
         unset($source);
+        $natural = null;
+        $naturalPayload = [];
+        if (AssistantNaturalClaims::enabled()) {
+            $start = hrtime(true);
+            [$natural, $metrics] = app(AssistantNaturalAnswer::class)->plan(
+                $result, $query, $effective, $action, $plan['reason'], $reply, config('ai.assistant_natural_mode'));
+            $trace?->stage('natural_generation', $start, $metrics['model_calls'], $metrics);
+        }
         $diagnostics = $trace?->finish($user, $result['status'], $result['sources'], $artworks);
         $turn = $history->appendTurn($user, $conversation, $query, $result['status'], $limit, $result['references'],
-            expectedSequence: $sequence, verify: fn () => $sources->confirm($result, $user, remember: true),
+            expectedSequence: $sequence, verify: function () use ($sources, $result, $user, $natural, &$naturalPayload) {
+                $displayed = $sources->confirm($result, $user, remember: true);
+                if ($natural !== null) {
+                    $resolved = $sources->resolve(AssistantNaturalAnswer::dependencies($natural), $user);
+                    $naturalPayload = AssistantNaturalAnswer::render($natural, $result, $resolved);
+                }
+
+                return $displayed;
+            },
             diagnostics: $diagnostics, replyCode: $reply, contextState: [
                 'theme' => $plan['theme'], 'anchor' => $plan['anchor'], 'searched' => $searched,
                 'action' => $action, 'notice' => $plan['reason'],
+                ...($natural === null ? [] : ['natural' => $natural]),
             ]);
 
         return response()->json(['turn_id' => $turn->id, 'sequence' => $turn->sequence, ...AssistantRagAnswer::payload($result),
-            ...$turn->replyPayload(), ...$turn->contextPayload(), ...($trace ? ['diagnostics' => $diagnostics] : [])], 201);
+            ...$turn->replyPayload(), ...$turn->contextPayload(), ...$naturalPayload, ...($trace ? ['diagnostics' => $diagnostics] : [])], 201);
     }
 
     private function resolveContext(

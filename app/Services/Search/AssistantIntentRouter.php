@@ -57,11 +57,11 @@ class AssistantIntentRouter
         if (preg_match('~\A(?:как (?:здесь )?(?:искать|пользоваться)(?: ассистентом)?|помоги с поиском|how (?:do i|can i) (?:search|use (?:this|the assistant)))\z~iu', $text)) {
             return AssistantIntent::Help;
         }
-        if ($recovery && preg_match('~\A(?:какие (?:поисковые )?запросы (?:можно |могу )?(?:написать|задать|попробовать)'
-            .'|(?:покажи|приведи|дай) (?:несколько )?пример[ыа]? (?:поисковых )?запросов'
-            .'|what (?:search )?quer(?:y|ies) (?:can|could|should) i (?:write|try|use)'
-            .'|(?:give|show) me (?:some |a few )?(?:example search queries|examples? of (?:search )?queries))\z~iu', $text)) {
+        if (AssistantInformationalReply::asksForExamples($text)) {
             return AssistantIntent::Help;
+        }
+        if (preg_match('~\A(?:(?:создай(?:те)?|собери(?:те)?) (?:мне )?коллекци\pL*|(?:create|make|build) (?:me )?(?:a |the )?collection)\b~iu', $text)) {
+            return AssistantIntent::OrganizeMedia;
         }
         if (preg_match('~\A(?:(?:anything|something|whatever|anything else|картинк\pL*|изображени\pL*|что[- ](?:нибудь|то)|что угодно|anything interesting|something interesting)(?:\s+(?:для .+|for .+|interesting|интересн\pL*))?)\z~iu', $subject)) {
             return AssistantIntent::Clarify;

@@ -97,11 +97,19 @@ node scripts/research/assistant-targeted-visual-freeze.mjs $runs $verify
 node scripts/research/assistant-targeted-visual-metrics.mjs $runs $verify
 ```
 
+2D-1 freezes ordered cards on 20 R4 development inputs and compares four presentations. The read-only replay checks the holdout checksum. A separate loopback run exercises the actual conversation, history and export routes using a temporary SQLite database, fixed fixture retrieval and the local Ollama model via an isolated FastAPI container. The runner uses a fresh directory on each invocation. Share only the local `review/packet.json` and `review/ratings-template.json` with evaluators. Keep the unblinding key, complete transcripts and resource samples in ignored storage.
+
+```powershell
+$runs = 'storage/app/ai-stage-05-04'
+$natural = "$runs/5.4-2d-1-replay"
+./scripts/research/run-assistant-natural.ps1 -Output $natural
+```
+
 Generate the public files locally from verified runs. The projector checks the frozen source and review queue checksums. The local directories follow the repository's existing ignore rules.
 
 ```powershell
 $runs = 'storage/app/ai-stage-05-04'
-node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f" "$runs/5.4-2c-r3a" "$runs/5.4-2c-r3b" "$runs/5.4-2c-r4"
+node scripts/research/assistant-semantic-publication.mjs "$runs/5.4-2c-r1" "$runs/5.4-2c-r2a" "$runs/review-publication" "$runs/5.4-2c-r2b" "$runs/5.4-2c-r2c-1" "$runs/5.4-2c-r2c-2" "$runs/5.4-2c-r2c-2r" "$runs/5.4-2c-r2c-2f" "$runs/5.4-2c-r3a" "$runs/5.4-2c-r3b" "$runs/5.4-2c-r4" $natural
 Get-FileHash "$runs/review-publication/*.json" -Algorithm SHA256
 ```
 

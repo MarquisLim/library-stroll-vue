@@ -361,5 +361,26 @@
       "metrics.json": "c44ea8e958c18a747e456553debf0e5a23ce23108b402d5fa593eab696ea42de",
       "integrity.json": "6270d16cf2690030d539cd4caee824a9b85363d0469ef089633f70f361d8f033"
     }
+  },
+  "r2d1": {
+    "protocol_sha256": "8637d1580bc96a23307af8775eb75b200d12ab79d18feaeb2e84977ff50b15c5",
+    "controls_sha256": "6dcbc6acf2d98380d6fa6e5719f8f6aedb84134be8c265e7cbb6bc245058e0c5",
+    "candidate_plan_sha256": "0251f539eb1032d5f4bf0ab89e239bd33f59459cb50b49fc7758fb3c06482d23",
+    "blind_packet_sha256": "21fc8eb0aec06350454fc9cbc23637d8b03b664d009b3079257a14d85e2d8141",
+    "metrics_sha256": "a19bac8d20dc625c427ca2ff144b3a9a3584a11952b9327d77b9a4cc6ca9879d",
+    "comparisons": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "schema": "grounded-v1",
+    "model": "qwen3:8b",
+    "warm_generation_p95_target_ms": 3000,
+    "holdout_executed": false,
+    "independent_review": "pending",
+    "default_mode": "off",
+    "recommended_experiment": "deterministic",
+    "next": "5.4-2D-2"
   }
 }

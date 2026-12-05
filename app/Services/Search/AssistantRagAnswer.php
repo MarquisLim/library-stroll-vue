@@ -364,7 +364,21 @@ class AssistantRagAnswer
         $selected = array_column($answer, 'source_ref');
         $cards = $preselect ? collect($selected)->mapWithKeys(fn ($ref) => [$ref => $sources->get($ref)]) : $sources->only($selected);
 
+        $claims = [];
+        if ($version === AssistantCanonicalEvidence::SUMMARY && AssistantNaturalClaims::enabled() && $structure !== null) {
+            $conditions = app(AssistantConstraintEvidence::class)->conditions($structure, semantic: true);
+            $referenceById = array_column($references, null, 'artwork_id');
+            foreach ($cards as $source => $artwork) {
+                $offers = AssistantNaturalClaims::search($source, $referenceById[$artwork->id], $decisions[$source] ?? [], $conditions);
+                foreach ($offers as $i => $offer) {
+                    $claims[$i][] = $offer;
+                }
+            }
+            ksort($claims);
+        }
+
         return $this->result('ok', $answer, $cards, $references, $scope ?? [])
+            + ($claims === [] ? [] : ['natural_claims' => array_merge(...$claims)])
             + ($policy === 'grouped' ? ['result_groups' => AssistantSemanticQualification::groups($plan['selections'], $decisions)] : []);
     }
 

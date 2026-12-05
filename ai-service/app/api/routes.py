@@ -31,6 +31,7 @@ from app.schemas.requests import (
     SimilarRequest,
 )
 from app.schemas.query_understanding import QueryUnderstandingPlan, QueryUnderstandingRequest
+from app.schemas.natural_answer import NaturalAnswerPlan, NaturalAnswerRequest
 from app.schemas.responses import (
     AnalyzeResponse,
     ArtworkIndexInspection,
@@ -139,6 +140,30 @@ async def compose_assistant_answer(
         logger.warning("Assistant composition failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=502, detail="assistant_composition_unavailable",
                             headers=assistant_usage_headers(usage)) from None
+
+
+@router.post("/api/v1/assistant/natural-answer", response_model=NaturalAnswerPlan,
+             dependencies=[Depends(require_api_key)])
+async def plan_natural_answer(
+    body: NaturalAnswerRequest,
+    svc: Annotated[ArtworkService, Depends(get_artwork_service)],
+    request: Request,
+    response: Response,
+) -> NaturalAnswerPlan:
+    if not (settings.ai_assistant_enabled and settings.ai_assistant_natural_enabled):
+        raise HTTPException(status_code=404, detail="natural_answer_disabled")
+    usage = {"model_calls": 0}
+    try:
+        plan = await svc.ollama.plan_natural_answer(body, usage)
+    except AssistantComposeBudgetError:
+        raise HTTPException(422, "natural_answer_context_budget", headers=assistant_usage_headers(usage)) from None
+    except (TimeoutError, httpx.TimeoutException):
+        raise HTTPException(504, "natural_answer_timeout", headers=assistant_usage_headers(usage)) from None
+    except (httpx.HTTPError, ValueError, TypeError):
+        raise HTTPException(502, "natural_answer_unavailable", headers=assistant_usage_headers(usage)) from None
+    record_assistant_model(request, response)
+    response.headers.update(assistant_usage_headers(usage))
+    return plan
 
 
 @router.post(

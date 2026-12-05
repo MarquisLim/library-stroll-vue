@@ -32,6 +32,9 @@ final class AssistantConversationExport
                 $assistant = ['role' => 'assistant', 'turn_id' => $turn->id, 'sequence' => $turn->sequence,
                     'created_at' => $turn->created_at->toISOString(), 'status' => $turn->result_status,
                     'answer' => $row['answer'], 'source_status' => $row['source_status'], ...$turn->replyPayload(), ...$turn->contextPayload()];
+                if (isset($row['natural_answer'])) {
+                    $assistant['natural_answer'] = $row['natural_answer'];
+                }
                 $userMessage = ['role' => 'user', 'turn_id' => $turn->id, 'sequence' => $turn->sequence,
                     'created_at' => $turn->created_at->toISOString(), 'query' => AssistantSearchDiagnostics::redactSecrets($turn->user_query),
                     'requested_limit' => $turn->requested_limit];
@@ -74,12 +77,15 @@ final class AssistantConversationExport
     {
         $trace = $extended ? $turn->diagnostics : null;
         $citations = $turn->citations();
+        $natural = $turn->context_state['natural'] ?? null;
+        $references = [...$citations, ...AssistantNaturalAnswer::dependencies($natural)];
         $fallback = $turn->fallback_source_ids ?? [];
         $displayed = $turn->context_state['displayed'] ?? null;
-        $ids = collect([...array_column($citations, 'artwork_id'), ...$fallback, ...array_column($displayed ?? [], 'id'), ...array_column($trace['candidates'] ?? [], 'artwork_id')])
+        $ids = collect([...array_column($references, 'artwork_id'), ...$fallback, ...array_column($displayed ?? [], 'id'), ...array_column($trace['candidates'] ?? [], 'artwork_id')])
             ->unique()->values();
-        $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $citations !== [] || $displayed !== null)->keyBy('id');
-        $restored = $this->sources->restore($citations, $this->sources->resolve($citations, $user, $visible), $turn->user_query, $displayed, $visible);
+        $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $references !== [] || $displayed !== null)->keyBy('id');
+        $resolved = $this->sources->resolve($references, $user, $visible);
+        $restored = $this->sources->restore($citations, $resolved, $turn->user_query, $displayed, $visible);
         if ($displayed === null && $fallback !== []) {
             $restored['sources'] = $visible->only($fallback)->values()->map(
                 fn ($work, $index) => ['source_ref' => 's'.($index + 1), ...AssistantArtworkSearch::card($work)],
@@ -99,6 +105,7 @@ final class AssistantConversationExport
             $fact['text'] = $fact['fact_ref'] === 'f7' ? '[атрибуция скрыта]' : AssistantSearchDiagnostics::publicText($fact['text'], 500);
         }
         unset($fact);
+        $restored += AssistantNaturalAnswer::render($natural, $restored, $resolved, export: true);
 
         $row = $restored + array_fill_keys(['metadata', 'diagnostics', 'rag', 'performance', 'configuration', 'errors'], null);
         if ($trace === null) {

@@ -1,0 +1,27 @@
+{
+  "version": "5.4-2d-1-v1",
+  "development_only": true,
+  "fixed_profile": "Hybrid + Reserve / D1 / vision-summary-v2 / Strict / ranked / R3A",
+  "frozen_queries": 20,
+  "profiles": {"A":"legacy", "B":"deterministic", "C":"planned", "D":"adaptive"},
+  "warm_generation_p95_ms": 3000,
+  "wire_timeout_ms": 3200,
+  "max_claims": 3,
+  "holdout": {"scenarios":16,"execute":false},
+  "dialogues": [
+    {"name":"information_ru","queries":["Привет","Что ты умеешь?","Как искать?","Какие запросы можно написать?","Спасибо","Покажи видео","Создай коллекцию"]},
+    {"name":"information_en","queries":["Hello","What can you do?","How do I search?","What queries can I write?","Thanks","Show me videos","Create a collection"]},
+    {"name":"previous_ru","queries":["Найди птиц рядом с водой","Опиши первую картинку","Чем отличаются первая и вторая?","Кто автор этой работы?","В каком году она создана?"]},
+    {"name":"previous_en","queries":["Find birds by water","Describe the first image","Compare the first and second images","Who created this work?","What year was it created?"]},
+    {"name":"context_ru","queries":["Найди птиц рядом с водой","Теперь только красных","Покажи ещё","Теперь найди тарелки","Опиши её"]},
+    {"name":"context_en","queries":["Find birds by water","Only red ones","Show more","Now find plates","Describe it"]},
+    {"name":"refusals_mixed","queries":["Find astronauts","Хочу фото на жёлтом фоне","Find птиц у воды"]}
+  ],
+  "blind_review": {
+    "unit":"query, effective context if necessary, fixed cards and verified reference facts, one anonymized answer",
+    "scale":{"0":"incorrect", "1":"usable with a concrete flaw", "2":"appropriate"},
+    "dimensions":["naturalness","relevance_to_question","grammar","brevity","locale","grounded_claims","citation_integrity","retained_limitations","unnecessary_claims","refusal","contextual_usefulness"],
+    "independent_ratings":"pending",
+    "seed":"grounded-v1-blind-2026-12-05"
+  }
+}
