@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Services\AiService\AssistantIntentClassifier;
+use App\Services\AiService\AssistantQueryRules;
 use Illuminate\Support\Str;
 
 class AssistantIntentRouter
@@ -36,7 +37,9 @@ class AssistantIntentRouter
     public function dialogueRule(string $query): ?AssistantIntent
     {
         $text = trim(Str::squish($query), " \t.!?…");
-        $subject = preg_replace('~\A(?:'.self::GREETING.')\b[\s,!.—-]+~iu', '', $text);
+        $recovery = config('ai.assistant_query_recovery_enabled');
+        $request = $recovery ? preg_replace('~\A(?:'.AssistantQueryRules::SWITCH_CUE.')[,\s]+~iu', '', $text) : $text;
+        $subject = preg_replace('~\A(?:'.self::GREETING.')\b[\s,!.—-]+~iu', '', $request);
         $subject = preg_replace('~\A(?:(?:пожалуйста|please)[,\s]+)?(?:'.self::REQUEST.')\s+~iu', '', $subject);
         if ($known = $this->obvious($text, $subject)) {
             return $known;
@@ -54,14 +57,31 @@ class AssistantIntentRouter
         if (preg_match('~\A(?:как (?:здесь )?(?:искать|пользоваться)(?: ассистентом)?|помоги с поиском|how (?:do i|can i) (?:search|use (?:this|the assistant)))\z~iu', $text)) {
             return AssistantIntent::Help;
         }
+        if ($recovery && preg_match('~\A(?:какие (?:поисковые )?запросы (?:можно |могу )?(?:написать|задать|попробовать)'
+            .'|(?:покажи|приведи|дай) (?:несколько )?пример[ыа]? (?:поисковых )?запросов'
+            .'|what (?:search )?quer(?:y|ies) (?:can|could|should) i (?:write|try|use)'
+            .'|(?:give|show) me (?:some |a few )?(?:example search queries|examples? of (?:search )?queries))\z~iu', $text)) {
+            return AssistantIntent::Help;
+        }
         if (preg_match('~\A(?:(?:anything|something|whatever|anything else|картинк\pL*|изображени\pL*|что[- ](?:нибудь|то)|что угодно|anything interesting|something interesting)(?:\s+(?:для .+|for .+|interesting|интересн\pL*))?)\z~iu', $subject)) {
             return AssistantIntent::Clarify;
         }
         if (preg_match('~\A(?:пейзаж\pL*|портрет\pL*|акварел\pL*|landscapes?|portraits?|watercolou?rs?|paintings?)\z~iu', $subject)) {
             return AssistantIntent::SearchMedia;
         }
+        if ($recovery && AssistantQueryRules::parse($query) !== null) {
+            return AssistantIntent::SearchMedia;
+        }
 
         return null;
+    }
+
+    public function independentRequest(string $query): bool
+    {
+        $text = trim(Str::squish($query), " \t.!?…");
+        $text = preg_replace('~\A(?:'.AssistantQueryRules::SWITCH_CUE.')[,\s]+~iu', '', $text);
+
+        return preg_match('~\A(?:(?:пожалуйста|please)[,\s]+)?(?:'.self::REQUEST.')[,\s]+\S~iu', $text) === 1;
     }
 
     private function obvious(string $text, string $subject): ?AssistantIntent

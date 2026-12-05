@@ -147,6 +147,29 @@ final class AssistantConstraintTerms
         return $forms;
     }
 
+    public static function semanticMedia(string $text): array
+    {
+        $label = self::normalize($text);
+        foreach (['photograph' => 'photos photographs фотографию фотографии фотографий снимки',
+            'drawing' => 'наброски рисунков рисунка', 'illustration' => 'иллюстрацию иллюстраций'] as $format => $inflections) {
+            if (in_array($label, explode(' ', $inflections), true)) {
+                return self::forms('media', $format);
+            }
+        }
+
+        return self::forms('media', $text);
+    }
+
+    public static function semanticColor(string $kind, string $text): array
+    {
+        $label = self::normalize($text);
+        $plural = ['красных' => 'red', 'синих' => 'blue', 'голубых' => 'blue', 'желтых' => 'yellow', 'зеленых' => 'green',
+            'белых' => 'white', 'черных' => 'black', 'серых' => 'gray', 'розовых' => 'pink', 'оранжевых' => 'orange',
+            'фиолетовых' => 'purple', 'коричневых' => 'brown'];
+
+        return self::forms($kind, $plural[$label] ?? $text);
+    }
+
     public static function alternativeSubjects(array $forms): array
     {
         $groups = array_map(fn ($group) => [...$group[0], ...$group[1]], self::subjectGroups());

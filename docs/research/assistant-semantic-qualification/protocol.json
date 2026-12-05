@@ -53,5 +53,52 @@
       "C_oracle",
       "C_oracle_packed"
     ]
+  },
+  "r2b": {
+    "development_sha256": "4f4223bd186ae3f13a7ed68c5b9b3a1cd1a54023bd13a75153acc9540fdc6e56",
+    "frozen_r2a_sha256": "155b79c0dfa999462c69475f3459f1e1a500926bcd19694ba9e2dd8a91f9998f",
+    "frozen_r2a_cases": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D07",
+      "D08",
+      "C01",
+      "C02",
+      "C03",
+      "C08",
+      "C10"
+    ],
+    "parser_controls": [
+      "N01",
+      "N02",
+      "N03",
+      "N04",
+      "N05",
+      "N06",
+      "N07",
+      "N08"
+    ],
+    "dialogue_cases": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "N09",
+      "N10",
+      "N11",
+      "N12",
+      "N13"
+    ],
+    "profiles": [
+      "A",
+      "B",
+      "C",
+      "Oracle"
+    ],
+    "holdout_executed": false
   }
 }

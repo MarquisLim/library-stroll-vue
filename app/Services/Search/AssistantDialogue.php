@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\Artwork;
 use App\Models\AssistantTurn;
 use App\Models\User;
+use App\Services\AiService\AssistantQueryRules;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use Illuminate\Support\Collection;
@@ -58,7 +59,9 @@ final class AssistantDialogue
             return $plan['theme'] === null ? [...$plan, 'reason' => 'missing_topic']
                 : [...$plan, 'action' => 'continue_search', 'intent' => AssistantIntent::Followup];
         }
-        if (($edit = AssistantSearchTopic::edit($query)) !== null) {
+        $recovery = config('ai.assistant_query_recovery_enabled');
+        $standaloneBackground = $recovery && $plan['theme'] === null && AssistantQueryRules::backgroundOnly($query);
+        if (! $standaloneBackground && ($edit = AssistantSearchTopic::edit($query)) !== null) {
             if ($plan['theme'] === null) {
                 return [...$plan, 'reason' => 'missing_topic'];
             }
@@ -73,7 +76,8 @@ final class AssistantDialogue
         if ($rule !== null) {
             $plan = $this->intent($plan, $rule, $query);
         } else {
-            $previousSubject = isset($plan['theme']['effective']) ? Str::limit($plan['theme']['effective'], 160, '') : null;
+            $previousSubject = isset($plan['theme']['effective']) && ! ($recovery && $this->router->independentRequest($query))
+                ? Str::limit($plan['theme']['effective'], 160, '') : null;
             $plan['classification'] = $this->router->route($query, $previousSubject);
             $plan = $this->intent($plan, $plan['classification']['intent'], $query);
         }

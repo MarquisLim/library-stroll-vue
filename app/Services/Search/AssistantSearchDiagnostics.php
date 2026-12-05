@@ -32,6 +32,7 @@ final class AssistantSearchDiagnostics
         $this->started = hrtime(true);
         $flags = ['enabled', 'assistant_enabled', 'assistant_llm_enabled', 'assistant_rag_enabled',
             'assistant_rag_selection_enabled', 'assistant_rag_evidence_enabled', 'assistant_rag_semantic_qualification_enabled',
+            'assistant_query_recovery_enabled',
             'assistant_history_enabled', 'assistant_context_enabled', 'assistant_intent_routing_enabled', 'assistant_dialogue_v2_enabled', 'assistant_debug_enabled', 'rerank_enabled',
             'assistant_query_understanding_enabled',
             'assistant_lexical_metadata_enabled',

@@ -105,3 +105,20 @@ def test_semantic_profile_reuses_guarded_parser_without_enabling_query_routing(a
     monkeypatch.setattr(settings, "ai_assistant_rag_enabled", False)
     assert assistant.post(PATH, json={"query": QUERY}, headers=HEADERS).status_code == 404
     assert generate.call_count == 1
+
+
+def test_recovery_prompt_requires_explicit_opt_in_and_preserves_grounding(assistant, generate, monkeypatch):
+    data = {"query": "Red backdrop", "profile": "recovery"}
+    assert assistant.post(PATH, json=data, headers=HEADERS).status_code == 404
+    monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
+    plan = {"objects": [], "conditions": [{"kind": "background_color", "text": "Red"}], "ambiguities": []}
+    generate.mock(return_value=model_reply(plan))
+
+    assert assistant.post(PATH, json=data, headers=HEADERS).json() == plan
+    request = json.loads(generate.calls[0].request.content)
+    assert "A named subject" in request["prompt"] and '"profile"' not in request["prompt"]
+    plan["conditions"].append({"kind": "background_color", "text": "red"})
+    generate.mock(return_value=model_reply(plan))
+    response = assistant.post(PATH, json=data, headers=HEADERS)
+    assert response.status_code == 502
+    assert response.json() == {"detail": "assistant_query_understanding_invalid_result"}

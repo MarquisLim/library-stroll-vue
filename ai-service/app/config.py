@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ai_assistant_dialogue_v2_enabled: bool = False
     ai_assistant_intent_routing_enabled: bool = False
     ai_assistant_query_understanding_enabled: bool = False
+    ai_assistant_query_recovery_enabled: bool = False
     ai_assistant_rag_semantic_qualification_enabled: bool = False
 
     ollama_base_url: str = "http://127.0.0.1:11434"

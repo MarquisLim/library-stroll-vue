@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cohort": "development",
+  "frozen_r2a_cases": ["D01", "D02", "D03", "D04", "D07", "D08", "C01", "C02", "C03", "C08", "C10"],
+  "parser_controls": [
+    {"id":"N01","query":"Ищу две синие чашки","structure":{"objects":[{"name":"чашки","count":{"op":"exact","text":"две","n":2}}],"conditions":[{"kind":"color","text":"синие","target":1}],"ambiguities":[]}},
+    {"id":"N02","query":"Please look for boats below a bridge.","structure":{"objects":[{"name":"boats"},{"name":"bridge","role":"additional"}],"conditions":[{"kind":"relation","text":"below","target":1,"other":2}],"ambiguities":[]}},
+    {"id":"N03","query":"Найди лодки без весла","structure":{"objects":[{"name":"лодки"}],"conditions":[{"kind":"presence","text":"весла","mode":"excluded","cue":"без"}],"ambiguities":[]}},
+    {"id":"N04","query":"Red vases, preferably watercolor","structure":{"objects":[{"name":"vases"}],"conditions":[{"kind":"color","text":"Red","target":1},{"kind":"style","text":"watercolor","mode":"preferred","cue":"preferably"}],"ambiguities":[]}},
+    {"id":"N05","query":"Нужны иллюстрации лис возле ограды","structure":{"objects":[{"name":"лис"},{"name":"ограды","role":"additional"}],"conditions":[{"kind":"media","text":"иллюстрации"},{"kind":"relation","text":"возле","target":1,"other":2}],"ambiguities":[]}},
+    {"id":"N06","query":"Green backdrop","structure":{"objects":[],"conditions":[{"kind":"background_color","text":"Green backdrop"}],"ambiguities":[]}},
+    {"id":"N07","query":"Show at least three bowls","structure":{"objects":[{"name":"bowls","count":{"op":"at_least","text":"at least three","n":3}}],"conditions":[],"ambiguities":[]}},
+    {"id":"N08","query":"Фотографии на сером фоне","structure":{"objects":[],"conditions":[{"kind":"media","text":"Фотографии"},{"kind":"background_color","text":"сером"}],"ambiguities":[]}}
+  ],
+  "dialogue": [
+    {"id":"R01","turns":[["Найди птиц","new_search"],["Теперь найди тарелки","new_search"]]},
+    {"id":"R02","turns":[["Найди птиц у воды","new_search"],["Найди наряды","new_search"]]},
+    {"id":"R03","turns":[["Жёлтый фон","new_search"]]},
+    {"id":"R04","turns":[["Yellow background","new_search"]]},
+    {"id":"R05","turns":[["Покажи птиц","new_search"],["Только красных","refine_search"],["Покажи ещё","continue_search"]]},
+    {"id":"R06","turns":[["Что ты умеешь?","informational","ru.capabilities"],["Какие запросы можно написать?","informational","ru.help"]]},
+    {"id":"N09","turns":[["Please find bowls","new_search"],["Only blue ones","refine_search"],["Show me more","continue_search"],["Now find vases","new_search"]]},
+    {"id":"N10","turns":[["What can you do?","informational","en.capabilities"],["Give me some example search queries","informational","en.help"]]},
+    {"id":"N11","turns":[["Только зелёных","clarify"]]},
+    {"id":"N12","turns":[["Покажи вазы","new_search"],["Зелёный фон","refine_search"],["Найди фотографии кораблей","new_search"]]},
+    {"id":"N13","turns":[["Find a video about bridges","informational","en.unsupported_media"]]}
+  ]
+}

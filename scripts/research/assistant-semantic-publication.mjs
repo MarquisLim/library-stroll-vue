@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const [r1, r2, output] = process.argv.slice(2)
-if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A and an empty publication directory')
+const [r1, r2, output, r2b] = process.argv.slice(2)
+if (!r1 || !r2 || !output) throw Error('Pass local R1, local R2A, an empty publication directory and optionally local R2B')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = (dir, name) => readFileSync(join(dir, name))
 const json = bytes => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
@@ -34,7 +34,7 @@ const digest = value => {
     return value
 }
 const ids = list => list.map(id => {
-    assert.match(id, /^(D|C)\d{2}$/)
+    assert.match(id, /^[DCNR]\d{2}$/)
     return id
 })
 const ratio = value => keys(value, ['numerator', 'denominator'])
@@ -73,6 +73,38 @@ const files = {
             verified_originals: number(r2Summary.verified_originals),
         },
     },
+}
+if (r2b) {
+    const bytes = readFileSync(new URL('assistant-query-recovery-cases.json', import.meta.url))
+    const protocol = json(bytes)
+    const run = json(read(r2b, 'metrics.json'))
+    assert.equal(sha(bytes), read(r2b, 'development.sha256').toString('utf8').trim())
+    assert.deepEqual(protocol.frozen_r2a_cases, r2Protocol.cases.map(row => row.id))
+    const records = (record, names, project) => Object.fromEntries(names.map(name => [name, project(record[name])]))
+    const parserRates = ['valid', 'primary', 'additional', 'condition_type', 'binding', 'required_coverage', 'excess_ambiguity', 'coverage_complete']
+    const qualificationRates = ['full_precision', 'retained_full', 'irrelevant', 'semantic_refusals', 'unknown', 'fallback', 'false_supported']
+    const profiles = ['A', 'B', 'C', 'Oracle']
+    files['protocol.json'].r2b = {
+        development_sha256: digest(sha(bytes)), frozen_r2a_sha256: digest(sha(read(r2, 'frozen-inputs.json'))),
+        frozen_r2a_cases: ids(protocol.frozen_r2a_cases), parser_controls: ids(protocol.parser_controls.map(row => row.id)),
+        dialogue_cases: ids(protocol.dialogue.map(row => row.id)), profiles, holdout_executed: false,
+    }
+    files['aggregates.json'].r2b = {
+        parser: records(run.parser, ['frozen', 'new_controls'], cohort => records(cohort, profiles, row => ({
+            ...records(row, parserRates, ratio), ...keys(row, ['llm_calls', 'rule_cases']),
+            measured_model: row.measured_model.n > 0 ? latency(row.measured_model) : null,
+            measured_rules: latency(row.measured_rules), component_budget: latency(row.component_budget),
+        }))),
+        qualifications: records(run.qualifications, [...profiles, 'R2A'], variant => records(variant,
+            ['canonical', 'packed', 'vision'], row => ({
+                ...records(row, qualificationRates, ratio), ...keys(row, ['shown', 'supported_cards', 'partial_cards']),
+                measured_qualification: latency(row.measured_qualification), estimated_pipeline: latency(row.estimated_pipeline),
+            }))),
+        dialogue: records(run.dialogue, ['A', 'C'], row => ({
+            correct: ratio(row.correct), llm_calls: number(row.llm_calls), measured_route: latency(row.measured_route),
+        })),
+        ...keys(run, ['verified_originals', 'vision_expanded']),
+    }
 }
 mkdirSync(output, { recursive: true })
 const sums = Object.entries(files).map(([name, data]) => {

@@ -344,5 +344,1074 @@
       }
     },
     "verified_originals": 52
+  },
+  "r2b": {
+    "parser": {
+      "frozen": {
+        "A": {
+          "valid": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "primary": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "additional": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "condition_type": {
+            "numerator": 6,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 2,
+            "denominator": 7
+          },
+          "required_coverage": {
+            "numerator": 15,
+            "denominator": 23
+          },
+          "excess_ambiguity": {
+            "numerator": 1,
+            "denominator": 11
+          },
+          "coverage_complete": {
+            "numerator": 7,
+            "denominator": 11
+          },
+          "llm_calls": 11,
+          "rule_cases": 0,
+          "measured_model": {
+            "n": 11,
+            "p50_ms": 585.339,
+            "p95_ms": 3012.132
+          },
+          "measured_rules": null,
+          "component_budget": {
+            "n": 11,
+            "p50_ms": 585.339,
+            "p95_ms": 3012.132
+          }
+        },
+        "B": {
+          "valid": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "primary": {
+            "numerator": 6,
+            "denominator": 11
+          },
+          "additional": {
+            "numerator": 7,
+            "denominator": 11
+          },
+          "condition_type": {
+            "numerator": 5,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 3,
+            "denominator": 7
+          },
+          "required_coverage": {
+            "numerator": 13,
+            "denominator": 23
+          },
+          "excess_ambiguity": {
+            "numerator": 1,
+            "denominator": 11
+          },
+          "coverage_complete": {
+            "numerator": 5,
+            "denominator": 11
+          },
+          "llm_calls": 11,
+          "rule_cases": 0,
+          "measured_model": {
+            "n": 11,
+            "p50_ms": 639.449,
+            "p95_ms": 1374.106
+          },
+          "measured_rules": null,
+          "component_budget": {
+            "n": 11,
+            "p50_ms": 639.449,
+            "p95_ms": 1374.106
+          }
+        },
+        "C": {
+          "valid": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "primary": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "additional": {
+            "numerator": 10,
+            "denominator": 11
+          },
+          "condition_type": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 3,
+            "denominator": 7
+          },
+          "required_coverage": {
+            "numerator": 17,
+            "denominator": 23
+          },
+          "excess_ambiguity": {
+            "numerator": 1,
+            "denominator": 11
+          },
+          "coverage_complete": {
+            "numerator": 9,
+            "denominator": 11
+          },
+          "llm_calls": 3,
+          "rule_cases": 8,
+          "measured_model": {
+            "n": 3,
+            "p50_ms": 639.449,
+            "p95_ms": 1374.106
+          },
+          "measured_rules": {
+            "n": 11,
+            "p50_ms": 0.096,
+            "p95_ms": 14.328
+          },
+          "component_budget": {
+            "n": 11,
+            "p50_ms": 0.177,
+            "p95_ms": 1374.136
+          }
+        },
+        "Oracle": {
+          "valid": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "primary": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "additional": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "condition_type": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 7,
+            "denominator": 7
+          },
+          "required_coverage": {
+            "numerator": 23,
+            "denominator": 23
+          },
+          "excess_ambiguity": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "coverage_complete": {
+            "numerator": 11,
+            "denominator": 11
+          },
+          "llm_calls": 0,
+          "rule_cases": 0,
+          "measured_model": null,
+          "measured_rules": null,
+          "component_budget": {
+            "n": 11,
+            "p50_ms": 0,
+            "p95_ms": 0
+          }
+        }
+      },
+      "new_controls": {
+        "A": {
+          "valid": {
+            "numerator": 5,
+            "denominator": 8
+          },
+          "primary": {
+            "numerator": 5,
+            "denominator": 8
+          },
+          "additional": {
+            "numerator": 5,
+            "denominator": 8
+          },
+          "condition_type": {
+            "numerator": 5,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 1,
+            "denominator": 4
+          },
+          "required_coverage": {
+            "numerator": 8,
+            "denominator": 19
+          },
+          "excess_ambiguity": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "coverage_complete": {
+            "numerator": 3,
+            "denominator": 8
+          },
+          "llm_calls": 8,
+          "rule_cases": 0,
+          "measured_model": {
+            "n": 8,
+            "p50_ms": 798.926,
+            "p95_ms": 1206.027
+          },
+          "measured_rules": null,
+          "component_budget": {
+            "n": 8,
+            "p50_ms": 798.926,
+            "p95_ms": 1206.027
+          }
+        },
+        "B": {
+          "valid": {
+            "numerator": 6,
+            "denominator": 8
+          },
+          "primary": {
+            "numerator": 3,
+            "denominator": 8
+          },
+          "additional": {
+            "numerator": 2,
+            "denominator": 8
+          },
+          "condition_type": {
+            "numerator": 7,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "required_coverage": {
+            "numerator": 11,
+            "denominator": 19
+          },
+          "excess_ambiguity": {
+            "numerator": 1,
+            "denominator": 8
+          },
+          "coverage_complete": {
+            "numerator": 3,
+            "denominator": 8
+          },
+          "llm_calls": 8,
+          "rule_cases": 0,
+          "measured_model": {
+            "n": 8,
+            "p50_ms": 830.3,
+            "p95_ms": 1113.281
+          },
+          "measured_rules": null,
+          "component_budget": {
+            "n": 8,
+            "p50_ms": 830.3,
+            "p95_ms": 1113.281
+          }
+        },
+        "C": {
+          "valid": {
+            "numerator": 8,
+            "denominator": 8
+          },
+          "primary": {
+            "numerator": 7,
+            "denominator": 8
+          },
+          "additional": {
+            "numerator": 7,
+            "denominator": 8
+          },
+          "condition_type": {
+            "numerator": 11,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "required_coverage": {
+            "numerator": 17,
+            "denominator": 19
+          },
+          "excess_ambiguity": {
+            "numerator": 1,
+            "denominator": 8
+          },
+          "coverage_complete": {
+            "numerator": 7,
+            "denominator": 8
+          },
+          "llm_calls": 1,
+          "rule_cases": 7,
+          "measured_model": {
+            "n": 1,
+            "p50_ms": 1113.281,
+            "p95_ms": 1113.281
+          },
+          "measured_rules": {
+            "n": 8,
+            "p50_ms": 0.145,
+            "p95_ms": 0.411
+          },
+          "component_budget": {
+            "n": 8,
+            "p50_ms": 0.196,
+            "p95_ms": 1113.3899999999999
+          }
+        },
+        "Oracle": {
+          "valid": {
+            "numerator": 8,
+            "denominator": 8
+          },
+          "primary": {
+            "numerator": 8,
+            "denominator": 8
+          },
+          "additional": {
+            "numerator": 8,
+            "denominator": 8
+          },
+          "condition_type": {
+            "numerator": 12,
+            "denominator": 12
+          },
+          "binding": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "required_coverage": {
+            "numerator": 19,
+            "denominator": 19
+          },
+          "excess_ambiguity": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "coverage_complete": {
+            "numerator": 8,
+            "denominator": 8
+          },
+          "llm_calls": 0,
+          "rule_cases": 0,
+          "measured_model": null,
+          "measured_rules": null,
+          "component_budget": {
+            "n": 8,
+            "p50_ms": 0,
+            "p95_ms": 0
+          }
+        }
+      }
+    },
+    "qualifications": {
+      "A": {
+        "canonical": {
+          "full_precision": {
+            "numerator": 5,
+            "denominator": 8
+          },
+          "retained_full": {
+            "numerator": 5,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 67,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "shown": 8,
+          "supported_cards": 5,
+          "partial_cards": 3,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.541,
+            "p95_ms": 3.556
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2679.413,
+            "p95_ms": 4980.886
+          }
+        },
+        "packed": {
+          "full_precision": {
+            "numerator": 5,
+            "denominator": 6
+          },
+          "retained_full": {
+            "numerator": 5,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 6
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 98,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "shown": 6,
+          "supported_cards": 5,
+          "partial_cards": 1,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 3.06,
+            "p95_ms": 4.12
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2679.468,
+            "p95_ms": 4980.6900000000005
+          }
+        },
+        "vision": {
+          "full_precision": {
+            "numerator": 5,
+            "denominator": 8
+          },
+          "retained_full": {
+            "numerator": 5,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 62,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "shown": 8,
+          "supported_cards": 5,
+          "partial_cards": 3,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.715,
+            "p95_ms": 4.269
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2679.6469999999995,
+            "p95_ms": 4980.795
+          }
+        }
+      },
+      "B": {
+        "canonical": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 5
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 79,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "shown": 5,
+          "supported_cards": 2,
+          "partial_cards": 3,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.005,
+            "p95_ms": 4.446
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2782.46,
+            "p95_ms": 2973.92
+          }
+        },
+        "packed": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 5
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 97,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "shown": 5,
+          "supported_cards": 0,
+          "partial_cards": 5,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.491,
+            "p95_ms": 5.099
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2783.8390000000004,
+            "p95_ms": 2974.549
+          }
+        },
+        "vision": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 5
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 75,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "shown": 5,
+          "supported_cards": 2,
+          "partial_cards": 3,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.551,
+            "p95_ms": 5.228
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2783.135,
+            "p95_ms": 2973.645
+          }
+        }
+      },
+      "C": {
+        "canonical": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 15
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 56,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "shown": 15,
+          "supported_cards": 9,
+          "partial_cards": 6,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.753,
+            "p95_ms": 3.938
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2137.051,
+            "p95_ms": 2748.2400000000002
+          }
+        },
+        "packed": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 15
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 81,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "shown": 15,
+          "supported_cards": 5,
+          "partial_cards": 10,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 3.22,
+            "p95_ms": 5.105
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2136.994,
+            "p95_ms": 2749.447
+          }
+        },
+        "vision": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 15
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 15
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 52,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "shown": 15,
+          "supported_cards": 9,
+          "partial_cards": 6,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 4.006,
+            "p95_ms": 5.413
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2137.076,
+            "p95_ms": 2750.031
+          }
+        }
+      },
+      "Oracle": {
+        "canonical": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 18
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 18
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 45,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "shown": 18,
+          "supported_cards": 9,
+          "partial_cards": 9,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.528,
+            "p95_ms": 3.244
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2108.502,
+            "p95_ms": 2299.7580000000003
+          }
+        },
+        "packed": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 16
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 16
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 78,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 5
+          },
+          "shown": 16,
+          "supported_cards": 5,
+          "partial_cards": 11,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.948,
+            "p95_ms": 4.37
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2109.6879999999996,
+            "p95_ms": 2299.842
+          }
+        },
+        "vision": {
+          "full_precision": {
+            "numerator": 9,
+            "denominator": 18
+          },
+          "retained_full": {
+            "numerator": 9,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 18
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 40,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 9
+          },
+          "shown": 18,
+          "supported_cards": 9,
+          "partial_cards": 9,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 3.445,
+            "p95_ms": 4.459
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2110.3909999999996,
+            "p95_ms": 2299.8830000000003
+          }
+        }
+      },
+      "R2A": {
+        "canonical": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 8
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 66,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "shown": 8,
+          "supported_cards": 0,
+          "partial_cards": 8,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 1.942,
+            "p95_ms": 2.909
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2686.877,
+            "p95_ms": 4985.736
+          }
+        },
+        "packed": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 6
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 6
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 94,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "shown": 6,
+          "supported_cards": 0,
+          "partial_cards": 6,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.868,
+            "p95_ms": 4.427
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2688.395,
+            "p95_ms": 4986.317
+          }
+        },
+        "vision": {
+          "full_precision": {
+            "numerator": 2,
+            "denominator": 8
+          },
+          "retained_full": {
+            "numerator": 2,
+            "denominator": 9
+          },
+          "irrelevant": {
+            "numerator": 0,
+            "denominator": 8
+          },
+          "semantic_refusals": {
+            "numerator": 5,
+            "denominator": 5
+          },
+          "unknown": {
+            "numerator": 61,
+            "denominator": 107
+          },
+          "fallback": {
+            "numerator": 0,
+            "denominator": 11
+          },
+          "false_supported": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "shown": 8,
+          "supported_cards": 0,
+          "partial_cards": 8,
+          "measured_qualification": {
+            "n": 11,
+            "p50_ms": 2.352,
+            "p95_ms": 4.42
+          },
+          "estimated_pipeline": {
+            "n": 11,
+            "p50_ms": 2688.3289999999997,
+            "p95_ms": 4986.543000000001
+          }
+        }
+      }
+    },
+    "dialogue": {
+      "A": {
+        "correct": {
+          "numerator": 15,
+          "denominator": 22
+        },
+        "llm_calls": 13,
+        "measured_route": {
+          "n": 22,
+          "p50_ms": 164.807,
+          "p95_ms": 240.269
+        }
+      },
+      "C": {
+        "correct": {
+          "numerator": 22,
+          "denominator": 22
+        },
+        "llm_calls": 0,
+        "measured_route": {
+          "n": 22,
+          "p50_ms": 0.206,
+          "p95_ms": 0.404
+        }
+      }
+    },
+    "verified_originals": 52,
+    "vision_expanded": 91
   }
 }

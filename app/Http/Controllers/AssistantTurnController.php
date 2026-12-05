@@ -83,6 +83,7 @@ class AssistantTurnController extends Controller
                 }
             }
             $structure = null;
+            $parsed = null;
             if ($intent === AssistantIntent::SearchMedia && config('ai.assistant_query_understanding_enabled')) {
                 $started = $trace ? hrtime(true) : 0;
                 $parsed = $understanding->extract($query);
@@ -93,7 +94,7 @@ class AssistantTurnController extends Controller
             $selected = $action === 'use_previous' ? array_intersect_key($allowed, array_fill_keys($plan['source_refs'], true)) : [];
             $result = match ($action) {
                 'use_previous' => $rag->previous($query, $limit, $user, array_merge(...array_values($selected))),
-                'new_search' => $rag->search($query, $limit, $user, $structure),
+                'new_search' => $rag->search($query, $limit, $user, $structure, structureAttempted: $parsed !== null),
                 default => ['status' => $replyCode === null ? 'clarification_required' : 'informational',
                     'answer' => [], 'sources' => [], 'references' => [], 'scope' => []],
             };

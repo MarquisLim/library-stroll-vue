@@ -136,6 +136,69 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(5);
     }
 
+    public function test_recovery_starts_new_topics_and_handles_examples_without_search(): void
+    {
+        config(['ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_query_recovery_enabled' => true]);
+        $search = $this->mock(HybridSearchService::class);
+        foreach (['Найди птиц', 'Теперь найди тарелки', 'Найди птиц у воды', 'Найди наряды'] as $query) {
+            $search->shouldReceive('search')->once()->ordered()->with($query, ['type' => 'image'], 1, 20)
+                ->andReturn(['artworks' => collect(), 'total' => 0]);
+        }
+        Http::fake();
+        $this->actingAs($this->owner);
+        foreach (['Найди птиц', 'Теперь найди тарелки', 'Найди птиц у воды', 'Найди наряды'] as $query) {
+            $this->postJson($this->url(), ['query' => $query])->assertCreated()
+                ->assertJsonPath('status', 'no_results');
+        }
+        $capabilities = $this->postJson($this->url(), ['query' => 'Что ты умеешь?'])
+            ->assertCreated()->assertJsonPath('reply.code', 'ru.capabilities')->json('reply.text');
+        $examples = $this->postJson($this->url(), ['query' => 'Какие запросы можно написать?'])
+            ->assertCreated()->assertJsonPath('reply.code', 'ru.help')->json('reply.text');
+        $this->assertNotSame($capabilities, $examples);
+        Http::assertNothingSent();
+    }
+
+    public function test_recovery_qualifies_the_effective_refinement_and_keeps_it_on_continuation(): void
+    {
+        config(['ai.assistant_dialogue_v2_enabled' => true, 'ai.assistant_query_recovery_enabled' => true,
+            'ai.assistant_rag_selection_enabled' => true, 'ai.assistant_rag_semantic_qualification_enabled' => true]);
+        $work = $this->image('Red bird');
+        $work->aiMetadata()->create(['status' => 'indexed', 'content_hash' => app(ArtworkIndexingService::class)->contentHash($work),
+            'source_media_uuid' => $work->getFirstMedia('artworks')->uuid, 'vision_model' => 'vision-fixture',
+            'summary' => 'A red bird sits on a branch.', 'objects' => ['bird']]);
+        $search = $this->mock(HybridSearchService::class);
+        $search->shouldReceive('search')->once()->ordered()->with('Покажи птиц', ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        $search->shouldReceive('search')->twice()->ordered()->with('Покажи птиц, красных', ['type' => 'image'], 1, 20)
+            ->andReturn(['artworks' => collect([$work]), 'total' => 1]);
+        Http::fake([self::COMPOSE => Http::response($this->plan('s1', 'f1'))]);
+        $this->actingAs($this->owner);
+        foreach (['Покажи птиц', 'Только красных'] as $query) {
+            $this->postJson($this->url(), ['query' => $query])->assertCreated()
+                ->assertJsonPath('answer.0.match', 'supported');
+        }
+        $this->postJson($this->url(), ['query' => 'Покажи ещё'])->assertCreated()->assertJsonPath('status', 'no_results');
+        $last = $this->conversation->turns()->orderByDesc('sequence')->firstOrFail();
+        $this->assertSame('Покажи птиц, красных', $last->context_state['theme']['effective']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_failed_legacy_structure_extraction_is_not_repeated_at_composition(): void
+    {
+        config(['ai.assistant_intent_routing_enabled' => true, 'ai.assistant_query_understanding_enabled' => true,
+            'ai.assistant_query_recovery_enabled' => true, 'ai.assistant_rag_selection_enabled' => true,
+            'ai.assistant_rag_semantic_qualification_enabled' => true]);
+        $this->search(self::FIRST, [$this->image('Bird')]);
+        Http::fake([
+            'http://ai.test/api/v1/assistant/classify-intent' => Http::response(['intent' => 'search_media']),
+            'http://ai.test/api/v1/assistant/understand-query' => Http::response([], 502),
+            self::COMPOSE => Http::response($this->plan('s1', 'f1')),
+        ]);
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => self::FIRST])->assertCreated()
+            ->assertJsonPath('status', 'qualification_unavailable')->assertJsonPath('sources', []);
+        Http::assertSentCount(3);
+    }
+
     public function test_dialogue_profile_reopens_fallback_cards_without_renumbering_and_checks_current_metadata(): void
     {
         config(['ai.assistant_dialogue_v2_enabled' => true]);

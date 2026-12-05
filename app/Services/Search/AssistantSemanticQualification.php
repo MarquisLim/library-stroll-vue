@@ -2,11 +2,13 @@
 
 namespace App\Services\Search;
 
+use App\Services\AiService\AssistantQueryCoverage;
+
 final class AssistantSemanticQualification
 {
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
-    public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false): array
+    public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false): array
     {
         $conditions = array_filter($this->evidence->conditions($structure, semantic: true),
             fn ($condition) => ! str_contains($condition['mode'], 'preferred'));
@@ -15,7 +17,8 @@ final class AssistantSemanticQualification
             $background = array_filter($conditions, fn ($condition) => $condition['kind'] === 'background_color');
             $primary = [array_key_first($background ?: $conditions)];
         }
-        $grounded = $this->coversQuery($query, $structure);
+        $coverage = $recoveryCoverage ? AssistantQueryCoverage::inspect($query, $structure)
+            : ($this->coversQuery($query, $structure) ? 'complete' : 'unresolved_query_terms');
         $excerpts = [];
         foreach ($packed as $fact) {
             $excerpts[$fact['source_ref']][$fact['fact_ref']] = $fact['value'];
@@ -23,9 +26,9 @@ final class AssistantSemanticQualification
 
         $decisions = [];
         foreach ($snapshots as $source => $snapshot) {
-            $full = $this->evaluate($snapshot, $conditions, $primary, $grounded);
+            $full = $this->evaluate($snapshot, $conditions, $primary, $coverage);
             $packedDecision = $comparePacking
-                ? $this->evaluate($snapshot, $conditions, $primary, $grounded, $excerpts[$source] ?? [])
+                ? $this->evaluate($snapshot, $conditions, $primary, $coverage, $excerpts[$source] ?? [])
                 : null;
             $losses = [];
             foreach ($full['conditions'] as $key => $condition) {
@@ -63,8 +66,9 @@ final class AssistantSemanticQualification
             ? 'insufficient_evidence' : 'no_confirmed_matches';
     }
 
-    private function evaluate(array $snapshot, array $conditions, array $primary, bool $grounded, ?array $excerpts = null): array
+    private function evaluate(array $snapshot, array $conditions, array $primary, string $coverage, ?array $excerpts = null): array
     {
+        $grounded = $coverage === 'complete';
         $checks = $this->evidence->evaluateFacts($snapshot, $conditions, $excerpts);
         $states = array_column($checks, 'state');
         $main = array_intersect_key($checks, array_fill_keys($primary, true));
@@ -104,7 +108,7 @@ final class AssistantSemanticQualification
             'state' => $state, 'primary_state' => $grounded ? $mainState : 'unknown', 'primary' => $primary,
             'conditions' => $checks,
             'reason' => match (true) {
-                ! $grounded => 'unresolved_query_terms',
+                ! $grounded => $coverage,
                 $primary === [] => 'missing_target',
                 $state === 'unknown' && $unsupportedRelation => 'unsupported_relation',
                 $state === 'unknown' => 'target_unverified',

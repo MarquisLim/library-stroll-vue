@@ -14,6 +14,7 @@ return [
     'assistant_dialogue_v2_enabled' => (bool) env('AI_ASSISTANT_DIALOGUE_V2_ENABLED', false),
     'assistant_intent_routing_enabled' => (bool) env('AI_ASSISTANT_INTENT_ROUTING_ENABLED', false),
     'assistant_query_understanding_enabled' => (bool) env('AI_ASSISTANT_QUERY_UNDERSTANDING_ENABLED', false),
+    'assistant_query_recovery_enabled' => (bool) env('AI_ASSISTANT_QUERY_RECOVERY_ENABLED', false),
     'assistant_constraint_reranking_enabled' => (bool) env('AI_ASSISTANT_CONSTRAINT_RERANKING_ENABLED', false),
     'assistant_constraint_depth' => (int) env('AI_ASSISTANT_CONSTRAINT_DEPTH', 20),
     'assistant_constraint_strength' => (float) env('AI_ASSISTANT_CONSTRAINT_STRENGTH', 0.5),

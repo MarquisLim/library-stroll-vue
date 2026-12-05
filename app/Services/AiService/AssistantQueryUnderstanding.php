@@ -9,12 +9,16 @@ use Throwable;
 
 final class AssistantQueryUnderstanding
 {
-    public function extract(string $query): array
+    public function extract(string $query, bool $recovery = false): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $key = config('ai.api_key');
-        $result = ['method' => 'llm', 'validation' => 'not_available', 'structure' => null, 'would_clarify' => null,
+        $result = ['method' => $recovery ? 'llm_recovery' : 'llm', 'validation' => 'not_available', 'structure' => null, 'would_clarify' => null,
             'fallback_reason' => 'service_key_missing', 'llm_calls' => 0, 'tokens' => []];
+        if ($recovery && ($structure = AssistantQueryRules::parse($query)) !== null) {
+            return [...$result, 'method' => 'rules', 'validation' => 'valid', 'structure' => $structure,
+                'would_clarify' => false, 'fallback_reason' => null];
+        }
         if (! is_string($key) || trim($key) === '') {
             $trace?->error('query_understanding', 'service_key_missing');
 
@@ -30,8 +34,8 @@ final class AssistantQueryUnderstanding
             if (defined('CURLOPT_QUICK_EXIT')) {
                 $request->withOptions(['curl' => [CURLOPT_QUICK_EXIT => true]]);
             }
-            $response = $request->withHeader('X-Assistant-Debug', '1')
-                ->post('/api/v1/assistant/understand-query', ['query' => $query]);
+            $payload = ['query' => $query, ...($recovery ? ['profile' => 'recovery'] : [])];
+            $response = $request->withHeader('X-Assistant-Debug', '1')->post('/api/v1/assistant/understand-query', $payload);
         } catch (Throwable $error) {
             $trace?->error('query_understanding', 'transport_failure');
             Log::warning('Assistant query understanding unavailable.', ['exception_type' => $error::class]);

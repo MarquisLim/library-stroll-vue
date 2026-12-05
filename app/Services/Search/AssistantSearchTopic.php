@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Services\AiService\AssistantQueryRules;
 use Illuminate\Support\Str;
 
 /** A bounded edit log for explicit search conditions. No model-generated query enters retrieval. */
@@ -24,7 +25,8 @@ final class AssistantSearchTopic
         $conditions = [];
         // Keep the binding in negated, relational or compound queries. Editing their original conditions
         // requires clarification unless the existing subject and scopes can be retained safely.
-        if (! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
+        if (! (config('ai.assistant_query_recovery_enabled') && AssistantQueryRules::backgroundOnly($query))
+            && ! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
             foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
                 preg_match_all('~(?<![\pL\d-])'.$pattern.'(?![\pL\d-])~iu', $subject, $matches, PREG_OFFSET_CAPTURE);
                 if (count($matches[0]) !== 1) {
@@ -60,6 +62,12 @@ final class AssistantSearchTopic
 
         $text = preg_replace('~\A(?:(?:а|and|but)\s+)?(?:(?:только|лучше|теперь|only|preferably|make (?:it|them)|instead)\s+)?~iu', '', $text);
         $text = preg_replace('~\s+(?:instead|please|пожалуйста)\z~iu', '', $text);
+        if (config('ai.assistant_query_recovery_enabled')) {
+            if (AssistantQueryRules::content($text) === $text && AssistantQueryRules::backgroundOnly($text)) {
+                return ['key' => 'background', 'value' => $text];
+            }
+            $text = preg_replace('~\A('.self::COLOR.')\s+ones?\z~iu', '$1', $text);
+        }
         foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
             if (preg_match('~\A'.$pattern.'\z~iu', $text)) {
                 return ['key' => $key, 'value' => $text];

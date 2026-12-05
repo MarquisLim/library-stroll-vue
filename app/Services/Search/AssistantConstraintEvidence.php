@@ -49,6 +49,12 @@ class AssistantConstraintEvidence
             if ($semantic && $item['kind'] === 'relation' && AssistantConstraintTerms::normalize($item['text']) === 'by') {
                 $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::forms('relation', 'beside');
             }
+            if ($semantic && $item['kind'] === 'media') {
+                $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::semanticMedia($item['text']);
+            }
+            if ($semantic && in_array($item['kind'], ['color', 'background_color'], true)) {
+                $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::semanticColor($item['kind'], $item['text']);
+            }
         }
         $seen = [];
 

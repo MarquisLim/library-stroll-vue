@@ -48,6 +48,7 @@ def has_cue(pattern: str, text: str) -> bool:
 
 class QueryUnderstandingRequest(QueryObjectModel):
     query: AssistantQuery
+    profile: Literal["baseline", "recovery"] = "baseline"
 
 
 class QueryCount(QueryObjectModel):
@@ -169,7 +170,7 @@ class QueryUnderstandingPlan(QueryObjectModel):
             if not valid:
                 raise ValueError("Preference or negation is not grounded")
 
-        if len(set((item.kind, item.text, item.target, item.other, item.mode) for item in self.conditions)) != len(self.conditions):
+        if len(set((item.kind, item.text.lower(), item.target, item.other, item.mode) for item in self.conditions)) != len(self.conditions):
             raise ValueError("Duplicate conditions")
         for item in self.objects:
             if not grounded(item.name, query):
@@ -180,7 +181,7 @@ class QueryUnderstandingPlan(QueryObjectModel):
         for item in self.conditions:
             if not grounded(item.text, query) or max(item.target or 0, item.other or 0) > len(self.objects):
                 raise ValueError("Condition is not grounded in the query")
-            if item.kind == "background_color" and re.search(r"\bфон[а-я]*\b|\b(?:background|fondo|fond|against)\b|背景", query, re.I) is None:
+            if item.kind == "background_color" and re.search(r"\bфон[а-яё]*\b|\b(?:background|backdrop|fondo|fond|against)\b|背景", query, re.I) is None:
                 raise ValueError("No background was specified")
             check_cue(item.mode, item.cue)
         if any(not grounded(item.text, query) for item in self.ambiguities):

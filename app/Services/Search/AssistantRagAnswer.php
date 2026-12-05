@@ -26,7 +26,7 @@ class AssistantRagAnswer
         private ?int $sourceWindow = null,
     ) {}
 
-    public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = []): array
+    public function search(string $query, int $limit, User $user, ?array $structure = null, array $excludedIds = [], bool $structureAttempted = false): array
     {
         $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $structure);
         if ($excludedIds !== []) {
@@ -41,7 +41,7 @@ class AssistantRagAnswer
             $candidates = $candidates->whereNotIn('id', $excludedIds)->values();
         }
 
-        return $this->compose($query, $limit, $user, $candidates, structure: $structure);
+        return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted);
     }
 
     public function previous(string $query, int $limit, User $user, array $scope): array
@@ -74,7 +74,8 @@ class AssistantRagAnswer
         return ['status' => $result['status'], 'answer' => $result['answer'], 'sources' => $result['sources']];
     }
 
-    private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null, ?array $structure = null): array
+    private function compose(string $query, int $limit, User $user, Collection $candidates, ?array $scope = null, ?Collection $evidence = null,
+        ?array $structure = null, bool $structureAttempted = false): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $packing = $trace ? hrtime(true) : 0;
@@ -171,8 +172,11 @@ class AssistantRagAnswer
                 return $this->semanticEmpty('qualification_unavailable', 'composer_failed');
             }
             if ($structure === null) {
+                if ($structureAttempted) {
+                    return $this->semanticEmpty('qualification_unavailable', 'structure_previous_attempt_failed');
+                }
                 $started = hrtime(true);
-                $parsed = $this->understanding->extract($query);
+                $parsed = $this->understanding->extract($query, recovery: (bool) config('ai.assistant_query_recovery_enabled'));
                 $trace?->queryUnderstanding($query, $parsed, $started);
                 $structure = $parsed['structure'];
                 if ($structure === null) {
@@ -180,7 +184,8 @@ class AssistantRagAnswer
                 }
             }
             $started = hrtime(true);
-            $decisions = $this->qualification->inspect($query, $structure, $snapshots, $facts, comparePacking: $trace !== null);
+            $decisions = $this->qualification->inspect($query, $structure, $snapshots, $facts, comparePacking: $trace !== null,
+                recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'));
             $plan['selections'] = $this->qualification->select($plan['selections'], $decisions, $limit);
             $trace?->qualifications($decisions, $initial, array_column($plan['selections'], 'source_ref'));
             $trace?->stage('semantic_qualification', $started, count($decisions));

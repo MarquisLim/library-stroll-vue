@@ -71,6 +71,21 @@ final class AssistantQueryStructure
             && array_intersect(['missing_subject', 'reference'], array_column($plan['ambiguities'], 'kind')) !== [];
     }
 
+    public static function number(string $text): ?int
+    {
+        $text = str_replace('ё', 'е', mb_strtolower($text, 'UTF-8'));
+        if (preg_match('/\A[0-9]{1,4}\z/', $text)) {
+            return (int) $text <= 1000 ? (int) $text : null;
+        }
+        foreach (self::NUMBER_WORDS as $number => $forms) {
+            if (in_array($text, explode(' ', $forms), true)) {
+                return $number;
+            }
+        }
+
+        return null;
+    }
+
     private static function condition(mixed $item, int $objects, string $query): bool
     {
         if (! self::keys($item, ['kind', 'text'], ['target', 'other', 'mode', 'cue']) || ! self::span($item->text, $query)
@@ -85,7 +100,7 @@ final class AssistantQueryStructure
                 ? is_int($target) && $target >= 1 && $target <= $objects : $target === null)
             && ($item->kind === 'relation' ? is_int($other) && $other >= 1 && $other <= $objects && $other !== $target : $other === null)
             && ($item->kind !== 'presence' || in_array($item->mode ?? null, ['excluded', 'preferred_excluded'], true))
-            && ($item->kind !== 'background_color' || (bool) preg_match('/\bфон\pL*\b|\b(?:background|fondo|fond|against)\b|背景/iu', $query));
+            && ($item->kind !== 'background_color' || (bool) preg_match('/\bфон[а-яё]*\b|\b(?:background|backdrop|fondo|fond|against)\b|背景/iu', $query));
     }
 
     private static function count(mixed $count, string $query): bool
