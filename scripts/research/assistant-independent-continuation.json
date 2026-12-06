@@ -1,0 +1,6 @@
+[
+  ["ru:start", "Найди изображения птиц", "intelligent", "deterministic", 1],
+  ["ru:more", "Покажи ещё", "intelligent", "deterministic", 1],
+  ["en:start", "Find images of birds", "intelligent", "deterministic", 2],
+  ["en:more", "Show more", "intelligent", "deterministic", 2]
+]

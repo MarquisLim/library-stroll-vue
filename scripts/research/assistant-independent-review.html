@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibraryStroll · Слепая оценка</title>
+<style>
+    :root { color-scheme: light dark; font: 16px system-ui; line-height: 1.55; }
+    body { max-width: 64rem; margin: auto; padding: 1rem; }
+    img { max-width: 100%; max-height: 58vh; object-fit: contain; }
+    button, input, select { font: inherit; padding: .42rem .55rem; }
+    nav, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-block: .8rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6rem; border: 1px solid GrayText; }
+    label { display: block; margin: .4rem 0; } .pair { border-block: 1px solid GrayText; padding: 1rem 0; }
+    #status { min-height: 1.5em; } .sources { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .sources img { max-height: 7rem; }
+    button[aria-pressed="true"] { outline: 2px solid Highlight; }
+</style>
+<h1>LibraryStroll · Слепая оценка</h1>
+<details>
+    <summary>Как оценивать</summary>
+    <p>Оценивайте соответствие критериям задания по оригиналу. Полное соответствие означает выполнение всех обязательных условий. Частичное означает существенное совпадение с нарушенным или недоказанным условием. Нерелевантное означает отсутствие основного предмета запроса. Если по оригиналу нельзя уверенно принять решение, выберите «Невозможно определить». Не пользуйтесь поисковой выдачей или отчётами эксперимента.</p>
+    <p>Оцените каждую вкладку отдельно. Во вкладке ответов проверяйте соответствие запросу, ясность текста и, если есть, привязку к показанным работам. Сохраните JSON и передайте его владельцу эксперимента. Для второго оценщика используйте другой ID.</p>
+</details>
+<label>Ваш ID <input id="reviewer" autocomplete="off" maxlength="32" placeholder="reviewer-01"></label>
+<nav aria-label="Виды заданий" id="tabs"></nav>
+<p id="status" aria-live="polite"></p>
+<section class="pair" id="task" aria-label="Задание"></section>
+<div class="controls">
+    <button id="back">Назад</button><button id="next">Далее</button><button id="pending">Следующее без оценки</button>
+    <button id="clear">Очистить оценку задания</button><button id="download">Экспорт JSON</button>
+</div>
+<script>
+    const queue = /*__FROZEN_QUEUE__*/;
+    const titles = { images: 'Изображения', queries: 'Понимание запросов', answers: 'Ответы' };
+    const axes = {
+        queries: [
+            ['intent', 'Намерение'], ['objects', 'Полнота объектов'], ['required', 'Полнота обязательных условий'],
+            ['type', 'Тип условия'], ['direction', 'Направление связи'], ['negation', 'Сохранение отрицания'],
+            ['unadded', 'Отсутствие добавленных условий'], ['multilingual', 'Соответствие нормализованных понятий'],
+            ['context', 'Уместность уточнения или сохранение контекста']
+        ],
+        answers: [
+            ['natural', 'Естественность'], ['useful', 'Полезность'], ['grounded', 'Достоверность'], ['language', 'Язык'],
+            ['citations', 'Ссылки на источники'], ['complete', 'Полнота и уместность ответа в контексте']
+        ],
+    };
+    const captions = ['Нерелевантно', 'Частичное соответствие', 'Полное соответствие'];
+    const $ = id => document.getElementById(id);
+    let group = 'images';
+    let index = 0;
+    let labels = {};
+    let reviewer = '';
+    function element(tag, content, parent) {
+        const node = document.createElement(tag);
+        if (content != null) node.textContent = content;
+        parent.append(node);
+        return node;
+    }
+    function original(src, parent) {
+        const link = element('a', null, parent);
+        link.href = src;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        const image = element('img', null, link);
+        image.alt = 'Оригинал работы';
+        image.src = src;
+    }
+    function store() {
+        if (!reviewer) { $('status').textContent = 'Введите ID оценщика.'; return false; }
+        try { localStorage.setItem(queue.queue_sha256 + ':' + reviewer, JSON.stringify(labels)); }
+        catch { $('status').textContent = 'Автосохранение недоступно. Скачайте JSON.'; }
+        return true;
+    }
+    function render() {
+        for (const tab of $('tabs').children) tab.setAttribute('aria-pressed', tab.dataset.group === group);
+        const items = queue[group];
+        const row = items[index];
+        const done = items.filter(item => Object.hasOwn(labels, item.key)).length;
+        $('status').textContent = row ? `Задание ${index + 1} из ${items.length}. Оценено ${done}.` : 'В этой вкладке нет заданий.';
+        const target = $('task');
+        target.replaceChildren();
+        if (!row) return;
+        element('h2', row.query, target);
+        if (row.previous || row.context) element('p', 'Контекст · ' + (row.previous ?? row.context), target);
+        if (row.criteria) element('p', row.criteria, target);
+        if (group === 'images') {
+            if (row.title) element('p', 'Каталожное название · ' + row.title, target);
+            original(row.image, target);
+            const choices = element('div', null, target);
+            choices.className = 'controls';
+            for (const [value, caption] of [[2, captions[2]], [1, captions[1]], [0, captions[0]], ['unsure', 'Невозможно определить']]) {
+                const button = element('button', caption, choices);
+                button.setAttribute('aria-pressed', labels[row.key] === value);
+                button.onclick = () => {
+                    if (!reviewer) { $('reviewer').focus(); return; }
+                    labels[row.key] = value;
+                    store(); render();
+                };
+            }
+            return;
+        }
+        if (row.view) element('pre', JSON.stringify(row.view, null, 2), target);
+        if (row.answer) {
+            element('p', row.answer.intro, target);
+            for (const claim of row.answer.claims) {
+                const bound = claim.sources.map(position => position ? '[' + position + ']' : '[источник не сопоставлен]');
+                element('p', [claim.text, ...bound].join(' '), target);
+            }
+            if (row.answer.limitation) element('p', row.answer.limitation, target);
+            const sources = element('div', null, target);
+            sources.className = 'sources';
+            for (const [i, image] of row.images.entries()) {
+                const source = element('div', null, sources);
+                element('p', '[' + (i + 1) + ']', source);
+                original(image, source);
+            }
+        }
+        const controls = {};
+        for (const [axis, caption] of axes[group]) {
+            const label = element('label', caption + ' ', target);
+            const select = controls[axis] = element('select', null, label);
+            for (const [code, name] of [['', 'Выберите'], ['2', 'Выполнено'], ['1', 'Частично'], ['0', 'Нарушено'],
+                ['unsure', 'Невозможно определить'], ['na', 'Неприменимо']]) {
+                const option = element('option', name, select);
+                option.value = code;
+            }
+            select.value = labels[row.key]?.[axis] ?? '';
+        }
+        element('button', 'Сохранить оценку', target).onclick = () => {
+            if (!reviewer) { $('reviewer').focus(); return; }
+            const result = Object.fromEntries(Object.entries(controls).filter(([, field]) => field.value).map(([axis, field]) =>
+                [axis, ['0', '1', '2'].includes(field.value) ? Number(field.value) : field.value]));
+            if (Object.keys(result).length === 0) return;
+            labels[row.key] = result;
+            store(); render();
+        };
+    }
+    function next(step) { index = Math.min(Math.max(index + step, 0), Math.max(0, queue[group].length - 1)); render(); }
+    $('reviewer').onchange = () => {
+        const id = $('reviewer').value.trim();
+        reviewer = /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(id) ? id.toLowerCase() : '';
+        try { labels = reviewer ? JSON.parse(localStorage.getItem(queue.queue_sha256 + ':' + reviewer) ?? '{}') : {}; }
+        catch { labels = {}; }
+        render();
+        if (!reviewer) $('status').textContent = 'Введите ID латиницей, например reviewer-01.';
+    };
+    for (const [name, title] of Object.entries(titles)) {
+        const button = element('button', title, $('tabs'));
+        button.dataset.group = name;
+        button.onclick = () => { group = name; index = 0; render(); };
+    }
+    $('back').onclick = () => next(-1);
+    $('next').onclick = () => next(1);
+    $('pending').onclick = () => {
+        const found = queue[group].findIndex((row, i) => i > index && !Object.hasOwn(labels, row.key));
+        const first = found < 0 ? queue[group].findIndex(row => !Object.hasOwn(labels, row.key)) : found;
+        if (first >= 0) index = first;
+        render();
+    };
+    $('clear').onclick = () => {
+        const row = queue[group][index];
+        if (row && reviewer && Object.hasOwn(labels, row.key) && confirm('Очистить сохранённую оценку этого задания?')) {
+            delete labels[row.key];
+            store(); render();
+        }
+    };
+    $('download').onclick = () => {
+        if (!reviewer) { $('reviewer').focus(); return; }
+        const payload = { reviewer, queue_sha256: queue.queue_sha256, exported_utc: new Date().toISOString(), labels };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'assistant-review-' + reviewer + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    render();
+</script>
+</html>

@@ -1,0 +1,14 @@
+[
+  ["ru:direct-setup:deterministic", "Найди изображения с красным фоном", "intelligent", "deterministic", 1],
+  ["ru:direct-compare:deterministic", "Сравни первую и вторую работы", "intelligent", "deterministic", 1],
+  ["ru:direct-setup:adaptive", "Найди изображения с красным фоном", "intelligent", "adaptive", 2],
+  ["ru:direct-compare:adaptive", "Сравни первую и вторую работы", "intelligent", "adaptive", 2],
+  ["ru:direct-setup:planned", "Найди изображения с красным фоном", "intelligent", "planned", 3],
+  ["ru:direct-compare:planned", "Сравни первую и вторую работы", "intelligent", "planned", 3],
+  ["en:direct-setup:deterministic", "Find images with a red background", "intelligent", "deterministic", 4],
+  ["en:direct-compare:deterministic", "Compare the first and second images", "intelligent", "deterministic", 4],
+  ["en:direct-setup:adaptive", "Find images with a red background", "intelligent", "adaptive", 5],
+  ["en:direct-compare:adaptive", "Compare the first and second images", "intelligent", "adaptive", 5],
+  ["en:direct-setup:planned", "Find images with a red background", "intelligent", "planned", 6],
+  ["en:direct-compare:planned", "Compare the first and second images", "intelligent", "planned", 6]
+]
