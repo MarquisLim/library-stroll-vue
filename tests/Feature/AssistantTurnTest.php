@@ -659,7 +659,47 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_dialogue_replaces_background_and_searches_with_the_validated_effective_query(): void
+    #[DataProvider('strictWindowCases')]
+    public function test_ranked_strict_window_only_expands_without_a_confirmed_first_page(string $version, bool $confirmedEarly, int $checked): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => $version]]);
+        $query = 'найди птицу в желтом фоне';
+        Http::fake();
+        $early = $this->vision('First', 'A bird is perched on a branch.', ['bird']);
+        $green = $this->vision('Yellow breast', 'A bird has a yellow breast against a green background.', ['bird']);
+        $confirmed = $this->vision('Confirmed background', 'A bird against a yellow background.', ['bird']);
+        $filler = array_map(fn ($i) => $this->vision("Perched bird {$i}", 'A bird is perched on a branch.', ['bird']), range(1, 8));
+        $ranked = [$confirmedEarly ? $confirmed : $early, $green, ...$filler, $confirmedEarly ? $early : $confirmed];
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->once()
+            ->with($query, ['type' => 'image'], 1, 20, null, null, null, Mockery::type(AssistantSearchExplanation::class), false)
+            ->andReturn(['artworks' => collect($ranked), 'total' => count($ranked)]);
+
+        $response = $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query, 'search_profile' => 'hybrid'])
+            ->assertCreated()->assertJsonPath('execution.search.qualification.evaluated', $checked)
+            ->assertJsonPath('execution.search.query_processing.method', 'rules');
+        if ($confirmedEarly || $checked > 10) {
+            $response->assertJsonPath('status', 'ok')->assertJsonCount(1, 'sources')
+                ->assertJsonPath('sources.0.artwork_id', $confirmed->id);
+            $this->assertStringContainsString('фон — жёлтый', $response->json('natural_answer.claims.0.text'));
+        } else {
+            $response->assertJsonPath('status', 'insufficient_evidence')->assertJsonPath('sources', [])
+                ->assertJsonPath('natural_answer.intro', 'Не удалось подтвердить нужный цвет фона.');
+        }
+        Http::assertNothingSent();
+    }
+
+    public static function strictWindowCases(): array
+    {
+        return [
+            'preserve the original window for a saved preset identity' => ['1', false, 10],
+            'verify the already retrieved tail after no early match' => ['1.1', false, 11],
+            'leave the tail untouched after a confirmed match' => ['1.1', true, 10],
+        ];
+    }
+
+    #[DataProvider('editableBackgrounds')]
+    public function test_dialogue_replaces_background_and_searches_with_the_validated_effective_query(string $initial): void
     {
         $this->enablePreselection('ranked');
         $yellow = $this->vision('Yellow bird', 'A bird against a yellow background.', ['bird']);
@@ -668,7 +708,7 @@ class AssistantTurnTest extends TestCase
         $plate = $this->vision('Plate study', 'A plate on a table.', ['plate']);
         $search = $this->mock(HybridSearchService::class);
         $turns = [
-            ['Найди птиц на жёлтом фоне', 'Найди птиц на жёлтом фоне', $yellow, [$yellow, $white]],
+            [$initial, $initial, $yellow, [$yellow, $white]],
             ['Теперь на белом', 'Найди птиц, на белом фоне', $white, [$yellow, $white]],
             ['Любой фон', 'Найди птиц', $white, [$white]],
             ['Покажи ещё', 'Найди птиц', $another, [$white, $another]],
@@ -687,6 +727,15 @@ class AssistantTurnTest extends TestCase
             $this->assertSame($effective, $last->context_state['theme']['effective']);
         }
         Http::assertNothingSent();
+    }
+
+    public static function editableBackgrounds(): array
+    {
+        return [
+            'explicit Russian background' => ['Найди птиц на жёлтом фоне'],
+            'colloquial Russian background' => ['Найди птиц в желтом фоне'],
+            'telegraphic Russian background' => ['Найди птиц жёлтый фон'],
+        ];
     }
 
     #[DataProvider('attributeModes')]

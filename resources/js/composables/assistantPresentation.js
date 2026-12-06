@@ -115,7 +115,9 @@ export function executionView(execution, registry, locale) {
                 && (search.requested_profile !== null || !noSearch) ? profile(search.requested_profile ?? 'server_default') : undefined],
             [en ? 'Search used' : 'Выполненный поиск', searchName],
             [en ? 'Query processing' : 'Разбор запроса', known(processing, parsed.method, locale)],
-            [en ? 'Parsing status' : 'Результат разбора', parsed.status === 'unavailable' ? (en ? 'Unavailable' : 'Недоступен') : undefined],
+            [en ? 'Parsing status' : 'Результат разбора', parsed.status === 'clarification_required'
+                ? (en ? 'Needs clarification' : 'Требуется уточнение')
+                : parsed.status === 'unavailable' ? (en ? 'Unavailable' : 'Недоступен') : undefined],
             [en ? 'Objects' : 'Объекты', numeric(parsed.objects)], [en ? 'Conditions' : 'Условия', numeric(parsed.conditions)],
             [en ? 'Condition types' : 'Типы условий', kinds.join(', ')], [en ? 'Rank fusion' : 'Объединение списков', fusion.join(' · ')],
             [en ? 'Candidates' : 'Кандидаты', numeric(search.candidates)], [en ? 'Works checked' : 'Работ проверено', numeric(qualification.evaluated)],

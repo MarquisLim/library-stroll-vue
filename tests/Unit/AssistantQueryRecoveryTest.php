@@ -38,6 +38,26 @@ class AssistantQueryRecoveryTest extends TestCase
             'preference separate from required color' => ['Red vases, preferably watercolor', [['name' => 'vases']],
                 [['kind' => 'style', 'text' => 'watercolor', 'mode' => 'preferred', 'cue' => 'preferably'], ['kind' => 'color', 'text' => 'Red', 'target' => 1]]],
             'effective context string' => ['Покажи птиц, красных', [['name' => 'птиц']], [['kind' => 'color', 'text' => 'красных', 'target' => 1]]],
+            'colloquial Russian background' => ['найди птицу в желтом фоне', [['name' => 'птицу']],
+                [['kind' => 'background_color', 'text' => 'желтом']]],
+            'pasted speaker label' => ['Вы: найди птицу в желтом фоне', [['name' => 'птицу']],
+                [['kind' => 'background_color', 'text' => 'желтом']]],
+            'Russian background after subject' => ['птица жёлтый фон', [['name' => 'птица']],
+                [['kind' => 'background_color', 'text' => 'жёлтый']]],
+            'Russian background before subject' => ['желтый фон птица', [['name' => 'птица']],
+                [['kind' => 'background_color', 'text' => 'желтый']]],
+            'English background before subject' => ['yellow background bird', [['name' => 'bird']],
+                [['kind' => 'background_color', 'text' => 'yellow']]],
+            'English background' => ['bird on a yellow background', [['name' => 'bird']],
+                [['kind' => 'background_color', 'text' => 'yellow']]],
+            'media cue used colloquially' => ['картины фиолетовый фон', [],
+                [['kind' => 'background_color', 'text' => 'фиолетовый']]],
+            'explicit painting medium' => ['картину с фиолетовым фоном', [],
+                [['kind' => 'background_color', 'text' => 'фиолетовым'], ['kind' => 'media', 'text' => 'картину']]],
+            'color of subject' => ['изображение фиолетовых цветов', [['name' => 'цветов']],
+                [['kind' => 'color', 'text' => 'фиолетовых', 'target' => 1]]],
+            'color of a related subject' => ['птица рядом с жёлтым цветком', [['name' => 'птица'], ['name' => 'цветком', 'role' => 'additional']],
+                [['kind' => 'color', 'text' => 'жёлтым', 'target' => 2], ['kind' => 'relation', 'text' => 'рядом с', 'target' => 1, 'other' => 2]]],
         ];
     }
 
@@ -72,5 +92,18 @@ class AssistantQueryRecoveryTest extends TestCase
         $this->assertSame($plan, AssistantQueryStructure::decode(json_encode($plan), $query));
         $plan['conditions'][] = ['kind' => 'background_color', 'text' => 'red'];
         $this->assertNull(AssistantQueryStructure::decode(json_encode($plan), $query));
+    }
+
+    public function test_structural_acceptance_is_distinct_from_background_role_coverage(): void
+    {
+        $plan = ['objects' => [['name' => 'птицу'], ['name' => 'желтом', 'role' => 'additional']],
+            'conditions' => [['kind' => 'background_color', 'text' => 'желтом']], 'ambiguities' => []];
+        $query = 'найди птицу в желтом фоне';
+        $this->assertSame($plan, AssistantQueryStructure::decode(json_encode($plan), $query));
+        $this->assertSame('ambiguous_query', AssistantQueryCoverage::inspect($query, $plan));
+        $this->assertNull(AssistantQueryRules::parse('птица или цветы на жёлтом фоне'));
+        $this->assertFalse(AssistantQueryRules::backgroundRoleConflict('red backdrop behind a painted backdrop', [
+            'objects' => [['name' => 'backdrop']],
+        ]));
     }
 }

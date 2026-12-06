@@ -149,11 +149,11 @@ class AssistantTurnController extends Controller
                 $plan['reason'] = 'theme_limit';
                 $result = AssistantDialogue::result('clarification_required');
             } else {
-                $searched = true;
                 $previousProfile = $action === 'continue_search' ? ($theme['search_profile'] ?? null) : null;
                 $plan['theme']['search_profile'] = $execution->options->search ?? 'server_default';
                 $result = $rag->search($effective, min($limit, $remaining), $user,
                     excludedIds: $action === 'continue_search' ? $theme['seen'] : [], execution: $execution);
+                $searched = ! ($result['retrieval_skipped'] ?? false);
                 if ($action === 'continue_search') {
                     $plan['used_turn'] = $theme['last'];
                     if ($result['status'] === 'no_results') {

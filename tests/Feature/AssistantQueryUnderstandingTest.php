@@ -104,6 +104,29 @@ class AssistantQueryUnderstandingTest extends TestCase
         $this->assertStringNotContainsString('abcd9876', $response->getContent());
     }
 
+    public function test_ambiguous_model_background_role_asks_for_clarification_without_retrieval(): void
+    {
+        config(['ai.assistant_context_enabled' => true, 'ai.assistant_dialogue_v2_enabled' => true,
+            'ai.assistant_query_recovery_enabled' => true, 'ai.assistant_rag_selection_enabled' => true,
+            'ai.assistant_rag_semantic_qualification_enabled' => true, 'ai.assistant_rag_preselection' => 'ranked',
+            'ai.assistant_attribute_retrieval_enabled' => true, 'ai.assistant_attribute_fusion' => 'reserve']);
+        $this->fakePipeline(Http::response([
+            'objects' => [['name' => 'абстракции'], ['name' => 'фоне', 'role' => 'additional']],
+            'conditions' => [['kind' => 'background_color', 'text' => 'жёлтом']],
+            'ambiguities' => [],
+        ]));
+
+        $this->postJson($this->url.'/turns', ['query' => 'Разыщи абстракции на жёлтом фоне с мерцающим контуром'],
+            ['X-Assistant-Debug' => '1'])->assertCreated()
+            ->assertJsonPath('status', 'clarification_required')
+            ->assertJsonPath('execution.search.branches', [])
+            ->assertJsonPath('execution.search.query_processing.status', 'clarification_required')
+            ->assertJsonPath('diagnostics.dialogue.retrieval_started', false)
+            ->assertJsonPath('diagnostics.query_understanding.validation', 'rejected')
+            ->assertJsonPath('diagnostics.query_understanding.fallback_reason', 'ambiguous_query');
+        Http::assertNotSent(fn ($request) => $request->url() === self::API.'search');
+    }
+
     public function test_independent_validation_rejects_fabricated_exact_numbers_scopes_and_exclusions(): void
     {
         $this->assertSame(self::PLAN, AssistantQueryStructure::decode(json_encode(self::PLAN), self::QUERY));

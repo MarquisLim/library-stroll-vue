@@ -51,6 +51,10 @@ final class AssistantQueryUnderstanding
         $structure = $response->ok() ? AssistantQueryStructure::decode($response->body(), $query) : null;
         if ($structure !== null) {
             $trace?->model('query_understanding', $response->header('X-Assistant-Model'));
+            if ($recovery && AssistantQueryRules::backgroundRoleConflict($query, $structure)) {
+                return [...$result, 'validation' => 'rejected', 'would_clarify' => true,
+                    'fallback_reason' => 'ambiguous_query'];
+            }
 
             return [...$result, 'validation' => 'valid', 'structure' => $structure,
                 'would_clarify' => AssistantQueryStructure::wouldClarify($structure), 'fallback_reason' => null];

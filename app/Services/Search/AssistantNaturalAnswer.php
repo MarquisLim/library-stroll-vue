@@ -25,6 +25,9 @@ final class AssistantNaturalAnswer
         $plan = ['version' => self::VERSION, 'locale' => $locale, 'status' => $result['status'],
             'action' => $action, 'reason' => $reason, 'reply' => $reply, 'style' => 'direct',
             'claims' => array_slice($claims, 0, self::MAX_CLAIMS)];
+        if ($result['status'] === 'insufficient_evidence' && isset($result['search_gap'])) {
+            $plan['search_gap'] = $result['search_gap']['condition'] ?? 'unknown';
+        }
         $metrics = ['mode' => $mode, 'effective_mode' => 'deterministic', 'requests' => 0, 'model_calls' => 0, 'fallback' => null];
         $complex = $action === 'compare_previous' || ($action === 'describe_previous' && count($claims) > 1);
         if ($claims !== [] && ($mode === 'planned' || ($mode === 'adaptive' && $complex))) {
@@ -130,7 +133,16 @@ final class AssistantNaturalAnswer
             $verified[self::key($item['reference'])] = $item;
         }
         $claims = [];
+        $combined = [];
         foreach ($plan['claims'] as $claim) {
+            if (isset($claim['subject']) && count($claim['refs']) === 1) {
+                $combined[self::key($claim['refs'][0])][$claim['subject']] = true;
+            }
+        }
+        foreach ($plan['claims'] as $claim) {
+            if ($claim['kind'] === 'object' && isset($combined[self::key($claim['refs'][0])][$claim['values'][0]])) {
+                continue;
+            }
             $items = [];
             foreach ($claim['refs'] as $i => $ref) {
                 $source = $claim['sources'][$i];
@@ -153,7 +165,10 @@ final class AssistantNaturalAnswer
         }
         $claims = array_values($claims);
         $intro = self::intro($plan, $result, $ru);
-        $limitation = null;
+        $limitation = isset($plan['search_gap'])
+            ? ($ru ? 'Проверена ограниченная выборка. Подходящие работы могут быть в других результатах каталога.'
+                : 'Verification covered a limited set of candidates. Matching works may exist elsewhere in the catalog.')
+            : null;
         if (in_array($plan['action'], ['compare_previous', 'describe_previous', 'filter_previous'], true) && $plan['status'] === 'ok') {
             if ($claims === []) {
                 $limitation = $ru ? 'По доступным сведениям ответить на этот вопрос не получается.' : 'The available details do not answer this question.';
@@ -203,19 +218,26 @@ final class AssistantNaturalAnswer
                 : ($ru ? "{$label} по описаниям: {$a} у первой работы, {$b} у второй." : "{$label} in the descriptions: {$a} for the first, {$b} for the second.");
         }
         $value = $values[0];
+        $subject = isset($claim['subject']) ? AssistantNaturalClaims::label('object', $claim['subject'], $ru ? 'ru' : 'en') : null;
 
         return match ($kind) {
-            'background_color' => $ru ? "В описании изображения отмечен {$value} фон." : "The image description identifies a {$value} background.",
+            'background_color' => $subject === null
+                ? ($ru ? "В описании изображения отмечен {$value} фон." : "The image description identifies a {$value} background.")
+                : ($ru ? "По описанию, на изображении {$subject}, фон — {$value}." : "The description places a {$subject} against a {$value} background."),
             'media' => $ru ? "В описании указан формат «{$value}»." : "The description identifies the medium as {$value}.",
             'object' => $value === 'verified'
                 ? ($ru ? 'В описании указан искомый объект.' : 'The description identifies the requested subject.')
                 : ($ru ? "В описании упоминается {$value}." : "The description identifies the subject as {$value}."),
             'relation' => $value === 'by_water'
-                ? ($ru ? 'По описанию объект находится рядом с водой.' : 'The description places the subject by water.')
+                ? ($ru ? 'По описанию '.($subject ?? 'объект').' находится рядом с водой.'
+                    : ($subject === null ? 'The description places the subject by water.' : "The description places the {$subject} by water."))
                 : ($ru ? 'Описание подтверждает, как расположены искомые объекты.' : 'The description supports the requested relationship between the subjects.'),
             'color' => $value === 'verified'
                 ? ($ru ? 'В описании подтверждён цвет искомого объекта.' : 'The description supports the requested subject color.')
-                : ($ru ? "Цвет объекта по описанию — {$value}." : "The description identifies the subject color as {$value}."),
+                : ($subject === null
+                    ? ($ru ? "Цвет объекта по описанию — {$value}." : "The description identifies the subject color as {$value}.")
+                    : ($ru ? "По описанию, на изображении {$subject}. Цвет — {$value}."
+                        : "The description identifies a {$value} {$subject}.")),
             'count' => $value === 'verified'
                 ? ($ru ? 'Описание подтверждает указанное количество объектов.' : 'The description supports the requested number of subjects.')
                 : ($ru ? "Количество объектов по описанию — {$value}." : "The description gives the subject count as {$value}."),
@@ -247,7 +269,14 @@ final class AssistantNaturalAnswer
                     ? ['В текущем окне поиска новых работ нет.', 'There are no new results in this search window.']
                     : ['Поиск не вернул доступных работ.', 'The search returned no accessible images.'],
                 'no_confirmed_matches' => ['В текущей выдаче подтвердить совпадение не удалось.', 'I could not confirm a match in the current results.'],
-                'insufficient_evidence' => ['Доступных сведений недостаточно для подтверждения.', 'The available evidence is too limited to confirm a match.'],
+                'insufficient_evidence' => match ($plan['search_gap'] ?? null) {
+                    'background_color' => ['Не удалось подтвердить нужный цвет фона.', 'I could not verify the requested background color.'],
+                    'color' => ['Не удалось подтвердить нужный цвет объекта.', 'I could not verify the requested subject color.'],
+                    'media' => ['Не удалось подтвердить нужный формат работы.', 'I could not verify the requested medium.'],
+                    'relation' => ['Не удалось подтвердить нужное расположение объектов.', 'I could not verify the requested relationship between the subjects.'],
+                    'object' => ['Не удалось подтвердить наличие искомого объекта.', 'I could not verify the requested subject.'],
+                    default => ['Доступных сведений недостаточно для подтверждения.', 'The available evidence is too limited to confirm a match.'],
+                },
                 'qualification_unavailable' => ['Проверка результатов сейчас недоступна. Попробуйте ещё раз.', 'I could not verify the results. Please try again.'],
                 'search_fallback' => $count === 0
                     ? ['Проверка не завершилась. Для этого хода доступных карточек нет.', 'Verification did not finish. No cards are available for this turn.']

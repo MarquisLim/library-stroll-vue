@@ -14,9 +14,11 @@ final class AssistantQueryRules
 
     private const BACKGROUND = '(?:background|backdrop|фон(?:а|е|ом|у)?)';
 
+    private const BACKGROUND_PHRASE = '(?:(?:a|an|the)\s+)?(?<color>\pL+)\s+'.self::BACKGROUND;
+
     public static function content(string $query): string
     {
-        $text = trim($query, " \t\r\n.,!?");
+        $text = preg_replace('~\A(?:вы|you):\s+~iu', '', trim($query, " \t\r\n.,!?"));
         $text = preg_replace('~\A(?:(?:'.self::SWITCH_CUE.')[,\s]+)?(?:(?:please|пожалуйста)[,\s]+)?'
             .'(?:'.self::REQUEST.')(?=[,\s]|$)[,\s]*~iu', '', $text);
         $text = preg_replace('~\A(?:just|просто|please|пожалуйста)[,\s]+~iu', '', $text);
@@ -26,23 +28,26 @@ final class AssistantQueryRules
 
     public static function backgroundOnly(string $query): bool
     {
-        return preg_match('~\A(?:(?:на|on|against|with)\s+)?(?:(?:a|an|the)\s+)?(?<color>\pL+)\s+'.self::BACKGROUND.'\z~iu',
+        return preg_match('~\A(?:(?:на|в|с|on|against|with)\s+)?'.self::BACKGROUND_PHRASE.'\z~iu',
             self::content($query), $match) && AssistantConstraintTerms::semanticColor('background_color', $match['color']) !== [];
     }
 
     public static function parse(string $query): ?array
     {
-        if (mb_strlen($query) > 500 || preg_match('~[<>"/;:«»]|\b(?:или|or|не только|not only)\b~iu', $query)) {
+        $text = self::content($query);
+        if (mb_strlen($query) > 500 || preg_match('~[<>"/;:«»]|\b(?:или|or|не только|not only)\b~iu', $text)) {
             return null;
         }
-        $text = self::content($query);
         $text = preg_replace('~\A(?:(?:a|an|some|the)\s+)?(?:images?|pictures?|изображени[ея]|картинк[уи])\s+(?:(?:of|с)\s+)?~iu', '', $text);
+        // Telegraphic Russian catalog searches use plural "картины" as a generic request for images.
+        // An explicit construction such as "картина с ... фоном" retains its medium condition.
+        if (self::genericPaintingCue($query)) {
+            $text = preg_replace('~\Aкартины\s+~iu', '', $text);
+        }
         $objects = $conditions = $ambiguities = [];
-        if (preg_match('~\A(?:(?<prefix>.+?)(?:,\s*(?:(?:на|on|against|with)\s+)?|\s+(?:на|on|against|with)\s+)|(?:(?:на|on|against|with)\s+)?)'
-            .'(?:(?:a|an|the)\s+)?(?<color>\pL+)\s+'.self::BACKGROUND.'\z~iu', $text, $background)
-            && AssistantConstraintTerms::semanticColor('background_color', $background['color']) !== []) {
+        if (($background = self::background($text)) !== null) {
             $conditions[] = ['kind' => 'background_color', 'text' => $background['color']];
-            $text = $background['prefix'];
+            $text = $background['subject'];
         }
         if (preg_match('~\A(?:(?:a|an|some|the)\s+)?(?<format>\pL+)(?:\s+(?:(?:of|с)\s+)?(?<subject>.+))?\z~iu', $text, $media)
             && AssistantConstraintTerms::semanticMedia($media['format']) !== []) {
@@ -66,9 +71,9 @@ final class AssistantQueryRules
         $secondary = null;
         if (preg_match('~\A(?<subject>.+?)\s+(?<link>by|next to|near|beside|above|below|under|behind|in front of'
             .'|on|left of|right of|у|возле|рядом с|над|под|на|перед|позади|слева от|справа от)\s+(?<other>.+)\z~iu', $text, $relation)
-            && self::knownObject($other = self::withoutArticle($relation['other']))) {
+            && ($secondary = self::object($relation['other'], $conditions, target: 2)) !== null) {
             $text = $relation['subject'];
-            $secondary = ['name' => $other, 'role' => 'additional'];
+            $secondary['role'] = 'additional';
             $conditions[] = ['kind' => 'relation', 'text' => $relation['link'], 'target' => 1, 'other' => 2];
         }
         $object = self::object($text, $conditions);
@@ -80,7 +85,47 @@ final class AssistantQueryRules
         return self::validated($query, compact('objects', 'conditions', 'ambiguities'));
     }
 
-    private static function object(string $text, array &$conditions): ?array
+    public static function genericPaintingCue(string $query): bool
+    {
+        return preg_match('~\Aкартины\s+'.self::BACKGROUND_PHRASE.'\z~iu', self::content($query), $match)
+            && AssistantConstraintTerms::semanticColor('background_color', $match['color']) !== [];
+    }
+
+    /** Identify spans wholly accounted for by a color/background phrase. */
+    public static function backgroundRoleConflict(string $query, array $plan): bool
+    {
+        $text = AssistantConstraintTerms::normalize(self::content($query));
+        $withoutBackground = preg_replace_callback('~\b'.self::BACKGROUND_PHRASE.'\b~u',
+            fn ($match) => AssistantConstraintTerms::semanticColor('background_color', $match['color']) === [] ? $match[0] : ' ', $text);
+        if ($withoutBackground === $text) {
+            return false;
+        }
+
+        return array_any($plan['objects'], function ($object) use ($text, $withoutBackground) {
+            $pattern = '~\b'.preg_quote(AssistantConstraintTerms::normalize($object['name']), '~').'\b~u';
+
+            return preg_match($pattern, $text) && ! preg_match($pattern, $withoutBackground);
+        });
+    }
+
+    private static function background(string $text): ?array
+    {
+        $link = '(?:на|в|с|on|against|with)';
+        foreach ([
+            '~\A(?:(?<subject>.+?)(?:,\s*(?:'.$link.'\s+)?|\s+'.$link.'\s+)|(?:'.$link.'\s+)?)'.self::BACKGROUND_PHRASE.'\z~iu',
+            '~\A(?<subject>[\pL-]+)\s+'.self::BACKGROUND_PHRASE.'\z~iu',
+            '~\A'.self::BACKGROUND_PHRASE.'\s+(?<subject>[\pL-]+)\z~iu',
+        ] as $index => $pattern) {
+            if (preg_match($pattern, $text, $match) && AssistantConstraintTerms::semanticColor('background_color', $match['color']) !== []
+                && ($index === 0 || self::knownObject($match['subject']))) {
+                return $match;
+            }
+        }
+
+        return null;
+    }
+
+    private static function object(string $text, array &$conditions, int $target = 1): ?array
     {
         $object = [];
         if (preg_match('~\A(?<count>(?:(?<cue>at least|at most|exactly|не менее|не более|ровно)\s+)?(?<number>\pL+|\d+))\s+(?<subject>.+)\z~iu', $text, $count)
@@ -98,7 +143,7 @@ final class AssistantQueryRules
             if (preg_match($pattern, $text, $color) && AssistantConstraintTerms::semanticColor('color', $color['color']) !== []
                 && self::knownObject($color['name'])) {
                 $text = $color['name'];
-                $conditions[] = ['kind' => 'color', 'text' => $color['color'], 'target' => 1];
+                $conditions[] = ['kind' => 'color', 'text' => $color['color'], 'target' => $target];
                 break;
             }
         }

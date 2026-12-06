@@ -2,7 +2,7 @@
   "schema_version": 1,
   "presets": {
     "grounded-v1": {
-      "version": "1",
+      "version": "1.1",
       "fixed": {
         "AI_ASSISTANT_LLM_ENABLED": false,
         "AI_ASSISTANT_RAG_EVIDENCE_ENABLED": false,

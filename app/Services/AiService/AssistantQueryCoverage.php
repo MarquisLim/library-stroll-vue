@@ -8,6 +8,9 @@ final class AssistantQueryCoverage
 {
     public static function inspect(string $query, array $plan): string
     {
+        if (AssistantQueryRules::backgroundRoleConflict($query, $plan)) {
+            return 'ambiguous_query';
+        }
         $hasTarget = $plan['objects'] !== [] || array_any($plan['conditions'],
             fn ($condition) => in_array($condition['kind'], ['background_color', 'media', 'scene', 'style'], true));
         if (array_any($plan['ambiguities'], fn ($ambiguity) => ! ($hasTarget && $ambiguity['kind'] === 'missing_subject'
@@ -43,6 +46,9 @@ final class AssistantQueryCoverage
             }
         }
         $grammar = explode(' ', 'a an the of in on at with against and is are image images picture pictures с на в и изображение изображения изображений картинку картинки картинок');
+        if (AssistantQueryRules::genericPaintingCue($query)) {
+            $grammar[] = 'картины';
+        }
         $uncovered = array_diff(explode(' ', trim($remaining)), ['', ...$grammar]);
         if ($uncovered === []) {
             return 'complete';

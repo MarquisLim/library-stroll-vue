@@ -384,8 +384,8 @@ final class AssistantSearchDiagnostics
             $trace['dialogue']['resolved'] = $filter($trace['dialogue']['resolved']);
         }
         if ($trace['rag'] !== null) {
-            $trace['rag']['facts'] = $filter($trace['rag']['facts']);
-            $trace['rag']['selected'] = $filter($trace['rag']['selected']);
+            $trace['rag']['facts'] = $filter($trace['rag']['facts'] ?? []);
+            $trace['rag']['selected'] = $filter($trace['rag']['selected'] ?? []);
             foreach (['available', 'confirmed_claims', 'qualifications'] as $key) {
                 if (isset($trace['rag'][$key])) {
                     $trace['rag'][$key] = $filter($trace['rag'][$key]);

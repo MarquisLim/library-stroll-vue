@@ -10,7 +10,9 @@ const stages = {
     rrf: 'Объединение RRF', colbert: 'Ранжирование ColBERT', constraints: 'Проверка условий', hybrid: 'Hybrid Search', assistant_visibility: 'Доступные изображения',
     ranked_candidates: 'Ранжированные кандидаты',
     previous_sources: 'Источники из диалога', rag_pack: 'Подготовка фактов', composer: 'Выбор фактов',
-    rag_recheck: 'Проверка источников', final: 'Итоговые карточки',
+    qualification_window: 'Подготовка окна проверки', qualification_window_expansion: 'Проверка дополнительных кандидатов',
+    semantic_qualification: 'Семантическая квалификация', rag_recheck: 'Проверка источников',
+    rag_proof_recheck: 'Повторная проверка доказательств', final: 'Итоговые карточки',
 }
 const actions = { new_search: 'Новый поиск', use_previous: 'Источники предыдущих ответов', clarify: 'Уточнение', informational: 'Информационный ответ',
     refine_search: 'Уточнение поиска', continue_search: 'Продолжение поиска', filter_previous: 'Отбор прежних работ',

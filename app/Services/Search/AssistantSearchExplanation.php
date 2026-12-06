@@ -59,9 +59,13 @@ final class AssistantSearchExplanation
         }
     }
 
-    public function parsed(?array $structure, string $method): void
+    public function parsed(?array $structure, string $method, bool $needsClarification = false): void
     {
-        $this->query = ['method' => $method, 'status' => $structure === null ? 'unavailable' : 'parsed'];
+        $this->query = ['method' => $method, 'status' => match (true) {
+            $needsClarification => 'clarification_required',
+            $structure === null => 'unavailable',
+            default => 'parsed',
+        }];
         if ($structure !== null) {
             $this->query += ['objects' => count($structure['objects']), 'conditions' => count($structure['conditions']),
                 'condition_kinds' => array_values(array_unique(array_column($structure['conditions'], 'kind')))];

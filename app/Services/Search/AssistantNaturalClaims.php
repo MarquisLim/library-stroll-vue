@@ -38,6 +38,7 @@ final class AssistantNaturalClaims
         }
 
         $claims = [];
+        $subject = null;
         foreach ($decision['conditions'] ?? [] as $key => $check) {
             if ($check['state'] !== 'supported' || $check['evidence'] === [] || $check['mode'] !== 'required') {
                 continue;
@@ -56,8 +57,25 @@ final class AssistantNaturalClaims
                 default => null,
             };
             if ($value !== null) {
-                $claims[$kind.':'.$value] = self::claim($kind, $value, $source, $reference);
+                $claim = self::claim($kind, $value, $source, $reference);
+                $target = $conditions[$key]['target'][0] ?? null;
+                if (($kind === 'color' && $value !== 'verified' || $kind === 'relation' && $value === 'by_water')
+                    && isset($claims['object:'.$target])) {
+                    $claim['subject'] = $target;
+                }
+                $claims[$kind.':'.$value] = $claim;
             }
+            if ($kind === 'object' && ($conditions[$key]['weight'] ?? null) === 'primary' && isset(self::SUBJECTS[$term])) {
+                $subject ??= $term;
+            }
+        }
+        if ($subject !== null) {
+            foreach ($claims as &$claim) {
+                if ($claim['kind'] === 'background_color') {
+                    $claim['subject'] = $subject;
+                }
+            }
+            unset($claim);
         }
 
         uksort($claims, static fn ($a, $b) => str_starts_with($a, 'object:') <=> str_starts_with($b, 'object:'));

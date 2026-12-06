@@ -18,7 +18,7 @@ final class AssistantConstraintTerms
         'stream creek brook ручей ручья ручьем', 'river rivers река рекой реки реку',
         'plate plates тарелка тарелки тарелку тарелок', 'bowl bowls миска миску миски чаша чашу чаши',
         'cup cups чашка чашки чашку кружка кружки', 'vase vases ваза вазу вазе вазы',
-        'flower flowers цветок цветка цветы цветов цветами', 'costume costumes outfit outfits наряд наряда костюм костюмы костюма костюме',
+        'flower flowers цветок цветка цветком цветы цветов цветами', 'costume costumes outfit outfits наряд наряда костюм костюмы костюма костюме',
         'caftan kaftan coat кафтан кафтана кафтане',
         'dress dresses gown gowns платье платья платьем', 'jacket jackets пиджак пиджаке куртка куртке',
         'boat boats лодка лодки лодок лодку', 'ship ships корабль корабли корабля кораблей судно судна суда',
@@ -151,6 +151,7 @@ final class AssistantConstraintTerms
     {
         $label = self::normalize($text);
         foreach (['photograph' => 'photos photographs фотографию фотографии фотографий снимки',
+            'painting' => 'картину картин картиной',
             'drawing' => 'наброски рисунков рисунка', 'illustration' => 'иллюстрацию иллюстраций'] as $format => $inflections) {
             if (in_array($label, explode(' ', $inflections), true)) {
                 return self::forms('media', $format);
@@ -166,8 +167,11 @@ final class AssistantConstraintTerms
         $plural = ['красных' => 'red', 'синих' => 'blue', 'голубых' => 'blue', 'желтых' => 'yellow', 'зеленых' => 'green',
             'белых' => 'white', 'черных' => 'black', 'серых' => 'gray', 'розовых' => 'pink', 'оранжевых' => 'orange',
             'фиолетовых' => 'purple', 'коричневых' => 'brown'];
+        $instrumental = ['красным' => 'red', 'синим' => 'blue', 'голубым' => 'blue', 'желтым' => 'yellow',
+            'зеленым' => 'green', 'белым' => 'white', 'черным' => 'black', 'серым' => 'gray', 'розовым' => 'pink',
+            'оранжевым' => 'orange', 'фиолетовым' => 'purple', 'коричневым' => 'brown'];
 
-        return self::forms($kind, $plural[$label] ?? $text);
+        return self::forms($kind, $plural[$label] ?? $instrumental[$label] ?? $text);
     }
 
     public static function alternativeSubjects(array $forms): array

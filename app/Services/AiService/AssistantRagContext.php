@@ -50,12 +50,12 @@ class AssistantRagContext
         return [$facts, $snapshots];
     }
 
-    public function windowSnapshots(Collection $artworks, string $strategy, int $window): array
+    public function windowSnapshots(Collection $artworks, string $strategy, int $window, int $offset = 0): array
     {
         $snapshots = [];
         $depth = $strategy === self::COMPACT && in_array($window, [10, 20], true) ? $window : self::SOURCE_LIMIT;
-        foreach ($artworks->take($depth)->values() as $index => $artwork) {
-            $snapshots['s'.($index + 1)] = $this->snapshot($artwork);
+        foreach ($artworks->slice($offset, $depth - $offset)->values() as $index => $artwork) {
+            $snapshots['s'.($offset + $index + 1)] = $this->snapshot($artwork);
         }
 
         return $snapshots;

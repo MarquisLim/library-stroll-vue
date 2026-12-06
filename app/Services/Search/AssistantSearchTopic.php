@@ -25,11 +25,14 @@ final class AssistantSearchTopic
         $conditions = [];
         // Keep the binding in negated, relational or compound queries. Editing their original conditions
         // requires clarification unless the existing subject and scopes can be retained safely.
-        if (config('ai.assistant_query_recovery_enabled') && AssistantQueryRules::backgroundOnly($query)) {
+        $recovery = config('ai.assistant_query_recovery_enabled');
+        $genericPainting = $recovery && AssistantQueryRules::genericPaintingCue($query);
+        if ($recovery && ($genericPainting || AssistantQueryRules::backgroundOnly($query))) {
             $subject = '';
-            $conditions['background'] = AssistantQueryRules::content($query);
+            $background = AssistantQueryRules::content($query);
+            $conditions['background'] = $genericPainting ? preg_replace('~\Aкартины\s+~iu', '', $background) : $background;
         } elseif (! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
-            foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
+            foreach (self::conditionPatterns() as $key => $pattern) {
                 preg_match_all('~(?<![\pL\d-])'.$pattern.'(?![\pL\d-])~iu', $subject, $matches, PREG_OFFSET_CAPTURE);
                 if (count($matches[0]) !== 1) {
                     continue;
@@ -76,7 +79,7 @@ final class AssistantSearchTopic
             }
             $text = preg_replace('~\A('.self::COLOR.')\s+ones?\z~iu', '$1', $text);
         }
-        foreach (['background' => self::BACKGROUND, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY] as $key => $pattern) {
+        foreach (self::conditionPatterns() as $key => $pattern) {
             if (preg_match('~\A'.$pattern.'\z~iu', $text)) {
                 return ['key' => $key, 'value' => $text];
             }
@@ -95,7 +98,7 @@ final class AssistantSearchTopic
         if ($topic['subject'] === '' && ($key !== 'background' || $edit['value'] === null)) {
             return null;
         }
-        $conditionPatterns = ['color' => self::COLOR, 'background' => self::BACKGROUND, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
+        $conditionPatterns = self::conditionPatterns();
         if (preg_match('~(?<![\pL\d-])'.$conditionPatterns[$key].'(?![\pL\d-])~iu', $topic['subject'])
             || ($key === 'quantity' && preg_match('/\b(?:несколько|много|мало|several|many|few|a pair)\b/iu', $topic['subject']))) {
             return null; // An unparsed existing constraint would make the edit ambiguous.
@@ -114,5 +117,14 @@ final class AssistantSearchTopic
         $topic['effective'] = $effective;
 
         return $topic;
+    }
+
+    private static function conditionPatterns(): array
+    {
+        $background = config('ai.assistant_query_recovery_enabled')
+            ? '(?:'.self::BACKGROUND.'|в\s+'.self::COLOR.'\s+фоне|с\s+'.self::COLOR.'\s+фоном|'.self::COLOR.'\s+фон)'
+            : self::BACKGROUND;
+
+        return ['background' => $background, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
     }
 }

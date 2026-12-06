@@ -27,7 +27,8 @@ set_exception_handler(static function (Throwable $error): void {
 });
 
 $directory = $argv[1] ?? null;
-$comparePreset = ($argv[2] ?? null) === '--compare-preset';
+$acceptanceCorrection = ($argv[2] ?? null) === '--acceptance-correction';
+$comparePreset = ($argv[2] ?? null) === '--compare-preset' || $acceptanceCorrection;
 if ($directory === null) {
     throw new RuntimeException('Provide the archived development study directory.');
 }
@@ -62,6 +63,14 @@ config(['ai.enabled' => true, 'ai.assistant_enabled' => true, 'ai.assistant_rag_
 $legacy = config('ai');
 $grounded = $comparePreset ? AssistantPreset::apply($legacy, 'grounded-v1',
     fn ($key) => $key === 'AI_SERVICE_ENABLED' ? 'true' : null) : null;
+if ($comparePreset) {
+    // Keep the configuration-only comparison independent of the live-acceptance window policy.
+    if ($acceptanceCorrection) {
+        $legacy['assistant_preset'] = array_replace($grounded['assistant_preset'], ['version' => '1']);
+    } else {
+        $grounded['assistant_preset']['version'] = '1';
+    }
+}
 Http::preventStrayRequests();
 $catalog = assistantResearchCatalog(['cases' => array_map(fn ($case) => [
     'available' => array_map(fn ($id) => ['artwork_id' => $id], $case['rankings']['A']),
@@ -87,7 +96,7 @@ if ($comparePreset) {
     $app->instance('request', $request);
     $request->setUserResolver(fn () => $user);
 }
-$elapsed = $preserved = $methods = $mismatches = $archivedStatuses = [];
+$elapsed = $preserved = $methods = $mismatches = $archivedStatuses = $changes = [];
 $qualifiedCases = 0;
 foreach (array_values($frozen) as $index => $case) {
     ['id' => $id, 'query' => $query, 'structure' => $structure] = $case;
@@ -131,12 +140,25 @@ foreach (array_values($frozen) as $index => $case) {
             $request->attributes->remove(AssistantSearchDiagnostics::class);
         }
     }
-    if ($pair[0]['cards'] !== $pair[1]['cards'] || $pair[0]['status'] !== $pair[1]['status'] || $pair[1]['cards'] !== $expected) {
+    if ($acceptanceCorrection) {
+        $extra = array_values(array_diff($pair[1]['cards'], $expected));
+        if ($extra !== [] || $pair[0]['status'] !== $pair[1]['status'] || count($pair[0]['decisions']) !== count($pair[1]['decisions'])) {
+            $changes[$id] = ['query' => $query, 'cards_before' => $pair[0]['cards'], 'cards_after' => $pair[1]['cards'],
+                'new_cards' => $extra, 'status_before' => $pair[0]['status'], 'status_after' => $pair[1]['status'],
+                'checked_before' => count($pair[0]['decisions']), 'checked_after' => count($pair[1]['decisions'])];
+        }
+        if ($pair[0]['cards'] !== $expected || array_values(array_intersect($pair[1]['cards'], $expected)) !== $expected) {
+            $mismatches[] = $id;
+        }
+        if ($pair[0]['decisions'] !== array_slice($pair[1]['decisions'], 0, count($pair[0]['decisions']))) {
+            $mismatches[] = $id.':initial_qualification';
+        }
+    } elseif ($pair[0]['cards'] !== $pair[1]['cards'] || $pair[0]['status'] !== $pair[1]['status'] || $pair[1]['cards'] !== $expected) {
         $mismatches[] = $id;
     }
     if ($comparePreset) {
         $checks = array_fill_keys(['decisions', 'outcome', 'references', 'plan'], true);
-        if (array_intersect_key($pair[0], $checks) !== array_intersect_key($pair[1], $checks)) {
+        if (! $acceptanceCorrection && array_intersect_key($pair[0], $checks) !== array_intersect_key($pair[1], $checks)) {
             $mismatches[] = $id.':qualification_or_answer';
         }
         if ($pair[1]['decisions'] !== []) {
@@ -154,7 +176,8 @@ if ($comparePreset) {
     echo json_encode([
         'server_preset' => $grounded['assistant_preset'], 'cases' => count($frozen),
         'cases_with_qualification_decisions' => $qualifiedCases, 'full_pairs' => array_sum($preserved),
-        'mismatches' => $mismatches, 'archived_status_differences' => $archivedStatuses, 'final_holdout_executed' => false,
+        'mismatches' => $mismatches, ...($acceptanceCorrection ? ['changes' => $changes] : []),
+        'archived_status_differences' => $archivedStatuses, 'final_holdout_executed' => false,
     ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
     exit($mismatches === [] && array_sum($preserved) === 21 ? 0 : 1);
 }

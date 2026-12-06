@@ -42,6 +42,9 @@ class AssistantRagAnswer
         if ($attribute) {
             [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
             $structureAttempted = true;
+            if ($parseFailure === 'structure_ambiguous_query') {
+                return $this->semanticEmpty('clarification_required', $parseFailure) + ['retrieval_skipped' => true];
+            }
         }
         $candidates = $this->search->retrieve($query, $user, withMetadata: true, structure: $baselineStructure,
             excludedIds: $excludedIds, execution: $execution);
@@ -124,20 +127,30 @@ class AssistantRagAnswer
             $input = $strategy === AssistantRagContext::COMPACT ? $candidates : $candidates->take($limit);
             $window = $this->sourceWindow ?? ($mode === AssistantAnswerComposer::SELECTION ? 10 : AssistantRagContext::SOURCE_LIMIT);
             if ($preselect) {
+                $windowStarted = hrtime(true);
                 $snapshots = $this->context->windowSnapshots($input, $strategy, $window);
+                $trace?->stage('qualification_window', $windowStarted, count($snapshots));
                 if ($snapshots !== [] && $parseFailure === null) {
                     [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
                 }
                 if ($structure !== null && $snapshots !== []) {
                     $started = hrtime(true);
-                    if ($version !== null) {
-                        foreach ($snapshots as $source => $snapshot) {
-                            $qualificationSnapshots[$source] = AssistantCanonicalEvidence::snapshot($initial->get($source), $snapshot, $version);
-                        }
-                    }
-                    $decisions = $this->qualification->inspect($query, $structure, $version === null ? $snapshots : $qualificationSnapshots, [],
-                        recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'), visionV1Matching: $visionV1Matching);
+                    [$decisions, $qualificationSnapshots] = $this->qualify($query, $structure, $snapshots, $initial, $version, $visionV1Matching);
                     $admitted = $this->qualification->admitted($decisions, $version === null ? null : $snapshots);
+                    if ($this->sourceWindow === null && $window === 10 && $input->count() > $window
+                        && $policy === 'strict' && $profile === AssistantSemanticQualification::PRESELECT_RANKED
+                        && $version === AssistantCanonicalEvidence::SUMMARY
+                        && ($execution?->options->preset ?? config('ai.assistant_preset')) === ['id' => 'grounded-v1', 'version' => '1.1']
+                        && ! in_array('supported', array_column($admitted, 'match'), true)) {
+                        $expanding = hrtime(true);
+                        $extra = $this->context->windowSnapshots($input, $strategy, 20, offset: $window);
+                        [$extraDecisions, $extraSnapshots] = $this->qualify($query, $structure, $extra, $initial, $version, $visionV1Matching);
+                        $snapshots += $extra;
+                        $qualificationSnapshots += $extraSnapshots;
+                        $decisions += $extraDecisions;
+                        $admitted = $this->qualification->admitted($decisions, $snapshots);
+                        $trace?->stage('qualification_window_expansion', $expanding, count($extra));
+                    }
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
                 }
                 $eligible = AssistantSemanticQualification::eligibleForPolicy($admitted, $policy);
@@ -188,7 +201,8 @@ class AssistantRagAnswer
             }
         }
         if ($preselect && $snapshots !== [] && $parseFailure !== null) {
-            return $this->semanticEmpty('qualification_unavailable', $parseFailure);
+            return $this->semanticEmpty($parseFailure === 'structure_ambiguous_query' ? 'clarification_required' : 'qualification_unavailable',
+                $parseFailure);
         }
         if ($preselect && $eligible !== [] && $profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $facts === []) {
             $trace?->qualifications($decisions, $initial, [], 'no_fact_packed', $policy);
@@ -295,19 +309,19 @@ class AssistantRagAnswer
                 return $this->semanticEmpty('no_results', 'no_candidates');
             }
             $visibleAdmitted = array_intersect_key($admitted, $sources->all());
-            if ($policy === 'strict' && $visibleAdmitted !== [] && ! in_array('supported', array_column($visibleAdmitted, 'match'), true)) {
-                return $this->semanticEmpty('insufficient_evidence', 'only_partial_matches');
-            }
             $visibleDecisions = array_intersect_key($decisions, $sources->all());
+            if ($policy === 'strict' && $visibleAdmitted !== [] && ! in_array('supported', array_column($visibleAdmitted, 'match'), true)) {
+                return $this->semanticEmpty('insufficient_evidence', 'only_partial_matches', $visibleDecisions);
+            }
             if ($preselect && $runComposer && $plan['action'] === 'insufficient_evidence'
                 && $visibleAdmitted !== []) {
                 return $this->semanticEmpty('insufficient_evidence', in_array('supported', array_column($visibleAdmitted, 'match'), true)
-                    ? 'composer_abstained_with_supported' : 'composer_abstained_with_partial');
+                    ? 'composer_abstained_with_supported' : 'composer_abstained_with_partial', $visibleDecisions);
             }
             $status = $this->qualification->emptyStatus($visibleDecisions);
 
             return $this->semanticEmpty($status, $status === 'insufficient_evidence' ? 'insufficient_metadata'
-                : ($preselect || $plan['action'] === 'compose' ? 'semantic_rejection' : 'composer_abstained'));
+                : ($preselect || $plan['action'] === 'compose' ? 'semantic_rejection' : 'composer_abstained'), $visibleDecisions);
         }
         if (($plan['action'] ?? null) !== 'compose') {
             if ($plan !== null) {
@@ -323,6 +337,7 @@ class AssistantRagAnswer
         $answer = [];
         $references = [];
         $checked = [];
+        $proofStarted = $trace && $semantic ? hrtime(true) : null;
         foreach ($plan['selections'] as $selection) {
             ['source_ref' => $source, 'fact_ref' => $ref] = $selection;
             $match = $selection['match'] ?? null;
@@ -364,6 +379,9 @@ class AssistantRagAnswer
             ];
             $references[] = $reference;
         }
+        if ($proofStarted !== null) {
+            $trace->stage('rag_proof_recheck', $proofStarted, count($checked));
+        }
 
         $trace?->ragEvidence(match (true) {
             ! $improved => 'selected_metadata',
@@ -403,13 +421,27 @@ class AssistantRagAnswer
 
         $started = hrtime(true);
         $parsed = $this->understanding->extract($query, recovery: (bool) config('ai.assistant_query_recovery_enabled'));
-        $execution?->parsed($parsed['structure'], $parsed['method']);
+        $execution?->parsed($parsed['structure'], $parsed['method'], $parsed['fallback_reason'] === 'ambiguous_query');
         AssistantSearchDiagnostics::current()?->queryUnderstanding($query, $parsed, $started);
 
         return [$parsed['structure'], $parsed['structure'] === null ? 'structure_'.$parsed['fallback_reason'] : null];
     }
 
-    private function semanticEmpty(string $status, string $reason): array
+    private function qualify(string $query, array $structure, array $snapshots, Collection $initial, ?string $version, bool $visionV1Matching): array
+    {
+        $canonical = [];
+        if ($version !== null) {
+            foreach ($snapshots as $source => $snapshot) {
+                $canonical[$source] = AssistantCanonicalEvidence::snapshot($initial->get($source), $snapshot, $version);
+            }
+        }
+        $decisions = $this->qualification->inspect($query, $structure, $version === null ? $snapshots : $canonical, [],
+            recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'), visionV1Matching: $visionV1Matching);
+
+        return [$decisions, $canonical];
+    }
+
+    private function semanticEmpty(string $status, string $reason, array $decisions = []): array
     {
         $trace = AssistantSearchDiagnostics::current();
         if ($trace) {
@@ -420,7 +452,20 @@ class AssistantRagAnswer
             $trace->ragEvidence($reason);
         }
 
-        return $this->result($status, [], collect(), [], [], keepEmptyStatus: true);
+        $result = $this->result($status, [], collect(), [], [], keepEmptyStatus: true);
+        if ($status === 'insufficient_evidence' && $decisions !== []) {
+            $isolated = [];
+            foreach ($decisions as $decision) {
+                $unverified = array_filter($decision['conditions'], fn ($check) => $check['state'] !== 'supported');
+                if (count($unverified) === 1) {
+                    $isolated[] = reset($unverified)['kind'];
+                }
+            }
+            $kinds = array_unique($isolated);
+            $result['search_gap'] = ['condition' => count($kinds) === 1 ? reset($kinds) : null];
+        }
+
+        return $result;
     }
 
     private function result(string $status, array $answer, Collection $sources, array $references, array $scope, bool $keepEmptyStatus = false): array
