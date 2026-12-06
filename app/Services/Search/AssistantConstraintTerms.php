@@ -5,6 +5,18 @@ namespace App\Services\Search;
 /** Small bilingual vocabulary for relating grounded query spans to the predominantly English Vision text. */
 final class AssistantConstraintTerms
 {
+    // Whole phrases only. The first alias is the English label used by Vision metadata.
+    private const COMPOUND_SUBJECTS = [
+        'basketball hoop|basketball hoops|basketball rim|basketball rims|баскетбольное кольцо|баскетбольного кольца|баскетбольным кольцом|баскетбольном кольце|баскетбольные кольца',
+        'traffic light|traffic lights|traffic signal|traffic signals|светофор|светофора|светофором|светофоры',
+        'fire hydrant|fire hydrants|пожарный гидрант|пожарного гидранта|пожарным гидрантом|пожарные гидранты',
+        'suspension bridge|suspension bridges|подвесной мост|подвесного моста|подвесным мостом|подвесные мосты',
+        'street lamp|street lamps|streetlight|streetlights|уличный фонарь|уличного фонаря|уличным фонарем|уличные фонари',
+        'building|buildings|здание|здания|зданием|здании',
+        'skyscraper|skyscrapers|небоскреб|небоскреба|небоскребом|небоскребы',
+        'clock tower|clock towers|часовая башня|часовой башни|часовую башню|башня с часами',
+    ];
+
     private const SUBJECTS = [
         'bird birds птица птицы птиц птицу', 'sparrow sparrows воробей воробья воробьев воробьи',
         'parrot parrots попугай попугая попугаев попугаи', 'cockatiel cockatiels корелла кореллы кореллу',
@@ -67,6 +79,7 @@ final class AssistantConstraintTerms
     ];
 
     private const RELATIONS = [
+        'background_of|на фоне|in the background',
         'above|over|над|выше|spanning|crossing|через',
         'below|under|под|ниже',
         'beside|next to|near|рядом|рядом с|возле|у',
@@ -131,6 +144,12 @@ final class AssistantConstraintTerms
     {
         $forms = self::forms('object', $text);
         $label = self::normalize($text);
+        foreach (self::COMPOUND_SUBJECTS as $group) {
+            $aliases = explode('|', $group);
+            if (in_array($label, $aliases, true)) {
+                return $aliases[0] === 'building' ? [...$aliases, 'skyscraper', 'skyscrapers'] : $aliases;
+            }
+        }
         foreach (['goose geese гусь гуси гусей гуся', 'spoonbill spoonbills колпица колпицы колпиц',
             'swan swans лебедь лебеди лебедей', 'starling starlings скворец скворцы скворцов'] as $spellings) {
             $aliases = explode(' ', $spellings);

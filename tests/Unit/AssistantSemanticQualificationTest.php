@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\AiService\ArtworkIndexingService;
+use App\Services\AiService\AssistantQueryRules;
 use App\Services\Search\AssistantConstraintEvidence;
 use App\Services\Search\AssistantSemanticQualification;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -10,6 +11,24 @@ use PHPUnit\Framework\TestCase;
 
 class AssistantSemanticQualificationTest extends TestCase
 {
+    public function test_compound_normalization_still_requires_bound_vision_evidence(): void
+    {
+        $cases = [
+            ['уличный фонарь на фоне подвесного моста', 'A street lamp with a long suspension bridge in the background.', 'supported'],
+            ['streetlight with a suspension bridge in the background', 'A street lamp with a suspension bridge in the foreground.', 'contradicted'],
+            ['fire hydrant with a clock tower in the background', 'A clock tower with a fire hydrant in the background.', 'contradicted'],
+            ['подвесной мост', 'An ordinary road bridge.', 'unknown'],
+            ['баскетбольное кольцо', 'A gold ring on a wooden table.', 'unknown'],
+        ];
+        foreach ($cases as [$query, $summary, $expected]) {
+            $plan = AssistantQueryRules::parse($query);
+            $this->assertNotNull($plan);
+            $decision = $this->qualification()->inspect($query, $plan, ['s1' => $this->snapshot(['f3' => $summary])],
+                [], recoveryCoverage: true)['s1'];
+            $this->assertSame($expected, $decision['state'], $query);
+        }
+    }
+
     #[DataProvider('evidenceCases')]
     public function test_qualifies_canonical_subjects_and_conditions(string $query, array $objects, array $conditions, array $facts, string $expected): void
     {

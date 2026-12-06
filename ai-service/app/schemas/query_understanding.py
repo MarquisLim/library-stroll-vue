@@ -48,7 +48,7 @@ def has_cue(pattern: str, text: str) -> bool:
 
 class QueryUnderstandingRequest(QueryObjectModel):
     query: AssistantQuery
-    profile: Literal["baseline", "recovery"] = "baseline"
+    profile: Literal["baseline", "recovery", "semantic", "semantic_retry"] = "baseline"
 
 
 class QueryCount(QueryObjectModel):
@@ -186,3 +186,19 @@ class QueryUnderstandingPlan(QueryObjectModel):
             check_cue(item.mode, item.cue)
         if any(not grounded(item.text, query) for item in self.ambiguities):
             raise ValueError("Ambiguity is not grounded in the query")
+
+    def check_semantics(self, query: str) -> None:
+        for item in self.conditions:
+            text = item.text.lower()
+            if item.kind == "background_color" and has_cue(r"(?:background|backdrop|фон[а-яё]*)", text):
+                raise ValueError("Background color must contain only the color span")
+            if item.kind != "relation":
+                continue
+            if text in {"and", "or", "и", "или"}:
+                raise ValueError("Object conjunction is not a spatial link")
+            if text in {"на фоне", "in the background"}:
+                target = self.objects[item.target - 1].name
+                other = self.objects[item.other - 1].name
+                order = [target, item.text, other] if text == "на фоне" else [target, other, item.text]
+                if not re.search(r".*?".join(source_span(span) for span in order), query, re.I | re.S):
+                    raise ValueError("Background link reverses foreground and background")

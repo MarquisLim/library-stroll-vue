@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.dependencies import require_api_key, verify_api_key
 from app.clients.artwork_visibility import VisibilityUnavailable
-from app.clients.ollama import AssistantComposeBudgetError, AssistantInvalidEvidencePlan
+from app.clients.ollama import AssistantComposeBudgetError, AssistantInvalidEvidencePlan, AssistantQueryPlanError
 from app.config import settings
 from app.schemas.assistant import (
     AssistantComposePlan,
@@ -260,6 +260,11 @@ async def understand_assistant_query(
         record_assistant_model(request, response)
         response.headers.update(assistant_usage_headers(usage))
         return plan
+    except AssistantQueryPlanError as exc:
+        headers = assistant_usage_headers(usage)
+        if usage is not None:
+            headers["X-Assistant-Query-Issue"] = exc.issue
+        raise HTTPException(status_code=502, detail="assistant_query_understanding_invalid_result", headers=headers) from None
     except AssistantComposeBudgetError:
         status, reason = 422, "context_too_large"
     except (TimeoutError, httpx.TimeoutException):

@@ -162,6 +162,10 @@ final class AssistantSearchDiagnostics
         $redacted = $safe !== $query;
         $this->data['query_understanding'] = [...$parsed, 'source_query' => $safe, 'redacted' => $redacted,
             'structure' => $redacted ? null : $parsed['structure'], 'ms' => $this->data['stages']['query_understanding']['ms']];
+        if (! $redacted && $parsed['structure'] !== null) {
+            $this->data['query_understanding']['normalized_objects'] = array_map(
+                fn ($object) => AssistantConstraintTerms::semanticObjects($object['name'])[0] ?? null, $parsed['structure']['objects']);
+        }
         $this->data['llm_calls']['query_understanding'] = $parsed['llm_calls'];
     }
 
@@ -329,6 +333,7 @@ final class AssistantSearchDiagnostics
         $this->stage('final', $capture, count($sources), ['status' => $status]);
         $this->data['execution'] = ['retrieval_started' => $this->data['stages']['lexical'] !== null || $this->data['stages']['dense'] !== null,
             'composer_started' => $this->data['stages']['composer'] !== null];
+        $this->data['execution']['retrieval_started'] = $this->data['execution']['retrieval_started'] || isset($this->data['stages']['exact_title']);
         foreach ($sources as $index => $source) {
             $this->candidate($source['artwork_id'], ['final' => true, 'final_rank' => $index + 1]);
         }

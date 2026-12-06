@@ -18,12 +18,22 @@ final class AssistantQueryRules
 
     public static function content(string $query): string
     {
-        $text = preg_replace('~\A(?:вы|you):\s+~iu', '', trim($query, " \t\r\n.,!?"));
+        $text = self::withoutSpeaker(trim($query, " \t\r\n.,!?"));
         $text = preg_replace('~\A(?:(?:'.self::SWITCH_CUE.')[,\s]+)?(?:(?:please|пожалуйста)[,\s]+)?'
             .'(?:'.self::REQUEST.')(?=[,\s]|$)[,\s]*~iu', '', $text);
         $text = preg_replace('~\A(?:just|просто|please|пожалуйста)[,\s]+~iu', '', $text);
 
         return trim(preg_replace('~(?:[,\s]+(?:please|пожалуйста)|\s+for me)\z~iu', '', $text));
+    }
+
+    public static function withoutSpeaker(string $query): string
+    {
+        return preg_replace('~\A(?:(?:вы|you|user|пользователь):\s*){1,4}~iu', '', $query);
+    }
+
+    public static function visualContent(string $text): string
+    {
+        return preg_replace('~\A(?:любые|любая|любую|any)\s+(?=изображени|фотографи|фото\b|картинк|images?\b|pictures?\b|photos?\b|photographs?\b)~iu', '', $text);
     }
 
     public static function backgroundOnly(string $query): bool
@@ -34,7 +44,7 @@ final class AssistantQueryRules
 
     public static function parse(string $query): ?array
     {
-        $text = self::content($query);
+        $text = self::visualContent(self::content($query));
         if (mb_strlen($query) > 500 || preg_match('~[<>"/;:«»]|\b(?:или|or|не только|not only)\b~iu', $text)) {
             return null;
         }
@@ -45,6 +55,10 @@ final class AssistantQueryRules
             $text = preg_replace('~\Aкартины\s+~iu', '', $text);
         }
         $objects = $conditions = $ambiguities = [];
+        if (preg_match('~\Aна\s+(?<format>фото|фотографии)\s+(?:должн[оыа]\s+быть|видн[оыа])\s+(?<subject>.+)\z~iu', $text, $description)) {
+            $conditions[] = ['kind' => 'media', 'text' => $description['format']];
+            $text = $description['subject'];
+        }
         if (($background = self::background($text)) !== null) {
             $conditions[] = ['kind' => 'background_color', 'text' => $background['color']];
             $text = $background['subject'];
@@ -69,7 +83,16 @@ final class AssistantQueryRules
             $conditions[] = ['kind' => 'presence', 'text' => $other, 'mode' => 'excluded', 'cue' => $excluded['cue']];
         }
         $secondary = null;
-        if (preg_match('~\A(?<subject>.+?)\s+(?<link>by|next to|near|beside|above|below|under|behind|in front of'
+        if ((preg_match('~\A(?<subject>.+?)(?:,?\s+а)?[,]?\s+(?<link>на фоне)\s+(?<other>.+)\z~iu', $text, $layer)
+            || preg_match('~\A(?<subject>.+?),?\s+with\s+(?<other>.+?)\s+(?<link>in the background)\z~iu', $text, $layer))
+            && ($secondary = self::object($layer['other'], $conditions, target: 2)) !== null) {
+            $text = $layer['subject'];
+            $secondary['role'] = 'additional';
+            $conditions[] = ['kind' => 'relation', 'text' => $layer['link'], 'target' => 1, 'other' => 2];
+        } elseif (preg_match('~\A(?<subject>.+?)\s+(?:and|и)\s+(?<other>.+)\z~iu', $text, $pair)
+            && ($secondary = self::object($pair['other'], $conditions, target: 2)) !== null) {
+            $text = $pair['subject'];
+        } elseif (preg_match('~\A(?<subject>.+?)\s+(?<link>by|next to|near|beside|above|below|under|behind|in front of'
             .'|on|left of|right of|у|возле|рядом с|над|под|на|перед|позади|слева от|справа от)\s+(?<other>.+)\z~iu', $text, $relation)
             && ($secondary = self::object($relation['other'], $conditions, target: 2)) !== null) {
             $text = $relation['subject'];

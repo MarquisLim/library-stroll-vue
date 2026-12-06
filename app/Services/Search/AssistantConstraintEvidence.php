@@ -359,6 +359,15 @@ class AssistantConstraintEvidence
         if ($this->contains($sentence, 'not|no|without|без|нет')) {
             return [false, false];
         }
+        if ($forms[0] === 'background_of') {
+            $withLayer = fn ($main, $secondary, $layer) => $this->contains($sentence,
+                $main.' (?:[\pL\pN]+ ){0,10}with (?:a |an |the )?(?:[\pL-]+ ){0,4}'.$secondary.' (?:in the |in )'.$layer);
+            $yes = $this->contains($sentence, $subject.' (?:на фоне|against the backdrop of) '.$other)
+                || $withLayer($subject, $other, 'background');
+            $opposite = $withLayer($subject, $other, 'foreground') || $withLayer($other, $subject, 'background');
+
+            return [$yes, $opposite];
+        }
         $opposite = AssistantConstraintTerms::oppositeRelation($forms);
         $bind = fn ($cue) => $this->contains($sentence, $subject.' (?:(?:is|are) )?'.$cue.' (?:a |an |the )?'.$other);
 

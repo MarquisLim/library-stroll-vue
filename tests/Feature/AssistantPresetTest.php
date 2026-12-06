@@ -30,7 +30,7 @@ class AssistantPresetTest extends TestCase
     {
         config(['ai' => $this->grounded(['AI_ASSISTANT_QUERY_RECOVERY_ENABLED' => 'TRUE'])]);
         $catalog = app(AssistantProfiles::class);
-        $this->assertSame(['id' => 'grounded-v1', 'version' => '1.1'], $catalog->catalog()['server_preset']);
+        $this->assertSame(['id' => 'grounded-v1', 'version' => '1.2'], $catalog->catalog()['server_preset']);
         $this->assertSame(['intelligent', 'hybrid', 'dense', 'lexical'], $catalog->availableIds('search'));
         $this->assertSame(['deterministic'], $catalog->availableIds('answer'));
         $this->assertSame('ranked', config('ai.assistant_rag_preselection'));
@@ -92,7 +92,7 @@ class AssistantPresetTest extends TestCase
         $this->postJson($url.'/turns', ['query' => 'Привет', 'answer_mode' => 'planned'])->assertUnprocessable();
         $turn = $this->postJson($url.'/turns', ['query' => 'Привет', 'answer_mode' => 'deterministic'])
             ->assertCreated()->assertJsonPath('status', 'informational')
-            ->assertJsonPath('execution.server_preset', ['id' => 'grounded-v1', 'version' => '1.1']);
+            ->assertJsonPath('execution.server_preset', ['id' => 'grounded-v1', 'version' => '1.2']);
 
         config(['ai' => array_replace($settings, ['assistant_history_enabled' => true])]);
         $this->getJson($url)->assertOk()->assertJsonPath('turns.0.execution', $turn->json('execution'));

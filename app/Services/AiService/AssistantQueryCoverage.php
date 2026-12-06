@@ -11,6 +11,9 @@ final class AssistantQueryCoverage
         if (AssistantQueryRules::backgroundRoleConflict($query, $plan)) {
             return 'ambiguous_query';
         }
+        if (($issue = self::semanticIssue($query, $plan)) !== null) {
+            return $issue;
+        }
         $hasTarget = $plan['objects'] !== [] || array_any($plan['conditions'],
             fn ($condition) => in_array($condition['kind'], ['background_color', 'media', 'scene', 'style'], true));
         if (array_any($plan['ambiguities'], fn ($ambiguity) => ! ($hasTarget && $ambiguity['kind'] === 'missing_subject'
@@ -37,7 +40,9 @@ final class AssistantQueryCoverage
                 array_push($spans, 'background', 'backdrop', 'фон', 'фоне', 'фона', 'фоном', 'фону');
             }
         }
-        $remaining = ' '.AssistantConstraintTerms::normalize(AssistantQueryRules::content($query)).' ';
+        $content = AssistantQueryRules::visualContent(AssistantQueryRules::content($query));
+        $content = preg_replace('~\A(на\s+(?:фото|фотографии))\s+(?:должн[оыа]\s+быть|видн[оыа])\s+~iu', '$1 ', $content);
+        $remaining = ' '.AssistantConstraintTerms::normalize($content).' ';
         usort($spans, fn ($a, $b) => strlen($b) <=> strlen($a));
         foreach ($spans as $span) {
             $normalized = AssistantConstraintTerms::normalize($span);
@@ -45,7 +50,7 @@ final class AssistantQueryCoverage
                 $remaining = preg_replace('~(?<!\S)'.preg_quote($normalized, '~').'(?!\S)~u', ' ', $remaining);
             }
         }
-        $grammar = explode(' ', 'a an the of in on at with against and is are image images picture pictures с на в и изображение изображения изображений картинку картинки картинок');
+        $grammar = explode(' ', 'a an the of in on at with against and is are image images picture pictures с на в и а изображение изображения изображений картинку картинки картинок');
         if (AssistantQueryRules::genericPaintingCue($query)) {
             $grammar[] = 'картины';
         }
@@ -60,6 +65,40 @@ final class AssistantQueryCoverage
             || in_array($term, ['background', 'backdrop', 'фон', 'фоне', 'без', 'не', 'нет', 'у', 'by', 'without', 'not',
                 'no', 'preferably', 'желательно', 'около', 'ровно', 'exactly'], true))
             ? 'missing_query_condition' : 'unresolved_query_terms';
+    }
+
+    public static function semanticIssue(string $query, array $plan): ?string
+    {
+        $text = AssistantConstraintTerms::normalize($query);
+        foreach ($plan['conditions'] as $condition) {
+            $literal = AssistantConstraintTerms::normalize($condition['text']);
+            if (preg_match('~\A(?:не|без|кроме|no|not|without|except)\b~u', $literal)
+                && ! str_contains($condition['mode'] ?? 'required', 'excluded')) {
+                return 'unbound_negation';
+            }
+            if ($condition['kind'] === 'relation' && in_array($literal, ['and', 'и', 'or', 'или'], true)) {
+                return 'conjunction_as_relation';
+            }
+            if ($condition['kind'] === 'background_color') {
+                $color = AssistantConstraintTerms::semanticColor('background_color', $literal);
+                $background = '(?:background|backdrop|фон(?:а|е|ом|у)?)';
+                $binding = '\b(?:'.preg_quote($literal, '~').' '.$background.'|'.$background.' (?:is |был |будет )?'
+                    .preg_quote($literal, '~').')\b';
+                if ($color === [] || ! preg_match('~'.$binding.'~u', $text)) {
+                    return 'background_without_bound_color';
+                }
+            }
+            if ($condition['kind'] === 'relation' && in_array($literal, ['на фоне', 'in the background'], true)) {
+                $target = self::name($plan['objects'][$condition['target'] - 1]['name']);
+                $other = self::name($plan['objects'][$condition['other'] - 1]['name']);
+                $ordered = $literal === 'на фоне' ? [$target, $literal, $other] : [$target, $other, $literal];
+                if (! preg_match('~\b'.implode('\b.*\b', array_map(fn ($value) => preg_quote($value, '~'), $ordered)).'\b~u', $text)) {
+                    return 'background_relation_binding';
+                }
+            }
+        }
+
+        return null;
     }
 
     private static function includes(array $plan, array $rule): bool

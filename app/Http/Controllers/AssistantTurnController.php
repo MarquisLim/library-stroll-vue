@@ -133,7 +133,9 @@ class AssistantTurnController extends Controller
     ): JsonResponse {
         $sequence = $recent->first()?->sequence ?? 0;
         $started = hrtime(true);
-        $plan = $dialogue->plan($query, $recent, $sequence + 1);
+        $reliable = $execution->options->usesGroundedVersion('1.2');
+        $named = $reliable ? $rag->namedQuery($query, $user) : null;
+        $plan = $dialogue->plan($query, $recent, $sequence + 1, exactTitle: $named !== null, reliable: $reliable);
         $requested = $action = $plan['action'];
         $reply = $plan['reply'] ?? null;
         $effective = null;
@@ -151,7 +153,9 @@ class AssistantTurnController extends Controller
             } else {
                 $previousProfile = $action === 'continue_search' ? ($theme['search_profile'] ?? null) : null;
                 $plan['theme']['search_profile'] = $execution->options->search ?? 'server_default';
-                $result = $rag->search($effective, min($limit, $remaining), $user,
+                $result = $named !== null && $action === 'new_search'
+                    ? $rag->title($named, min($limit, $remaining), $user, $execution)
+                    : $rag->search($effective, min($limit, $remaining), $user,
                     excludedIds: $action === 'continue_search' ? $theme['seen'] : [], execution: $execution);
                 $searched = ! ($result['retrieval_skipped'] ?? false);
                 if ($action === 'continue_search') {
@@ -164,7 +168,11 @@ class AssistantTurnController extends Controller
         } elseif (in_array($action, ['filter_previous', 'describe_previous', 'compare_previous'], true)) {
             $result = $dialogue->previous($plan, $query, $limit, $user, $conversation, $execution->options->naturalMode);
         } else {
-            $result = AssistantDialogue::result($action === 'informational' ? 'informational' : 'clarification_required');
+            $result = AssistantDialogue::result(match ($action) {
+                'informational' => 'informational',
+                'unavailable' => 'query_processing_unavailable',
+                default => 'clarification_required',
+            });
         }
         if ($result['status'] === 'clarification_required') {
             $action = 'clarify';
@@ -217,6 +225,8 @@ class AssistantTurnController extends Controller
             diagnostics: $diagnostics, replyCode: $reply, contextState: [
                 'theme' => $plan['theme'], 'anchor' => $plan['anchor'], 'searched' => $searched,
                 'action' => $action, 'notice' => $plan['reason'],
+                ...($action === 'refine_search' && $effective !== null
+                    ? ['applied_query' => AssistantSearchDiagnostics::publicText($effective, 2000)] : []),
                 ...($natural === null ? [] : ['natural' => $natural]),
             ], execution: $explanation);
 

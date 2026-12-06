@@ -28,11 +28,12 @@ final class AssistantDialogue
         private AssistantConversationHistory $history,
     ) {}
 
-    public function plan(string $query, Collection $recent, int $sequence): array
+    public function plan(string $query, Collection $recent, int $sequence, bool $exactTitle = false, bool $reliable = false): array
     {
         $state = $recent->first()?->context_state ?? [];
         $plan = ['action' => 'clarify', 'classification' => null, 'reason' => null,
             'theme' => $state['theme'] ?? null, 'anchor' => $state !== [] ? ($state['anchor'] ?? null) : $this->legacyAnchor($recent)];
+        $query = AssistantQueryRules::withoutSpeaker($query);
         $text = trim(Str::squish($query), " \t.,!?…");
         $rule = $this->router->dialogueRule($query);
         if ($rule !== null && ! in_array($rule, [AssistantIntent::SearchMedia, AssistantIntent::Clarify], true)) {
@@ -74,13 +75,20 @@ final class AssistantDialogue
         if ($deictic || $positions !== [] && $about || preg_match('/\A(?:только|лучше|вместо|убери|лишь|а если|only|instead|make (?:it|them)|remove (?:the|that)|preferably|what about a different)\b/iu', $text)) {
             return [...$plan, 'reason' => 'ambiguous_reference'];
         }
-        if ($rule !== null) {
+        if ($exactTitle) {
+            $plan = $this->intent($plan, AssistantIntent::SearchMedia, $query);
+        } elseif ($rule !== null) {
             $plan = $this->intent($plan, $rule, $query);
         } else {
             $previousSubject = isset($plan['theme']['effective']) && ! ($recovery && $this->router->independentRequest($query))
                 ? Str::limit($plan['theme']['effective'], 160, '') : null;
             $plan['classification'] = $this->router->route($query, $previousSubject);
             $plan = $this->intent($plan, $plan['classification']['intent'], $query);
+            if ($reliable && $plan['action'] === 'clarify' && $plan['classification']['method'] === 'fallback'
+                && in_array($plan['classification']['fallback_reason'], ['service_key_missing', 'service_disabled', 'service_unavailable', 'transport_failure', 'timeout'], true)) {
+                $plan['action'] = 'unavailable';
+                $plan['reason'] = null;
+            }
         }
         if ($plan['action'] === 'new_search') {
             $plan['anchor'] = null;

@@ -10,6 +10,11 @@ final readonly class AssistantProfileOptions
 
     public ?array $preset;
 
+    public function usesGroundedVersion(string $version): bool
+    {
+        return ($this->preset['id'] ?? null) === 'grounded-v1' && version_compare($this->preset['version'], $version, '>=');
+    }
+
     public function __construct(public ?string $search = null, public ?string $answer = null)
     {
         $this->preset = config('ai.assistant_preset');

@@ -9,6 +9,7 @@ export const profileLabels = {
     hybrid: ['Гибридный', 'Hybrid'],
     dense: ['Семантический', 'Semantic'],
     lexical: ['Текстовый', 'Text'],
+    exact_title: ['Точное название', 'Exact title'],
     attribute_rrf: ['Гибридный с атрибутами', 'Hybrid with attributes'],
     lexical_reserve: ['Текстовый с резервом', 'Text with reserve'],
     lexical_attribute_rrf: ['Текстовый с атрибутами через RRF', 'Text and attributes via RRF'],
@@ -20,6 +21,7 @@ export const profileLabels = {
 }
 
 const actions = {
+    unavailable: ['Разбор запроса недоступен', 'Query processing unavailable'],
     new_search: ['Новый поиск', 'New search'], continue_search: ['Продолжение поиска', 'Continue search'],
     refine_search: ['Уточнение поиска', 'Refine search'], informational: ['Справочный ответ', 'Informational reply'],
     clarify: ['Запрос уточнения', 'Clarification'], use_previous: ['Использованы прежние источники', 'Used previous sources'],
@@ -30,7 +32,8 @@ const processing = {
     rules: ['Правила разбора', 'Parsing rules'], llm: ['Модель разбора', 'Query parsing model'],
     llm_recovery: ['Модель разбора с восстановлением', 'Query parsing model with recovery'],
 }
-const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'] }
+const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'],
+    exact_title: ['По точному названию', 'Exact title'] }
 const branchStatus = {
     completed: ['Выполнена', 'Completed'], skipped: ['Пропущена', 'Skipped'], unavailable: ['Недоступна', 'Unavailable'],
 }

@@ -77,6 +77,10 @@ const summary = computed(() => {
                 <span v-if="reply.status === 'pending'" class="loading loading-spinner loading-xs shrink-0 text-primary" aria-hidden="true"></span>
                 <p>{{ summary }}</p>
             </div>
+            <p v-if="reply.appliedQuery" class="mt-2 text-sm text-base-content/80 [overflow-wrap:anywhere]">
+                {{ en ? 'Searched with the updated conditions' : 'Поиск с уточнёнными условиями' }} · {{ reply.appliedQuery }}
+                <span class="block">{{ en ? 'Start a new chat for an independent search.' : 'Для отдельного поиска начните новый чат.' }}</span>
+            </p>
             <p v-if="reply.sourceStatus === 'partial' || reply.sourceStatus === 'unavailable'" class="my-2 rounded-lg border border-base-300 bg-base-100 px-2.5 py-2 text-xs font-semibold">
                 {{ reply.sourceStatus === 'partial'
                     ? (en ? 'Some earlier sources are no longer available.' : 'Часть прежних источников больше недоступна.')

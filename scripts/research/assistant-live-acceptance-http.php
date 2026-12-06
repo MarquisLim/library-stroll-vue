@@ -26,7 +26,7 @@ if (PHP_SAPI === 'cli-server') {
     $gate = getenv('ACCEPTANCE_HTTP_GATE');
     if (($_SERVER['REMOTE_ADDR'] ?? '') !== '127.0.0.1' || ! $gate
         || ! hash_equals($gate, $_SERVER['HTTP_X_ACCEPTANCE_GATE'] ?? '')
-        || ! preg_match('~\A/assistant/conversations(?:/[a-f0-9-]{36}(?:/turns|/export)?)?\z~', $_SERVER['REQUEST_URI'])) {
+        || ! preg_match('~\A/assistant/conversations(?:/[a-f0-9-]{36}(?:/turns|/export(?:\?debug=1)?)?)?\z~', $_SERVER['REQUEST_URI'])) {
         http_response_code(404);
         return;
     }
@@ -119,14 +119,22 @@ try {
             ['informational-ru', 'Что ты умеешь?', 'intelligent'],
         ];
     }
+    $custom = ($argv[1] ?? '') === '--cases';
+    if ($custom) {
+        $cases = json_decode(file_get_contents($argv[2]), true, flags: JSON_THROW_ON_ERROR);
+    }
     $saved = [];
-    foreach ($cases as $index => [$case, $query, $profile]) {
-        if ($index === 0 || $index === 6) {
+    $currentGroup = null;
+    foreach ($cases as $index => $row) {
+        [$case, $query, $profile] = $row;
+        $group = $row[4] ?? ($index < 6 ? 1 : 2);
+        if ($currentGroup !== $group) {
             $conversation = $wire('POST', '', [])['conversation']['id'];
+            $currentGroup = $group;
         }
         $started = hrtime(true);
         $result = $wire('POST', '/'.$conversation.'/turns',
-            ['query' => $query, 'search_profile' => $profile, 'answer_mode' => 'deterministic', 'limit' => 10], debug: true);
+            ['query' => $query, 'search_profile' => $profile, 'answer_mode' => $row[3] ?? 'deterministic', 'limit' => 10], debug: true);
         $elapsed = round((hrtime(true) - $started) / 1e6, 3);
         $trace = $result['diagnostics'];
         $stages = $trace['stages'];
@@ -135,6 +143,7 @@ try {
             'case' => $case, 'status' => $result['status'], 'elapsed_ms' => $elapsed,
             'cards' => array_column($result['sources'], 'artwork_id'), 'execution' => $result['execution'],
             'answer' => $result['natural_answer'], 'llm_calls' => $trace['llm_calls'],
+            ...($custom ? ['details' => $trace, 'applied_query' => $result['applied_query'] ?? null] : []),
             'metrics' => array_intersect_key($stages, array_flip(['intent', 'query_understanding', 'dense', 'assistant_visibility',
                 'attribute_retrieval', 'qualification_window', 'qualification_window_expansion', 'semantic_qualification', 'rag_recheck',
                 'rag_proof_recheck'])),
@@ -151,6 +160,12 @@ try {
                 if ([$row['execution'], $row['natural_answer']] !== $turns[$row[$key]] || isset($row['diagnostics'])) {
                     throw new RuntimeException('History or export changed the saved execution or exposed diagnostics.');
                 }
+            }
+        }
+        if ($custom) {
+            $extended = $wire('GET', '/'.$conversation.'/export?debug=1', debug: true);
+            if (array_diff_key($turns, $extended['diagnostics'] ?? []) !== []) {
+                throw new RuntimeException('Extended export omitted diagnostic turns.');
             }
         }
     }

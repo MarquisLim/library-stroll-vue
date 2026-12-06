@@ -106,4 +106,29 @@ class AssistantQueryRecoveryTest extends TestCase
             'objects' => [['name' => 'backdrop']],
         ]));
     }
+
+    public function test_layers_compounds_and_attribute_only_searches_keep_original_spans(): void
+    {
+        $cases = [
+            'User: Вы: на фото должно быть баскетбольное кольцо а на фоне здание' => [
+                ['баскетбольное кольцо', 'здание'], ['media', 'relation']],
+            'баскетбольное кольцо и здание' => [['баскетбольное кольцо', 'здание'], []],
+            'fire hydrant with a clock tower in the background' => [['fire hydrant', 'clock tower'], ['relation']],
+            'уличным фонарём на фоне подвесного моста' => [['уличным фонарём', 'подвесного моста'], ['relation']],
+            'Найди любые изображения на фиолетовом фоне' => [[], ['background_color']],
+            'любые фотографии на синем фоне' => [[], ['background_color', 'media']],
+            'изображения с красным фоном' => [[], ['background_color']],
+            'images with a purple background' => [[], ['background_color']],
+            'any photographs with a blue background' => [[], ['background_color', 'media']],
+        ];
+        foreach ($cases as $query => [$objects, $kinds]) {
+            $plan = AssistantQueryRules::parse($query);
+            $this->assertNotNull($plan, $query);
+            $this->assertSame($objects, array_column($plan['objects'], 'name'), $query);
+            $this->assertSame($kinds, array_column($plan['conditions'], 'kind'), $query);
+            $this->assertSame('complete', AssistantQueryCoverage::inspect($query, $plan), $query);
+        }
+        $this->assertNull(AssistantQueryRules::parse('кольцо'));
+        $this->assertNull(AssistantQueryRules::parse('a suspension bridge or a street lamp'));
+    }
 }

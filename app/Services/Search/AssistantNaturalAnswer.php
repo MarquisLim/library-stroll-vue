@@ -30,7 +30,7 @@ final class AssistantNaturalAnswer
         }
         $metrics = ['mode' => $mode, 'effective_mode' => 'deterministic', 'requests' => 0, 'model_calls' => 0, 'fallback' => null];
         $complex = $action === 'compare_previous' || ($action === 'describe_previous' && count($claims) > 1);
-        if ($claims !== [] && ($mode === 'planned' || ($mode === 'adaptive' && $complex))) {
+        if ($claims !== [] && $claims[0]['kind'] !== 'title' && ($mode === 'planned' || ($mode === 'adaptive' && $complex))) {
             [$proposal, $metrics] = $this->propose($plan, $claims, $query, $effective, count($result['sources']), $metrics);
             if ($proposal !== null) {
                 $metrics['effective_mode'] = 'planned';
@@ -195,6 +195,11 @@ final class AssistantNaturalAnswer
     private static function claimText(array $claim, array $items, bool $ru, bool $export): ?string
     {
         $kind = $claim['kind'];
+        if ($kind === 'title') {
+            $title = $items[0]['fact']['value'];
+
+            return $ru ? "Точное совпадение с названием «{$title}»." : "Exact title match for “{$title}”.";
+        }
         if (in_array($kind, ['credit', 'year'], true)) {
             $value = AssistantNaturalClaims::literal($kind, $items[0]['fact']['value']);
             if ($value === null || ($export && $kind === 'credit')) {
@@ -278,6 +283,9 @@ final class AssistantNaturalAnswer
                     default => ['Доступных сведений недостаточно для подтверждения.', 'The available evidence is too limited to confirm a match.'],
                 },
                 'qualification_unavailable' => ['Проверка результатов сейчас недоступна. Попробуйте ещё раз.', 'I could not verify the results. Please try again.'],
+                'query_processing_unavailable' => ['Сервис разбора запроса временно недоступен. Попробуйте ещё раз.', 'The query processing service is unavailable. Please try again.'],
+                'query_processing_failed' => ['Не удалось надёжно разобрать условия запроса. Сформулируйте, что должно быть на изображении.',
+                    'I could not reliably parse the query requirements. Please describe what the image should show.'],
                 'search_fallback' => $count === 0
                     ? ['Проверка не завершилась. Для этого хода доступных карточек нет.', 'Verification did not finish. No cards are available for this turn.']
                     : ['Проверка не завершилась. Ниже показаны поисковые карточки без подтверждения.', 'Verification did not finish. The cards below are unverified search results.'],

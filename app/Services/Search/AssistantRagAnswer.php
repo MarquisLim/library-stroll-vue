@@ -6,6 +6,7 @@ use App\Models\Artwork;
 use App\Models\User;
 use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantQueryUnderstanding;
+use App\Services\AiService\AssistantQueryRules;
 use App\Services\AiService\AssistantRagContext;
 use App\Services\AiService\AssistantRagEvidence;
 use Illuminate\Support\Collection;
@@ -85,6 +86,52 @@ class AssistantRagAnswer
         return $this->compose($query, $limit, $user, $candidates, array_column($entries, 'reference'), $evidence);
     }
 
+    public function namedQuery(string $query, User $user): ?array
+    {
+        $text = AssistantQueryRules::content($query);
+        $visual = null;
+        if (preg_match('~\A(?:titled\s+|с названием\s+)?[«“"](?<title>[^»”"]{1,160})[»”"](?:[,\s]+(?<visual>.+))?\z~iu', $text, $match)) {
+            $text = $match['title'];
+            $visual = $match['visual'] ?? null;
+        } elseif (mb_strlen($text) > 160 || AssistantQueryRules::parse($query) !== null) {
+            return null;
+        }
+        $structure = $visual === null ? null : AssistantQueryRules::parse($visual);
+        if ($text === '' || ($visual !== null && $structure === null)) {
+            return null;
+        }
+        $started = hrtime(true);
+        $works = $this->search->exactTitle($text, $user);
+
+        return $works->isEmpty() ? null : compact('works', 'visual', 'structure', 'started');
+    }
+
+    public function title(array $named, int $limit, User $user, AssistantSearchExplanation $execution): array
+    {
+        ['works' => $works, 'visual' => $visual, 'structure' => $structure, 'started' => $started] = $named;
+        $trace = AssistantSearchDiagnostics::current();
+        $execution->branch('exact_title', $started);
+        $execution->candidates($works->count());
+        $trace?->stage('exact_title', $started, $works->count());
+        if ($visual !== null) {
+            $execution->parsed($structure, 'rules');
+
+            return $this->compose($visual, $limit, $user, $works, structure: $structure, structureAttempted: true, execution: $execution);
+        }
+        $refs = $answers = $claims = [];
+        $cards = $works->take(min($limit, 5))->mapWithKeys(fn (Artwork $work, int $i) => ['s'.($i + 1) => $work]);
+        foreach ($cards as $source => $work) {
+            $snapshot = $this->context->snapshot($work);
+            $reference = AssistantSavedSources::reference($work, $snapshot, 'f1', 'supported', verifySnapshot: true);
+            $refs[] = $reference;
+            $answers[] = ['source_ref' => $source, 'fact_ref' => 'f1', 'match' => 'supported',
+                'text' => $this->context->render('f1', $snapshot['facts']['f1']['value'], 'supported', $work->title)];
+            $claims[] = ['kind' => 'title', 'values' => [], 'sources' => [$source], 'refs' => [$reference]];
+        }
+
+        return $this->result('ok', $answers, $cards, $refs, []) + ['natural_claims' => $claims];
+    }
+
     public static function payload(array $result): array
     {
         return ['status' => $result['status'], 'answer' => $result['answer'], 'sources' => $result['sources'],
@@ -140,7 +187,7 @@ class AssistantRagAnswer
                     if ($this->sourceWindow === null && $window === 10 && $input->count() > $window
                         && $policy === 'strict' && $profile === AssistantSemanticQualification::PRESELECT_RANKED
                         && $version === AssistantCanonicalEvidence::SUMMARY
-                        && ($execution?->options->preset ?? config('ai.assistant_preset')) === ['id' => 'grounded-v1', 'version' => '1.1']
+                        && ($execution?->options ?? new AssistantProfileOptions)->usesGroundedVersion('1.1')
                         && ! in_array('supported', array_column($admitted, 'match'), true)) {
                         $expanding = hrtime(true);
                         $extra = $this->context->windowSnapshots($input, $strategy, 20, offset: $window);
@@ -201,8 +248,10 @@ class AssistantRagAnswer
             }
         }
         if ($preselect && $snapshots !== [] && $parseFailure !== null) {
-            return $this->semanticEmpty($parseFailure === 'structure_ambiguous_query' ? 'clarification_required' : 'qualification_unavailable',
-                $parseFailure);
+            return $this->parseFailure($parseFailure, $execution);
+        }
+        if ($preselect && $parseFailure !== null && $execution?->options->usesGroundedVersion('1.2')) {
+            return $this->parseFailure($parseFailure, $execution);
         }
         if ($preselect && $eligible !== [] && $profile === AssistantSemanticQualification::PRESELECT_COMPOSER && $facts === []) {
             $trace?->qualifications($decisions, $initial, [], 'no_fact_packed', $policy);
@@ -420,11 +469,29 @@ class AssistantRagAnswer
         }
 
         $started = hrtime(true);
-        $parsed = $this->understanding->extract($query, recovery: (bool) config('ai.assistant_query_recovery_enabled'));
+        $options = $execution?->options ?? new AssistantProfileOptions;
+        $parsed = $this->understanding->extract($query, recovery: (bool) config('ai.assistant_query_recovery_enabled'),
+            reliable: $options->usesGroundedVersion('1.2'));
+        if ($options->usesGroundedVersion('1.2') && $parsed['would_clarify']) {
+            $parsed['structure'] = null;
+            $parsed['fallback_reason'] = 'ambiguous_query';
+        }
         $execution?->parsed($parsed['structure'], $parsed['method'], $parsed['fallback_reason'] === 'ambiguous_query');
         AssistantSearchDiagnostics::current()?->queryUnderstanding($query, $parsed, $started);
 
         return [$parsed['structure'], $parsed['structure'] === null ? 'structure_'.$parsed['fallback_reason'] : null];
+    }
+
+    private function parseFailure(string $reason, ?AssistantSearchExplanation $execution): array
+    {
+        $status = match (true) {
+            $reason === 'structure_ambiguous_query' => 'clarification_required',
+            ! $execution?->options->usesGroundedVersion('1.2') => 'qualification_unavailable',
+            in_array($reason, ['structure_invalid_result', 'structure_semantic_conflict', 'structure_context_budget'], true) => 'query_processing_failed',
+            default => 'query_processing_unavailable',
+        };
+
+        return $this->semanticEmpty($status, $reason);
     }
 
     private function qualify(string $query, array $structure, array $snapshots, Collection $initial, ?string $version, bool $visionV1Matching): array

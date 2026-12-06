@@ -93,6 +93,7 @@ final class AssistantSearchExplanation
         $lexical = isset($this->branches['lexical']);
         $dense = isset($this->branches['dense']) && ! $this->denseUnavailable();
         $effective = match (true) {
+            isset($this->branches['exact_title']) => 'exact_title',
             in_array('completed', $this->legacyReranking, true),
                 $this->attributeFusion !== null && ($this->branches['attribute']['method'] ?? null) === AssistantCanonicalEvidence::SUMMARY
                 => 'server_default',

@@ -18,6 +18,8 @@ class AssistantTurn extends Model
         'insufficient_evidence',
         'no_confirmed_matches',
         'qualification_unavailable',
+        'query_processing_unavailable',
+        'query_processing_failed',
         'search_fallback',
         'clarification_required',
         'informational',
@@ -63,7 +65,8 @@ class AssistantTurn extends Model
     {
         $notice = $this->context_state['notice'] ?? null;
 
-        return $notice === null ? [] : ['context_notice' => $notice];
+        return ($notice === null ? [] : ['context_notice' => $notice])
+            + array_intersect_key($this->context_state ?? [], ['applied_query' => true]);
     }
 
     public function executionPayload(?string $sourceStatus = null): array

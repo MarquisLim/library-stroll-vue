@@ -112,6 +112,10 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
         message = english ? 'I could not confirm a match in the results.' : 'В текущей выдаче не удалось подтвердить ни одного совпадения.'
     } else if (status === 'qualification_unavailable') {
         message = english ? 'I could not verify the results. Try again.' : 'Проверить найденные работы не удалось. Попробуйте ещё раз.'
+    } else if (status === 'query_processing_unavailable') {
+        message = english ? 'The query processing service is unavailable. Please try again.' : 'Сервис разбора запроса временно недоступен. Попробуйте ещё раз.'
+    } else if (status === 'query_processing_failed') {
+        message = english ? 'I could not reliably parse the query requirements.' : 'Не удалось надёжно разобрать условия запроса.'
     } else if (english && status === 'search_fallback') {
         message = sourceStatus === 'none' ? 'No search cards are available in this saved turn.'
             : 'I could not prepare a cited answer. These are unverified search results.'
@@ -142,6 +146,7 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     const partialSources = new Set(fragments.filter(fragment => fragment.match === 'partial').map(fragment => fragment.source.number))
     const possibleResults = sources.filter(source => status === 'insufficient_evidence' || partialSources.has(source.number))
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
+        ...(typeof data.applied_query === 'string' ? { appliedQuery: data.applied_query } : {}),
         ...(naturalAnswer ? { naturalAnswer } : {}),
         ...(naturalAnswer && contextNotice ? { contextNotice } : {}),
         ...(english ? { locale: 'en' } : (/\p{Script=Cyrillic}/u.test(query) ? { locale: 'ru' } : {})),

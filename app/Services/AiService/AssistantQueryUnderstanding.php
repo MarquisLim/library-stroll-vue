@@ -9,7 +9,7 @@ use Throwable;
 
 final class AssistantQueryUnderstanding
 {
-    public function extract(string $query, bool $recovery = false): array
+    public function extract(string $query, bool $recovery = false, bool $reliable = false): array
     {
         $trace = AssistantSearchDiagnostics::current();
         $key = config('ai.api_key');
@@ -34,7 +34,8 @@ final class AssistantQueryUnderstanding
             if (defined('CURLOPT_QUICK_EXIT')) {
                 $request->withOptions(['curl' => [CURLOPT_QUICK_EXIT => true]]);
             }
-            $payload = ['query' => $query, ...($recovery ? ['profile' => 'recovery'] : [])];
+            $profile = $reliable ? 'semantic' : 'recovery';
+            $payload = ['query' => $query, ...($recovery ? ['profile' => $profile] : [])];
             $response = $request->withHeader('X-Assistant-Debug', '1')->post('/api/v1/assistant/understand-query', $payload);
         } catch (Throwable $error) {
             $trace?->error('query_understanding', 'transport_failure');
@@ -46,14 +47,23 @@ final class AssistantQueryUnderstanding
         $usage = AssistantSearchDiagnostics::usage($response, ['Model-Calls', 'Prompt-Tokens', 'Output-Tokens']);
         $calls = $usage['model_calls'] ?? null;
         unset($usage['model_calls']);
-        $result['llm_calls'] = $calls === 0 || $calls === 1 ? $calls : ($response->ok() ? 1 : null);
+        $result['llm_calls'] = in_array($calls, [0, 1, 2], true) ? $calls : ($response->ok() ? 1 : null);
         $result['tokens'] = $usage;
+        $issue = $response->header('X-Assistant-Query-Issue');
+        if (in_array($issue, ['invalid_json', 'schema', 'grounding', 'incomplete', 'budget', 'semantic'], true)) {
+            $result['model_issue'] = $issue;
+        }
         $structure = $response->ok() ? AssistantQueryStructure::decode($response->body(), $query) : null;
         if ($structure !== null) {
             $trace?->model('query_understanding', $response->header('X-Assistant-Model'));
             if ($recovery && AssistantQueryRules::backgroundRoleConflict($query, $structure)) {
                 return [...$result, 'validation' => 'rejected', 'would_clarify' => true,
                     'fallback_reason' => 'ambiguous_query'];
+            }
+            if ($reliable && ($coverage = AssistantQueryCoverage::inspect($query, $structure)) !== 'complete') {
+                return [...$result, 'validation' => 'rejected', 'would_clarify' => $coverage === 'ambiguous_query',
+                    'fallback_reason' => $coverage === 'ambiguous_query' ? $coverage : 'semantic_conflict',
+                    'model_issue' => $coverage];
             }
 
             return [...$result, 'validation' => 'valid', 'structure' => $structure,
@@ -70,6 +80,7 @@ final class AssistantQueryUnderstanding
         };
         $trace?->error('query_understanding', $reason, $response->status());
 
-        return [...$result, 'validation' => $reason === 'invalid_result' ? 'rejected' : 'not_available', 'fallback_reason' => $reason];
+        return [...$result, 'validation' => $reason === 'invalid_result' ? 'rejected' : 'not_available', 'fallback_reason' => $reason,
+            ...($response->ok() ? ['model_issue' => 'laravel_structure_contract'] : [])];
     }
 }

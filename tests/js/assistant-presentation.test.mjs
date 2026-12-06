@@ -13,6 +13,13 @@ const registry = {
     answer_modes: [{ id: 'deterministic', recommended: true, available: true }, { id: 'planned', available: false }],
 }
 
+test('keeps the effective refinement query and distinguishes unavailable parsing', () => {
+    const refinement = ragReply({ status: 'insufficient_evidence', applied_query: 'птица, фиолетовый фон' })
+    assert.equal(refinement.appliedQuery, 'птица, фиолетовый фон')
+    assert.match(ragReply({ status: 'query_processing_unavailable' }).message, /временно недоступен/)
+    assert.match(ragReply({ status: 'query_processing_failed' }).message, /надёжно разобрать/)
+})
+
 test('lists server-enabled profiles and restores valid session choices', () => {
     assert.deepEqual(availableProfiles(registry, 'search_profile').map(row => row.id), ['intelligent', 'lexical'])
     assert.deepEqual(resolveAssistantPreferences(registry), { search_profile: 'intelligent', answer_mode: 'deterministic' })

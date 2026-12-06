@@ -185,4 +185,14 @@ class AssistantArtworkSearch
             'url' => route('artworks.show', ['artwork' => $artwork->id], absolute: false),
         ];
     }
+
+    public function exactTitle(string $title, User $user): Collection
+    {
+        $ids = Artwork::publiclyVisible()->useWritePdo()->where('type', 'image')->where('title', $title)
+            ->orderBy('id')->limit(2 * self::CANDIDATE_LIMIT)->pluck('id');
+
+        return $this->visible($ids, $user, withMetadata: true)
+            ->filter(fn (Artwork $work) => mb_strtolower(trim($work->title)) === mb_strtolower($title))
+            ->take(self::CANDIDATE_LIMIT)->values();
+    }
 }
