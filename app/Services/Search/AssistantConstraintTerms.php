@@ -166,6 +166,23 @@ final class AssistantConstraintTerms
         return $forms;
     }
 
+    /** Open search uses directional category membership. A child is not evidence of an adult. */
+    public static function openObjects(string $source, ?string $concept): array
+    {
+        $forms = self::semanticObjects($source);
+        $label = self::normalize($source);
+        if (in_array($label, explode(' ', 'person people human humans человек человека человеком люди людей людьми'), true)) {
+            return array_values(array_unique([...$forms, ...self::semanticObjects('man'), ...self::semanticObjects('woman'),
+                ...self::semanticObjects('child'), 'girl', 'girls', 'adult', 'adults', 'teenager', 'teenagers']));
+        }
+        if (in_array($label, explode(' ', 'девушка девушки девушек девушку девушке девушкой'), true)) {
+            return [$label, 'young woman', 'young women'];
+        }
+
+        return count($forms) < 2 && $concept !== null
+            ? array_values(array_unique([...$forms, ...self::semanticObjects($concept)])) : $forms;
+    }
+
     public static function semanticMedia(string $text): array
     {
         $label = self::normalize($text);

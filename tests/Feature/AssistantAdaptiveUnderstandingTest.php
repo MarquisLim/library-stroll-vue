@@ -43,4 +43,34 @@ class AssistantAdaptiveUnderstandingTest extends TestCase
         $this->assertSame('coverage', $result['issue']);
         Http::assertSentCount(1);
     }
+
+    public function test_reversed_arguments_cannot_pass_for_a_grounded_interposed_relation(): void
+    {
+        config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);
+        Http::fake(['http://ai.test/*' => Http::response([
+            'canonical' => 'screen behind a cyclist',
+            'objects' => [['text' => 'Cyclist', 'concept' => 'cyclist'], ['text' => 'screen', 'concept' => 'screen']],
+            'conditions' => [['kind' => 'relation', 'text' => 'behind', 'target' => 2, 'other' => 1, 'concept' => 'behind']],
+        ], 200, ['X-Assistant-Model-Calls' => '1'])]);
+
+        $result = app(AssistantAdaptiveUnderstanding::class)->plan('Cyclist behind a screen', canRepair: false);
+
+        $this->assertNull($result['structure']);
+        $this->assertSame('binding', $result['issue']);
+    }
+
+    public function test_redundant_model_role_does_not_turn_an_object_into_a_genre(): void
+    {
+        config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);
+        Http::fake(['http://ai.test/*' => Http::response([
+            'canonical' => 'walruses',
+            'objects' => [['text' => 'walruses', 'concept' => 'walrus']],
+            'conditions' => [['kind' => 'genre', 'text' => 'walruses', 'concept' => 'walrus']],
+        ], 200, ['X-Assistant-Model-Calls' => '1'])]);
+
+        $result = app(AssistantAdaptiveUnderstanding::class)->plan('Find walruses', canRepair: false);
+
+        $this->assertSame('walruses', $result['structure']['objects'][0]['name']);
+        $this->assertSame([], $result['structure']['conditions']);
+    }
 }

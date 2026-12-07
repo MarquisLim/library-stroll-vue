@@ -29,8 +29,8 @@ class AssistantConstraintEvidence
             $forms = $semantic ? AssistantConstraintTerms::semanticObjects($object['name'])
                 : AssistantConstraintTerms::forms('object', $object['name']);
 
-            return $semantic && count($forms) < 2 && isset($object['concept'])
-                ? array_values(array_unique([...$forms, ...AssistantConstraintTerms::semanticObjects($object['concept'])])) : $forms;
+            return $semantic && isset($object['concept'])
+                ? AssistantConstraintTerms::openObjects($object['name'], $object['concept']) : $forms;
         }, $plan['objects']);
         $result = [];
         foreach ($plan['objects'] as $i => $object) {
@@ -68,6 +68,9 @@ class AssistantConstraintEvidence
                 $result[$key]['open_concept'] = $item['concept'];
                 if ($item['kind'] === 'genre' || ($item['kind'] === 'attribute' && $result[$key]['forms'] === [])) {
                     $result[$key]['forms'] = [$item['concept']];
+                }
+                if ($item['kind'] === 'relation' && $result[$key]['forms'] === []) {
+                    $result[$key]['forms'] = AssistantConstraintTerms::forms('relation', $item['concept']);
                 }
             }
         }

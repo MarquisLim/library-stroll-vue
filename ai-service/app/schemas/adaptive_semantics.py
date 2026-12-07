@@ -1,7 +1,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.schemas.query_understanding import (
     COUNT_CUES, NEGATION, NUMBERS, PREFERENCE, Excerpt, QueryCount, QueryObjectModel, grounded, has_cue, source_spans,
@@ -91,6 +91,14 @@ class AdaptiveEvidenceRequest(QueryObjectModel):
     target: Annotated[str, StringConstraints(min_length=1, max_length=96)]
     condition: Annotated[str, StringConstraints(min_length=1, max_length=96)]
     fact: Annotated[str, StringConstraints(min_length=1, max_length=370)]
+    kind: Literal["object", "attribute", "color", "relation"] = "attribute"
+    other: Excerpt | None = None
+
+    @model_validator(mode="after")
+    def check_scope(self):
+        if (self.kind == "relation") != (self.other is not None):
+            raise ValueError("only relations require a second object")
+        return self
 
 
 class AdaptiveEvidenceResult(QueryObjectModel):

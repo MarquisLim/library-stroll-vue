@@ -68,6 +68,16 @@ def test_open_metadata_rejects_an_invented_excerpt(assistant, generate, monkeypa
     assert result.json() == {"state": "unknown", "quote": ""}
 
 
+def test_open_metadata_requires_other_object_for_relation_before_inference(assistant, generate, monkeypatch):
+    monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
+    result = assistant.post("/api/v1/assistant/adaptive-evidence", headers=HEADERS, json={
+        "query": "bike behind a bush", "kind": "relation", "target": "bike", "condition": "behind",
+        "fact": "A bike parked behind a bush.",
+    })
+    assert result.status_code == 422
+    assert generate.call_count == 0
+
+
 def test_bounded_semantic_repair_uses_only_original_query_and_safe_feedback(assistant, generate, monkeypatch):
     monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
     query = "a bicycle with a bridge in the background"

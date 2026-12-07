@@ -59,7 +59,8 @@ final class AssistantAdaptiveUnderstanding
 
     public static function hasExclusion(string $query): bool
     {
-        return (bool) preg_match('~\b(?:without|except|excluding|no|not|без|кроме|кромe|не|нет)\b~iu', $query);
+        return (bool) preg_match('~\b(?:without|except|excluding|no|not|never|neither|nor|lacks?|lacking|absent|devoid|'
+            .'без|кроме|кромe|не|нет|никаких|отсутств(?:ует|уют|ия))\b~iu', $query);
     }
 
     private static function decode(string $query, array $wire): array
@@ -82,9 +83,18 @@ final class AssistantAdaptiveUnderstanding
             $concepts['objects'][$index] = AssistantConstraintTerms::normalize($item['concept']);
         }
         $hasExclusion = false;
-        foreach ($wire['conditions'] as $index => $item) {
+        foreach ($wire['conditions'] as $item) {
             if (! is_array($item) || ! self::english($item['concept'] ?? null, 64)) {
                 return [null, 'contract'];
+            }
+            $index = count($legacy['conditions']);
+            if (($item['kind'] ?? null) === 'genre' && ($item['mode'] ?? 'required') === 'required'
+                && ! isset($item['target']) && ! isset($item['other']) && ! isset($item['cue']) && is_string($item['text'] ?? null)
+                && AssistantConstraintTerms::semanticMedia($item['text']) === []
+                && array_any($wire['objects'], fn ($object) => AssistantConstraintTerms::normalize($object['text'])
+                    === AssistantConstraintTerms::normalize($item['text'])
+                    && AssistantConstraintTerms::normalize($object['concept']) === AssistantConstraintTerms::normalize($item['concept']))) {
+                continue;
             }
             if (($item['kind'] ?? null) === 'genre'
                 || (($item['kind'] ?? null) === 'media' && (AssistantConstraintTerms::semanticMedia($item['text'] ?? '')[0] ?? null) === 'portrait')) {
@@ -109,6 +119,10 @@ final class AssistantAdaptiveUnderstanding
         if (self::hasExclusion($query) && ! $hasExclusion) {
             return [null, 'coverage'];
         }
+        if (preg_match('~\b(?:preferably|ideally|if possible|желательно|предпочтительно)\b~iu', $query)
+            && ! in_array('preferred', array_column($validated['conditions'], 'mode'), true)) {
+            return [null, 'coverage'];
+        }
         $spans = [];
         foreach (['objects', 'conditions'] as $kind) {
             foreach ($validated[$kind] as $index => &$item) {
@@ -116,6 +130,15 @@ final class AssistantAdaptiveUnderstanding
                 array_push($spans, $item['name'] ?? $item['text'], $item['cue'] ?? '', $item['count']['text'] ?? '');
                 if ($kind === 'conditions' && isset($genres[$index])) {
                     $item['kind'] = 'genre';
+                }
+                if (($item['kind'] ?? null) === 'media' && AssistantConstraintTerms::semanticMedia($item['text']) === []) {
+                    $style = AssistantConstraintTerms::forms('style', $item['text']);
+                    if (count($style) > 1 && in_array($item['concept'], $style, true)) {
+                        $item['kind'] = 'style';
+                    }
+                }
+                if (($item['kind'] ?? null) === 'relation' && ! self::directionGrounded($query, $item, $validated['objects'])) {
+                    return [null, 'binding'];
                 }
                 if (($item['kind'] ?? null) === 'background_color') {
                     array_push($spans, 'фон', 'фоне', 'фоном', 'background', 'backdrop');
@@ -131,9 +154,29 @@ final class AssistantAdaptiveUnderstanding
                 $remaining = preg_replace('~(?<!\S)'.preg_quote($span, '~').'(?!\S)~u', ' ', $remaining);
             }
         }
-        $fillers = explode(' ', 'a an the of in on at with against wearing and is are image images picture pictures с со на в во и а изображение изображения изображений картинку картинки');
+        $fillers = explode(' ', 'a an the of in on at with against and is are image images picture pictures с со на в во и а изображение изображения изображений картинку картинки');
 
         return array_diff(explode(' ', trim($remaining)), ['', ...$fillers]) === [] ? [$validated, null] : [null, 'coverage'];
+    }
+
+    private static function directionGrounded(string $query, array $relation, array $objects): bool
+    {
+        $source = AssistantConstraintTerms::normalize($query);
+        $subject = AssistantConstraintTerms::normalize($objects[$relation['target'] - 1]['name']);
+        $other = AssistantConstraintTerms::normalize($objects[$relation['other'] - 1]['name']);
+        $link = AssistantConstraintTerms::normalize($relation['text']);
+        $positions = [];
+        foreach ([$subject, $other, $link] as $span) {
+            preg_match_all('~(?<!\S)'.preg_quote($span, '~').'(?!\S)~u', $source, $hits, PREG_OFFSET_CAPTURE);
+            if ($span === '' || count($hits[0]) !== 1) {
+                return false;
+            }
+            $positions[] = $hits[0][0][1];
+        }
+        [$target, $object, $cue] = $positions;
+        // A connector between two noun phrases binds the one on its left to the one on its right.
+        // Leading and trailing locative clauses are retained for the normal evidence checks.
+        return ! ($object < $cue && $cue < $target);
     }
 
     private static function english(mixed $text, int $max): bool

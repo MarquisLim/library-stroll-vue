@@ -1,0 +1,15 @@
+{
+  "baseline": "495e297383195ef32b30a7449d0fbf5424675631",
+  "controls": [
+    ["R01", "Велосипед возле кирпичной стены", "bicycle; wall material; proximity"],
+    ["R02", "A bicycle beside a brick wall", "same conditions as R01"],
+    ["R03", "Бумажная лодка позади стеклянной бутылки", "boat material; bottle material; directed relation"],
+    ["R04", "A paper boat behind a glass bottle", "same conditions as R03"],
+    ["R05", "Портрет человека в перчатках", "portrait genre; person wearing gloves"],
+    ["R06", "Portrait of a person wearing gloves", "same conditions as R05"],
+    ["R07", "Лампа на столе, желательно с синим фоном", "lamp on table; background color preferred"],
+    ["R08", "A lamp on a table, preferably with a blue background", "same conditions as R07"],
+    ["R09", "Собака без ошейника рядом с кошкой", "absence of a collar bound only to dog; proximity"],
+    ["R10", "A dog without a collar beside a cat", "same conditions as R09"]
+  ]
+}
