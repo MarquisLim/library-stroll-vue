@@ -10,6 +10,7 @@ export const profileLabels = {
     dense: ['Семантический', 'Semantic'],
     lexical: ['Текстовый', 'Text'],
     exact_title: ['Точное название', 'Exact title'],
+    metadata_similar: ['Близость поисковых метаданных', 'Search metadata similarity'],
     attribute_rrf: ['Гибридный с атрибутами', 'Hybrid with attributes'],
     lexical_reserve: ['Текстовый с резервом', 'Text with reserve'],
     lexical_attribute_rrf: ['Текстовый с атрибутами через RRF', 'Text and attributes via RRF'],
@@ -27,6 +28,7 @@ const actions = {
     clarify: ['Запрос уточнения', 'Clarification'], use_previous: ['Использованы прежние источники', 'Used previous sources'],
     filter_previous: ['Отбор прежних работ', 'Filtered previous works'], describe_previous: ['Описание работы', 'Described a work'],
     compare_previous: ['Сравнение работ', 'Compared works'],
+    similar_previous: ['Поиск похожих по метаданным', 'Find similar by metadata'],
 }
 const processing = {
     rules: ['Правила разбора', 'Parsing rules'], llm: ['Модель разбора', 'Query parsing model'],
@@ -36,13 +38,14 @@ const processing = {
 }
 const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'],
     normalized_dense: ['Семантическая по нормализованному запросу', 'Semantic from the normalized query'],
-    exact_title: ['По точному названию', 'Exact title'] }
+    exact_title: ['По точному названию', 'Exact title'], similar: ['Близость векторов поисковых метаданных', 'Search metadata vector similarity'] }
 const branchStatus = {
     completed: ['Выполнена', 'Completed'], skipped: ['Пропущена', 'Skipped'], unavailable: ['Недоступна', 'Unavailable'],
 }
 const branchMethods = {
     title_like: ['Поиск по названию', 'Title lookup'], metadata_tokens: ['Токены метаданных', 'Metadata tokens'],
     short: ['Краткие доказательства', 'Short evidence'], 'vision-summary-v2': ['Полный снимок F2', 'Full F2 snapshot'],
+    metadata_vector: ['Вектор поискового текста работы', 'Search text vector for the selected work'],
 }
 const conditionKinds = {
     attribute: ['Признак', 'Attribute'], color: ['Цвет', 'Color'], background_color: ['Цвет фона', 'Background color'],
@@ -62,6 +65,15 @@ const fallbackLabels = {
     cited_answer_unavailable: ['Не удалось сформировать ответ с источниками.', 'An answer with citations could not be prepared.'],
     answer_planner_unavailable: ['Планировщик недоступен. Ответ сформирован в быстром режиме.', 'The planner was unavailable. Fast mode produced the answer.'],
     legacy_reranking_unavailable: ['Порядок кандидатов сохранён после сбоя дополнительного ранжирования.', 'Candidate order was kept after additional ranking was unavailable.'],
+    similar_unavailable: ['Поиск похожих по метаданным временно недоступен.', 'Metadata similarity search is temporarily unavailable.'],
+    similar_anchor_unindexed: ['У выбранной работы нет актуального поискового вектора.', 'The selected work has no current search vector.'],
+}
+const parseIssues = {
+    contract: ['Модель вернула непригодную структуру.', 'The model returned an unusable structure.'],
+    binding: ['Не удалось установить принадлежность признака.', 'A feature could not be linked to its subject.'],
+    coverage: ['Разбор не сохранил все условия запроса.', 'The parse did not retain all query conditions.'],
+    timeout: ['Разбор превысил лимит времени.', 'Query parsing timed out.'],
+    service_unavailable: ['Сервис разбора недоступен.', 'The parsing service is unavailable.'],
 }
 
 const translate = (pair, locale) => pair?.[locale === 'en' ? 1 : 0]
@@ -123,6 +135,7 @@ export function executionView(execution, registry, locale) {
                 && (search.requested_profile !== null || !noSearch) ? profile(search.requested_profile ?? 'server_default') : undefined],
             [en ? 'Search used' : 'Выполненный поиск', searchName],
             [en ? 'Query processing' : 'Разбор запроса', known(processing, parsed.method, locale)],
+            [en ? 'Parsing issue' : 'Причина сбоя разбора', known(parseIssues, semantic.plan?.issue, locale)],
             [en ? 'Parsing status' : 'Результат разбора', parsed.status === 'clarification_required'
                 ? (en ? 'Needs clarification' : 'Требуется уточнение')
                 : parsed.status === 'unavailable' ? (en ? 'Unavailable' : 'Недоступен') : undefined],
@@ -153,12 +166,14 @@ export function visibleAssistantDiagnostics(reply, enabled) {
 }
 
 export function assistantQuickActions(reply, locale, enabled) {
-    if (!enabled || reply?.status !== 'ok' || reply?.sourceStatus === 'unavailable' || reply?.sourceStatus === 'none') return []
+    const isSearch = searchActions.includes(reply?.execution?.action)
+    const unverifiedSearch = reply?.status === 'search_fallback' && isSearch
+        && reply.execution.search?.fallbacks?.includes('adaptive_unverified')
+    if (!enabled || (!unverifiedSearch && reply?.status !== 'ok') || reply.sourceStatus === 'unavailable' || reply.sourceStatus === 'none') return []
     const cards = list(reply.results).filter(card => isArtworkCard(card) && Number.isSafeInteger(card.number) && card.number > 0 && card.number <= 20)
     if (!cards.length) return []
     const [first, second] = cards
     const en = locale === 'en'
-    const isSearch = searchActions.includes(reply.execution?.action)
     return [
         ...(isSearch ? [{ id: 'continue', label: en ? 'Show more' : 'Показать ещё', query: en ? 'Show more' : 'Покажи ещё' }] : []),
         { id: 'describe', label: en ? `Describe #${first.number}` : `Описать №${first.number}`,
@@ -167,4 +182,25 @@ export function assistantQuickActions(reply, locale, enabled) {
             query: en ? `Compare images #${first.number} and #${second.number}` : `Сравни работы #${first.number} и #${second.number}` }] : []),
         ...(isSearch ? [{ id: 'refine', label: en ? 'Refine search' : 'Уточнить поиск', query: en ? 'Only ' : 'Только ' }] : []),
     ]
+}
+
+export function assistantCardGroups(reply, locale) {
+    const en = locale === 'en'
+    const headings = {
+        confirmed: en ? 'Confirmed matches' : 'Подтверждённые совпадения',
+        possible: en ? 'Possible matches' : 'Возможные совпадения',
+        unverified: en ? 'Semantically similar · unverified' : 'Семантически похожие · без проверки',
+        fallback: en ? 'Unverified search results' : 'Результаты поиска без проверки',
+        other: null,
+    }
+    const legacyPossible = new Set(list(reply.possibleResults).map(card => card.number))
+    const groups = new Map()
+    for (const card of list(reply.results)) {
+        const group = Object.hasOwn(headings, card.matchGroup) ? card.matchGroup
+            : legacyPossible.has(card.number) ? 'possible'
+                : reply.status === 'search_fallback' ? 'fallback' : 'other'
+        groups.set(group, [...(groups.get(group) ?? []), card])
+    }
+    return Object.keys(headings).filter(group => groups.has(group))
+        .map(group => ({ id: group, heading: headings[group], cards: groups.get(group) }))
 }

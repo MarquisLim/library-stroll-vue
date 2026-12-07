@@ -282,6 +282,13 @@ final class AssistantNaturalAnswer
                 default => ['Что должно быть на изображении?', 'What would you like the image to show?'],
             })[$ru ? 0 : 1];
         }
+        if ($action === 'similar_previous') {
+            return (match ($plan['status']) {
+                'ok' => ['Работы с похожими поисковыми метаданными.', 'Works with similar search metadata.'],
+                'no_results' => ['По метаданным доступных похожих работ не найдено.', 'The metadata search returned no accessible similar works.'],
+                default => ['Поиск похожих по метаданным сейчас недоступен.', 'Metadata similarity search is currently unavailable.'],
+            })[$ru ? 0 : 1];
+        }
         if ($plan['status'] !== 'ok' || $count === 0) {
             return (match ($plan['status']) {
                 'no_results' => $action === 'continue_search'

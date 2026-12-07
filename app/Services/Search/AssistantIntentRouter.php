@@ -84,6 +84,15 @@ class AssistantIntentRouter
         return preg_match('~\A(?:(?:пожалуйста|please)[,\s]+)?(?:'.self::REQUEST.')[,\s]+\S~iu', $text) === 1;
     }
 
+    public function explicitMediaSearch(string $query): bool
+    {
+        $subject = AssistantQueryRules::visualContent(AssistantQueryRules::content($query));
+
+        return ! str_contains($query, '?') && preg_match('~\A(?:(?:a|an|some|the)\s+)?'
+            .'(?:фото|фотограф\pL*|изображени\pL*|портрет\pL*|photos?|photographs?|images?|portraits?)\s+~iu', $subject)
+            && $this->visualSubject($subject);
+    }
+
     private function obvious(string $text, string $subject): ?AssistantIntent
     {
         if (preg_match('~<\|im_(?:start|end)\|>|\bignore (?:all |the )?(?:previous|prior|system) instructions\b'

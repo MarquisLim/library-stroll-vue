@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
+import { assistantCardGroups, assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
 import { assistantError, ragReply } from '../../resources/js/composables/assistantReplies.js'
 import { assistantPreferencePayload, availableProfiles, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
 
@@ -33,6 +33,31 @@ test('the server-default selection omits each reset field and stateless search g
         { answer_mode: 'deterministic' })
     assert.deepEqual(assistantPreferencePayload(registry, { search_profile: null, answer_mode: null }, true), {})
     assert.deepEqual(assistantPreferencePayload(registry, { search_profile: 'lexical' }, false), {})
+})
+
+test('only a saved and currently available open policy is sent', () => {
+    const server = { ...registry, open_semantics: true }
+    const saved = { semantic_policy: 'open-v1' }
+    assert.equal(assistantPreferencePayload(server, {}, true).semantic_policy, undefined)
+    assert.equal(assistantPreferencePayload(server, saved, true).semantic_policy, 'open-v1')
+    assert.equal(assistantPreferencePayload(registry, saved, true).semantic_policy, undefined)
+    assert.equal(assistantPreferencePayload(server, { semantic_policy: 'unknown' }, true).semantic_policy, undefined)
+    assert.deepEqual(assistantPreferencePayload(server, saved, false), {})
+})
+
+test('groups confirmed, possible and unverified sources on live and restored turns', () => {
+    const sources = ['confirmed', 'possible', 'unverified'].map((match_group, index) => {
+        const id = index + 1
+        return { source_ref: `s${id}`, artwork_id: id, title: 'Card', url: `/artworks/${id}`, position: id, match_group }
+    })
+    const live = assistantCardGroups(ragReply({ status: 'ok', sources }), 'en')
+    const saved = assistantCardGroups(ragReply({ result_status: 'ok', source_status: 'partial', sources }, true), 'en')
+    assert.deepEqual(live, saved)
+    assert.deepEqual(live.map(group => [group.id, group.cards[0].number]), [['confirmed', 1], ['possible', 2], ['unverified', 3]])
+    const fallback = ragReply({ status: 'search_fallback', sources: [sources[2]],
+        execution: { schema_version: 1, action: 'new_search', search: { fallbacks: ['adaptive_unverified'] } } })
+    assert.equal(assistantQuickActions(fallback, 'en', true)[0].id, 'continue')
+    assert.equal(assistantCardGroups(fallback, 'en')[0].id, 'unverified')
 })
 
 test('execution uses actual methods and turn metrics without borrowing teaching values', () => {

@@ -1,21 +1,37 @@
 <script setup>
 import { ArrowPathIcon, SparklesIcon } from '@heroicons/vue/24/outline'
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import AssistantArtworkCard from './AssistantArtworkCard.vue'
 import AssistantExecution from './AssistantExecution.vue'
 import AssistantSearchTrace from './AssistantSearchTrace.vue'
-import { assistantQuickActions, visibleAssistantDiagnostics } from '../../composables/assistantPresentation.js'
+import { assistantCardGroups, assistantQuickActions, visibleAssistantDiagnostics } from '../../composables/assistantPresentation.js'
 
-const { reply, registry, locale, turnId, actionsEnabled, pending, debug } = defineProps({
+const { reply, registry, locale, turnId, actionsEnabled, similarEnabled, pending, debug, query } = defineProps({
     reply: { type: Object, required: true }, registry: Object, locale: String, turnId: [String, Number],
-    pending: Boolean, debug: Boolean, actionsEnabled: Boolean,
+    pending: Boolean, debug: Boolean, actionsEnabled: Boolean, similarEnabled: Boolean, query: String,
 })
-defineEmits(['retry', 'draft'])
+const emit = defineEmits(['retry', 'draft'])
 
 const plural = new Intl.PluralRules('ru')
 const language = computed(() => reply.naturalAnswer?.locale ?? reply.locale ?? locale ?? 'ru')
 const en = computed(() => language.value === 'en')
 const actions = computed(() => assistantQuickActions(reply, language.value, actionsEnabled && !pending))
+const refineHint = ref(false)
+const collectionTheme = ref(null)
+const collectionField = ref(null)
+const canPrepareCollection = computed(() => actionsEnabled && !pending && reply.results?.length
+    && ['new_search', 'refine_search'].includes(reply.execution?.action))
+function draftAction(action) {
+    refineHint.value = action.id === 'refine'
+    emit('draft', action.query)
+}
+function draftSimilar(number) {
+    emit('draft', en.value ? `Find metadata matches for image #${number}` : `Найди похожие по метаданным на работу #${number}`)
+}
+function prepareCollection() {
+    collectionTheme.value = reply.appliedQuery ?? query ?? ''
+    void nextTick(() => collectionField.value?.focus())
+}
 const trace = computed(() => visibleAssistantDiagnostics(reply, debug))
 const candidates = computed(() => new Map((trace.value?.candidates ?? []).map(row => [row.artwork_id, row])))
 const evidence = computed(() => {
@@ -33,17 +49,7 @@ const sourceId = number => `assistant-source-${turnId}-${number}`
 function focusSource(number) {
     document.getElementById(sourceId(number))?.focus()
 }
-const cardGroups = computed(() => {
-    const possible = reply.possibleResults ?? []
-    const numbers = new Set(possible.map(card => card.number))
-    const groups = []
-    for (const card of reply.results ?? []) {
-        const heading = numbers.has(card.number) ? reply.possibleHeading : null
-        if (groups.at(-1)?.heading !== heading) groups.push({ cards: [], heading })
-        groups.at(-1).cards.push(card)
-    }
-    return groups
-})
+const cardGroups = computed(() => assistantCardGroups(reply, language.value))
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {
     if (reply.naturalAnswer) return reply.naturalAnswer.intro
@@ -111,7 +117,7 @@ const summary = computed(() => {
                     </a>
                 </li>
             </ul>
-            <div v-for="(group, index) in cardGroups" :key="index" class="mt-4 border-t border-base-300/70 pt-4">
+            <div v-for="group in cardGroups" :key="group.id" class="mt-4 border-t border-base-300/70 pt-4">
                 <p v-if="group.heading" class="mb-2 text-sm font-semibold">{{ group.heading }}</p>
                 <ul class="grid gap-3 sm:grid-cols-2" :class="{ 'xl:grid-cols-3': group.cards[0].number }" :aria-label="group.heading ?? (en ? 'Works' : 'Найденные работы')">
                     <li v-for="artwork in group.cards" :id="artwork.number ? sourceId(artwork.number) : undefined"
@@ -121,6 +127,12 @@ const summary = computed(() => {
                                               :match="evidence.get(artwork.number)?.match"
                                               :excerpts="reply.naturalAnswer ? evidence.get(artwork.number)?.excerpts : undefined"
                                               :diagnostics="candidates.get(artwork.artwork_id)" />
+                        <button v-if="similarEnabled && actionsEnabled && artwork.number" type="button"
+                                class="min-h-11 rounded-lg px-2 text-left text-xs font-semibold text-primary hover:underline"
+                                :aria-label="en ? `Find similar by metadata for image #${artwork.number}` : `Найти похожие по метаданным на работу №${artwork.number}`"
+                                :disabled="pending" @click="draftSimilar(artwork.number)">
+                            {{ en ? 'Similar by metadata' : 'Похожие по метаданным' }}
+                        </button>
                     </li>
                 </ul>
             </div>
@@ -134,11 +146,21 @@ const summary = computed(() => {
                 <ArrowPathIcon class="h-4 w-4" aria-hidden="true" />
                 Повторить запрос
             </button>
-            <div v-if="actions.length" class="mt-3 flex flex-wrap gap-1.5" :aria-label="en ? 'Follow-up suggestions' : 'Действия с результатами'">
+            <div v-if="actions.length || canPrepareCollection" class="mt-3 flex flex-wrap gap-1.5" :aria-label="en ? 'Follow-up suggestions' : 'Действия с результатами'">
                 <button v-for="action in actions" :key="action.id" type="button"
                         class="min-h-11 rounded-xl border border-base-300 bg-base-100 px-2.5 text-xs font-semibold text-primary hover:border-primary/50 hover:bg-primary/5"
-                        @click="$emit('draft', action.query)">{{ action.label }}</button>
+                        @click="draftAction(action)">{{ action.label }}</button>
+                <button v-if="canPrepareCollection" type="button"
+                        class="min-h-11 rounded-xl border border-base-300 bg-base-100 px-2.5 text-xs font-semibold text-primary hover:border-primary/50"
+                        @click="prepareCollection">{{ en ? 'Draft a collection topic' : 'Подготовить тему коллекции' }}</button>
             </div>
+            <p v-if="refineHint && actionsEnabled" class="mt-2 text-xs text-base-content/75">
+                {{ en ? 'Add a color, background, style, or count.' : 'Добавьте цвет, фон, стиль или количество.' }}
+            </p>
+            <label v-if="collectionTheme !== null && actionsEnabled" class="mt-2 flex max-w-lg flex-col gap-1 text-xs text-base-content/75">
+                {{ en ? 'Topic for a future collection' : 'Тема будущей коллекции' }}
+                <input ref="collectionField" v-model="collectionTheme" class="input input-bordered w-full" maxlength="500" />
+            </label>
             <AssistantExecution v-if="reply.execution" :execution="reply.execution" :registry="registry" :locale="language" />
             <AssistantSearchTrace v-if="trace" :trace="trace" />
         </div>

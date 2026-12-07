@@ -4,6 +4,8 @@ namespace App\Services\AiService;
 
 use App\Services\Search\AssistantConstraintTerms;
 use App\Services\Search\AssistantSearchDiagnostics;
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -194,6 +196,11 @@ final class AssistantAdaptiveUnderstanding
             $response = Http::baseUrl(config('ai.service_url'))->acceptJson()->withoutRedirecting()
                 ->withHeaders(['X-AI-Service-Key' => $key])->connectTimeout(1)->timeout($timeout)
                 ->post('/api/v1/assistant/'.$endpoint, $payload);
+        } catch (ConnectionException $error) {
+            $cause = $error->getPrevious();
+            $timeout = $cause instanceof ConnectException && ($cause->getHandlerContext()['errno'] ?? null) === 28;
+
+            return [null, null, $timeout ? 'timeout' : 'service_unavailable'];
         } catch (Throwable) {
             return [null, null, 'service_unavailable'];
         }
@@ -202,6 +209,10 @@ final class AssistantAdaptiveUnderstanding
             return [$response->json(), $calls, null];
         }
 
-        return [null, $calls, $response->status() === 422 ? 'contract' : 'service_unavailable'];
+        return [null, $calls, match (true) {
+            $response->status() === 504 => 'timeout',
+            $response->ok(), $response->status() === 422 => 'contract',
+            default => 'service_unavailable',
+        }];
     }
 }

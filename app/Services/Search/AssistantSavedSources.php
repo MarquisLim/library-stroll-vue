@@ -100,7 +100,8 @@ class AssistantSavedSources
                 $work = $visible?->get($card['id']);
                 if ($work !== null && ! isset($invalidated[$work->id])
                     && hash_equals($card['revision'], $this->context->snapshot($work)['revision'])) {
-                    $sources[$work->id] = ['source_ref' => $card['ref'] ?? 's'.($index + 1), 'position' => $index + 1, ...AssistantArtworkSearch::card($work)];
+                    $sources[$work->id] = ['source_ref' => $card['ref'] ?? 's'.($index + 1), 'position' => $index + 1,
+                        ...array_intersect_key($card, ['match_group' => true]), ...AssistantArtworkSearch::card($work)];
                 }
             }
         }
@@ -149,10 +150,17 @@ class AssistantSavedSources
             return [];
         }
 
-        $locked = Artwork::withoutGlobalScopes()->whereKey($ids->all())->orderBy('id')->lockForUpdate()->get(['id', 'user_id']);
+        $anchor = $result['similar_anchor'] ?? null;
+        $checkedIds = $anchor === null ? $ids : $ids->concat([$anchor['id']])->unique()->values();
+        $locked = Artwork::withoutGlobalScopes()->whereKey($checkedIds->all())->orderBy('id')->lockForUpdate()->get(['id', 'user_id']);
         User::withoutGlobalScopes()->whereKey($locked->pluck('user_id')->unique()->all())
             ->orderBy('id')->lockForUpdate()->get(['id']);
-        $visible = $this->search->visible($ids, $owner, withMetadata: true)->keyBy('id');
+        $visible = $this->search->visible($checkedIds, $owner, withMetadata: true)->keyBy('id');
+        if ($anchor !== null) {
+            $work = $visible->get($anchor['id']);
+            abort_if($work === null || ! $work->aiMetadata?->isIndexed() || $work->aiMetadata->content_hash !== $anchor['revision']
+                || ! hash_equals($anchor['revision'], $this->context->snapshot($work)['revision']), 409, 'Sources changed during processing.');
+        }
 
         foreach ($result['sources'] as $source) {
             $artwork = $visible->get($source['artwork_id']);
@@ -182,6 +190,7 @@ class AssistantSavedSources
             'id' => $source['artwork_id'],
             'revision' => $this->context->snapshot($visible->get($source['artwork_id']))['revision'],
             'ref' => $source['source_ref'],
+            ...array_intersect_key($source, ['match_group' => true]),
             ...array_intersect_key($pinned->get($source['artwork_id'], []),
                 ['evidence_version' => true, 'evidence_sha256' => true, 'fact_ref' => true, 'fact_sha256' => true]),
         ], $result['sources']) : [];

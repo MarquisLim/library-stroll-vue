@@ -19,13 +19,22 @@ export function resolveAssistantPreferences(registry, stored = {}) {
 
 export function assistantPreferencePayload(registry, stored, enabled) {
     if (!enabled) return {}
-    return Object.fromEntries(Object.entries(resolveAssistantPreferences(registry, stored)).filter(([, id]) => id !== null))
+    return {
+        ...Object.fromEntries(Object.entries(resolveAssistantPreferences(registry, stored)).filter(([, id]) => id !== null)),
+        ...(resolveSemanticPolicy(registry, stored?.semantic_policy) ? { semantic_policy: 'open-v1' } : {}),
+    }
+}
+
+export function resolveSemanticPolicy(registry, saved) {
+    return registry?.open_semantics === true && saved === 'open-v1'
 }
 
 export function useAssistantPreferences(registry, userId, enabled) {
     const stored = ref({})
     const value = computed(() => resolveAssistantPreferences(registry.value, stored.value))
     const storageKey = computed(() => userId.value ? `library-stroll.assistant-profiles.v1.${userId.value}` : null)
+    const semanticKey = () => storageKey.value && `${storageKey.value}.semantic-policy`
+    const openSemantics = computed(() => enabled.value && resolveSemanticPolicy(registry.value, stored.value.semantic_policy))
 
     function restore() {
         stored.value = {}
@@ -34,6 +43,11 @@ export function useAssistantPreferences(registry, userId, enabled) {
             stored.value = JSON.parse(sessionStorage.getItem(storageKey.value) ?? '{}') ?? {}
         } catch {
             // A private browser session or malformed storage still allows server defaults.
+        }
+        try {
+            stored.value = { ...stored.value, semantic_policy: localStorage.getItem(semanticKey()) }
+        } catch {
+            // Unavailable storage does not prevent selecting the mode in this page.
         }
     }
 
@@ -49,7 +63,20 @@ export function useAssistantPreferences(registry, userId, enabled) {
         }
     }
 
+    function setOpenSemantics(selected) {
+        if (!enabled.value || registry.value?.open_semantics !== true) return
+        stored.value = { ...stored.value, semantic_policy: selected ? 'open-v1' : null }
+        if (!semanticKey()) return
+        try {
+            if (selected) localStorage.setItem(semanticKey(), 'open-v1')
+            else localStorage.removeItem(semanticKey())
+        } catch {
+            // The page still uses the current selection.
+        }
+    }
+
     onMounted(restore)
     watch(storageKey, restore, { flush: 'sync' })
-    return { value, select, payload: () => assistantPreferencePayload(registry.value, stored.value, enabled.value) }
+    return { value, select, openSemantics, setOpenSemantics,
+        payload: () => assistantPreferencePayload(registry.value, stored.value, enabled.value) }
 }

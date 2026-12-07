@@ -145,6 +145,39 @@ class AssistantArtworkSearch
         return collect($merged)->map(fn ($id) => $works->get($id));
     }
 
+    public function similar(Artwork $anchor, string $revision, User $user, int $limit, ?AssistantSearchExplanation $execution): array
+    {
+        $started = hrtime(true);
+        $trace = AssistantSearchDiagnostics::current();
+        $metadata = $anchor->aiMetadata;
+        if (! $metadata?->isIndexed() || $metadata->content_hash !== $revision) {
+            $execution?->branch('similar', $started, 'skipped', 'similar_anchor_unindexed');
+
+            return AssistantDialogue::result('qualification_unavailable') + ['retrieval_skipped' => true];
+        }
+        try {
+            $ids = app(AiServiceClient::class)->similar($anchor->id, self::CANDIDATE_LIMIT, ['media_type' => 'image'])->artworkIds();
+        } catch (Throwable $error) {
+            $execution?->branch('similar', $started, 'unavailable', 'similar_unavailable');
+            $trace?->error('similar', 'upstream_unavailable');
+
+            return AssistantDialogue::result('qualification_unavailable');
+        }
+        $candidates = $this->visible(collect($ids)->unique()->reject(fn ($id) => $id === $anchor->id)->values(), $user);
+        $execution?->branch('similar', $started, method: 'metadata_vector');
+        $execution?->candidates($candidates->count());
+        $trace?->stage('similar', $started, $candidates->count());
+        foreach ($candidates as $work) {
+            $trace?->candidate($work->id, ['retrieved' => true]);
+        }
+        $sources = $candidates->take(min($limit, 5))->map(fn ($work, $index) => [
+            'source_ref' => 's'.($index + 1), 'match_group' => 'unverified', ...self::card($work),
+        ])->all();
+
+        return ['sources' => $sources, 'similar_anchor' => ['id' => $anchor->id, 'revision' => $revision]]
+            + AssistantDialogue::result($sources === [] ? 'no_results' : 'ok');
+    }
+
     /** @return Collection<int, Artwork> */
     public function visible(Collection $ids, User $user, bool $withMetadata = false): Collection
     {

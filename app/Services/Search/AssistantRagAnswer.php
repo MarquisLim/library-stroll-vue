@@ -78,13 +78,17 @@ class AssistantRagAnswer
         if ($adaptivePlan !== null && $structure === null) {
             $trace = AssistantSearchDiagnostics::current();
             $trace?->retainMetadata($candidates);
-            if (! AssistantAdaptiveUnderstanding::hasExclusion($query) && $options->search !== 'lexical' && $candidates->isNotEmpty()) {
+            if (! AssistantAdaptiveUnderstanding::hasExclusion($query) && $options->search !== 'lexical'
+                && ! $execution?->denseUnavailable() && $candidates->isNotEmpty()) {
                 $suggestions = $candidates->take(min($limit, 3))->mapWithKeys(fn (Artwork $work, $index) => ['s'.($index + 1) => $work]);
 
                 return $this->result('search_fallback', [], $suggestions, [], []) + ['adaptive_unverified' => true];
             }
 
-            return $this->semanticEmpty('query_processing_failed', 'structure_'.$adaptivePlan['issue']);
+            $status = in_array($adaptivePlan['issue'], ['timeout', 'service_unavailable'], true)
+                ? 'query_processing_unavailable' : 'query_processing_failed';
+
+            return $this->semanticEmpty($status, 'structure_'.$adaptivePlan['issue']);
         }
 
         return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted,

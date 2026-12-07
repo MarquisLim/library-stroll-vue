@@ -92,10 +92,12 @@ class AssistantConversationHistory
                     $contextState['anchor'] = ['sequence' => $last + 1, 'cards' => $displayed];
                 }
                 if ($contextState['searched']) {
-                    $theme = &$contextState['theme'];
-                    $theme['last'] = $last + 1;
-                    $theme['seen'] = array_values(array_unique([...$theme['seen'], ...array_column($displayed, 'id')]));
-                    unset($theme);
+                    $contextState['theme']['last'] = $last + 1;
+                }
+                if ($contextState['searched'] || ($contextState['action'] === 'similar_previous' && $contextState['theme'] !== null)) {
+                    $contextState['theme']['seen'] = array_slice(array_values(array_unique([
+                        ...$contextState['theme']['seen'], ...array_column($displayed, 'id'),
+                    ])), 0, AssistantSearchTopic::MAX_SEEN);
                 }
                 unset($contextState['searched']);
                 if (strlen(json_encode($contextState, JSON_THROW_ON_ERROR)) > 16384) {

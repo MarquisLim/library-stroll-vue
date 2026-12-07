@@ -141,6 +141,39 @@ class AssistantTurnTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_open_search_continues_on_rejected_structure_and_saves_metadata_similarity_as_unverified(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => '1.2']]);
+        $query = 'Find a photograph of a man wearing a cap';
+        $seed = $this->vision('Portrait', 'A man wearing a cap.', ['man', 'cap']);
+        $other = $this->vision('Another portrait', 'A man in a portrait.', ['man']);
+        $more = $this->vision('Unseen portrait', 'A man wearing a cap.', ['man', 'cap']);
+        $hidden = $this->vision('Private portrait', 'A man wearing a cap.', ['man', 'cap']);
+        Artwork::withoutEvents(fn () => $hidden->update(['is_private' => true]));
+        $service = $this->mock(AiServiceClient::class);
+        $service->shouldReceive('search')->twice()->with($query, 50, ['media_type' => 'image'])
+            ->andReturn($this->vectorResult($seed), $this->vectorResult($seed, $other, $more));
+        $service->shouldReceive('similar')->once()->with($seed->id, 20, ['media_type' => 'image'])
+            ->andReturn($this->vectorResult($seed, $hidden, $other));
+        Http::fake(['http://ai.test/api/v1/assistant/adaptive-plan' => Http::response([], 422, ['X-Assistant-Model-Calls' => '1'])]);
+        $this->actingAs($this->owner)->postJson($this->url(), ['query' => $query, 'semantic_policy' => 'open-v1'])
+            ->assertCreated()->assertJsonPath('status', 'search_fallback')->assertJsonPath('sources.0.match_group', 'unverified')
+            ->assertJsonPath('execution.search.adaptive.plan.issue', 'contract');
+        $this->postJson($this->url(), ['query' => 'Find metadata matches for image #1', 'semantic_policy' => 'open-v1'])
+            ->assertCreated()->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $other->id)
+            ->assertJsonPath('sources.0.match_group', 'unverified')->assertJsonPath('answer', [])
+            ->assertJsonPath('execution.search.effective_profile', 'metadata_similar');
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.sources.0.artwork_id', $other->id)
+            ->assertJsonPath('turns.0.sources.0.match_group', 'unverified');
+        $this->postJson($this->url(), ['query' => 'Show more', 'semantic_policy' => 'open-v1'])->assertCreated()
+            ->assertJsonPath('execution.action', 'continue_search')->assertJsonCount(1, 'sources')
+            ->assertJsonPath('sources.0.artwork_id', $more->id);
+        Http::assertSentCount(2);
+        Artwork::withoutEvents(fn () => $other->update(['is_private' => true]));
+        $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.1.sources', []);
+    }
+
     public function test_profile_changes_apply_to_continuation_but_previous_cards_use_saved_sources(): void
     {
         $this->enableProfiles();

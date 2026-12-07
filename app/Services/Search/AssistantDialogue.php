@@ -48,6 +48,10 @@ final class AssistantDialogue
         $quoted = $about && preg_match('/[«“"]([^»”"]{1,160})[»”"]/u', $query, $title) ? $title[1] : null;
         $deictic = $this->context->dependsOnHistory($query)
             || ($about && preg_match('/\b(?:он[ао]?|е[её]|н[её][мй]|it)\b/iu', $text));
+        if ($openSemantics && preg_match('/\A(?:найди похожие по метаданным на работу|find metadata matches for image)\s*#\s*([1-9]|1\d|20)\z/iu', $text, $match)) {
+            return [...$plan, 'action' => 'similar_previous', 'intent' => AssistantIntent::MediaQuestion,
+                'positions' => [(int) $match[1]], 'title' => null, 'turn' => null, 'all' => false];
+        }
         if (preg_match('/\b(?:похож\pL*|similar|like)\b/iu', $text) && ($positions !== [] || $deictic)) {
             return [...$plan, 'reason' => 'visual_similarity_unavailable'];
         }
@@ -80,6 +84,8 @@ final class AssistantDialogue
             $plan = $this->intent($plan, AssistantIntent::SearchMedia, $query);
         } elseif ($rule !== null) {
             $plan = $this->intent($plan, $rule, $query);
+        } elseif ($openSemantics && $this->router->explicitMediaSearch($query)) {
+            $plan = $this->intent($plan, AssistantIntent::SearchMedia, $query);
         } else {
             $previousSubject = isset($plan['theme']['effective']) && ! ($recovery && $this->router->independentRequest($query))
                 ? Str::limit($plan['theme']['effective'], 160, '') : null;
@@ -110,7 +116,8 @@ final class AssistantDialogue
         };
     }
 
-    public function previous(array &$plan, string $query, int $limit, User $user, string $conversation, ?string $answerMode = null): array
+    public function previous(array &$plan, string $query, int $limit, User $user, string $conversation, ?string $answerMode = null,
+        ?AssistantSearchExplanation $execution = null): array
     {
         $anchor = $plan['anchor'];
         if ($plan['turn'] !== null) {
@@ -169,6 +176,9 @@ final class AssistantDialogue
             }
             $plan['resolved'][] = ['artwork_id' => $work->id, 'position' => $position];
             AssistantSearchDiagnostics::current()?->candidate($work->id, []);
+            if ($plan['action'] === 'similar_previous') {
+                return $this->search->similar($work, $snapshot['revision'], $user, $limit, $execution);
+            }
             $facts = $snapshot['facts'];
             if (! $snapshot['vision']) {
                 unset($facts['f3']); // Do not describe text-only AI metadata as a visual observation.

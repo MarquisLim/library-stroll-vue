@@ -107,6 +107,7 @@ final class AssistantSearchExplanation
         $dense = isset($this->branches['dense']) && ! $this->denseUnavailable();
         $effective = match (true) {
             isset($this->branches['exact_title']) => 'exact_title',
+            ($this->branches['similar']['status'] ?? null) === 'completed' => 'metadata_similar',
             in_array('completed', $this->legacyReranking, true),
                 $this->attributeFusion !== null && ($this->branches['attribute']['method'] ?? null) === AssistantCanonicalEvidence::SUMMARY
                 => 'server_default',
@@ -125,7 +126,7 @@ final class AssistantSearchExplanation
         };
         $selected = $this->options->search ?? 'server_default';
         $fallbacks = $this->fallbacks;
-        if ($result['status'] === 'qualification_unavailable' && ! $this->denseUnavailable()) {
+        if ($result['status'] === 'qualification_unavailable' && ! $this->denseUnavailable() && $action !== 'similar_previous') {
             $fallbacks[] = 'qualification_unavailable';
         } elseif ($result['status'] === 'search_fallback') {
             $fallbacks[] = ! empty($result['adaptive_unverified']) ? 'adaptive_unverified' : 'cited_answer_unavailable';

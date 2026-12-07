@@ -125,6 +125,9 @@ try {
     }
     $saved = [];
     $currentGroup = null;
+    $sourceIdentity = static fn (array $response) => array_map(static fn (array $source) => [
+        $source['source_ref'], $source['artwork_id'], $source['position'] ?? null, $source['match_group'] ?? null,
+    ], $response['sources'] ?? []);
     foreach ($cases as $index => $row) {
         [$case, $query, $profile] = $row;
         $group = $row[4] ?? ($index < 6 ? 1 : 2);
@@ -139,10 +142,12 @@ try {
         $elapsed = round((hrtime(true) - $started) / 1e6, 3);
         $trace = $result['diagnostics'];
         $stages = $trace['stages'];
-        $saved[$conversation][$result['turn_id']] = [$result['execution'], $result['natural_answer']];
+        $saved[$conversation][$result['turn_id']] = [$result['execution'], $result['natural_answer'],
+            ...($custom ? [$sourceIdentity($result)] : [])];
         echo json_encode([
             'case' => $case, 'status' => $result['status'], 'elapsed_ms' => $elapsed,
             'cards' => array_column($result['sources'], 'artwork_id'), 'execution' => $result['execution'],
+            ...($custom ? ['match_groups' => $sourceIdentity($result)] : []),
             'answer' => $result['natural_answer'], 'llm_calls' => $trace['llm_calls'],
             ...($custom ? ['details' => $trace, 'applied_query' => $result['applied_query'] ?? null] : []),
             'metrics' => array_intersect_key($stages, array_flip(['intent', 'query_understanding', 'dense', 'assistant_visibility',
@@ -152,14 +157,19 @@ try {
     }
     foreach ($saved as $conversation => $turns) {
         $history = $wire('GET', '/'.$conversation)['turns'];
-        $export = array_filter($wire('GET', '/'.$conversation.'/export')['messages'], fn ($message) => $message['role'] === 'assistant');
+        $document = $wire('GET', '/'.$conversation.'/export');
+        $export = array_map(
+            fn ($message) => $message + ['sources' => $document['sources'][$message['turn_id']] ?? []],
+            array_filter($document['messages'], fn ($message) => $message['role'] === 'assistant'),
+        );
         foreach ([[$history, 'id'], [$export, 'turn_id']] as [$rows, $key]) {
             if (count($rows) !== count($turns)) {
                 throw new RuntimeException('History or export omitted turns.');
             }
             foreach ($rows as $row) {
-                if ([$row['execution'], $row['natural_answer']] !== $turns[$row[$key]] || isset($row['diagnostics'])) {
-                    throw new RuntimeException('History or export changed the saved execution or exposed diagnostics.');
+                if ([$row['execution'], $row['natural_answer'], ...($custom ? [$sourceIdentity($row)] : [])] !== $turns[$row[$key]]
+                    || isset($row['diagnostics'])) {
+                    throw new RuntimeException('History or export changed the saved execution, answer or source groups, or exposed diagnostics.');
                 }
             }
         }
@@ -167,6 +177,11 @@ try {
             $extended = $wire('GET', '/'.$conversation.'/export?debug=1', debug: true);
             if (array_diff_key($turns, $extended['diagnostics'] ?? []) !== []) {
                 throw new RuntimeException('Extended export omitted diagnostic turns.');
+            }
+            foreach ($turns as $turnId => $turn) {
+                if ($sourceIdentity(['sources' => $extended['sources'][$turnId] ?? []]) !== $turn[2]) {
+                    throw new RuntimeException('Extended export changed the source groups.');
+                }
             }
         }
     }

@@ -67,7 +67,9 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
             if (!isArtworkCard(source) || typeof source.source_ref !== 'string'
                 || !/^s[1-9]\d*$/.test(source.source_ref) || counts.get(source.source_ref) !== 1) continue
             const stable = Number.isInteger(source.position) && source.position >= 1 && source.position <= 20
-            const card = { artwork_id: source.artwork_id, title: source.title, url: source.url, number: stable ? source.position : sources.length + 1 }
+            const group = ['confirmed', 'possible', 'unverified'].includes(source.match_group) ? source.match_group : null
+            const card = { artwork_id: source.artwork_id, title: source.title, url: source.url,
+                number: stable ? source.position : sources.length + 1, ...(group ? { matchGroup: group } : {}) }
             references.set(source.source_ref, card)
             sources.push(card)
         }

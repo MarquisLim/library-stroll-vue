@@ -167,8 +167,8 @@ class AssistantTurnController extends Controller
                     }
                 }
             }
-        } elseif (in_array($action, ['filter_previous', 'describe_previous', 'compare_previous'], true)) {
-            $result = $dialogue->previous($plan, $query, $limit, $user, $conversation, $execution->options->naturalMode);
+        } elseif (in_array($action, ['filter_previous', 'describe_previous', 'compare_previous', 'similar_previous'], true)) {
+            $result = $dialogue->previous($plan, $query, $limit, $user, $conversation, $execution->options->naturalMode, $execution);
         } else {
             $result = AssistantDialogue::result(match ($action) {
                 'informational' => 'informational',
@@ -193,12 +193,24 @@ class AssistantTurnController extends Controller
                 'previous_turn' => $plan['used_turn'] ?? null, 'resolved' => $plan['resolved'] ?? [],
                 'edit' => $edit, 'reason' => $plan['reason'],
                 'excluded_repeats' => $trace->data['dialogue']['excluded_repeats'] ?? 0,
-                'retrieval_started' => $searched, 'llm_calls' => $classification['llm_calls'],
+                'retrieval_started' => $searched || ($action === 'similar_previous' && ! ($result['retrieval_skipped'] ?? false)),
+                'llm_calls' => $classification['llm_calls'],
                 'processing_ms' => round((hrtime(true) - $started) / 1e6, 2),
             ];
         }
+        $matches = array_column($result['answer'], 'match', 'source_ref');
         foreach ($result['sources'] as $index => &$source) {
             $source['position'] = $index + 1;
+            if ($execution->options->openSemantics && ! isset($source['match_group'])) {
+                $group = match ($matches[$source['source_ref']] ?? null) {
+                    'supported' => 'confirmed',
+                    'partial' => 'possible',
+                    default => ($result['adaptive_unverified'] ?? false) ? 'unverified' : null,
+                };
+                if ($group !== null) {
+                    $source['match_group'] = $group;
+                }
+            }
         }
         unset($source);
         $natural = null;

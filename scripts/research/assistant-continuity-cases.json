@@ -1,0 +1,16 @@
+[
+    ["beard-ru-grounded", "Фото мужчины с бородой", "intelligent", "deterministic", 1],
+    ["cap-ru-grounded", "Найди фото мужчины в кепке", "intelligent", "deterministic", 2],
+    ["beard-ru-open", "Фото мужчины с бородой", "intelligent", "adaptive", 3, "open-v1"],
+    ["cap-ru-open", "Найди фото мужчины в кепке", "intelligent", "adaptive", 4, "open-v1"],
+    ["similar-cap", "Найди похожие по метаданным на работу #1", "intelligent", "adaptive", 4, "open-v1"],
+    ["more-cap", "Покажи ещё", "intelligent", "adaptive", 4, "open-v1"],
+    ["refine-cap", "Только на зелёном фоне", "intelligent", "adaptive", 4, "open-v1"],
+    ["beard-en", "Photo of a bearded man", "intelligent", "adaptive", 5, "open-v1"],
+    ["cap-en", "Find a photograph of a man wearing a cap", "intelligent", "adaptive", 6, "open-v1"],
+    ["vehicle", "Find an airplane on the ground", "intelligent", "adaptive", 7, "open-v1"],
+    ["vase", "Изображение керамической вазы", "intelligent", "adaptive", 8, "open-v1"],
+    ["vague", "Что-нибудь", "intelligent", "adaptive", 9, "open-v1"],
+    ["information", "What can you do?", "intelligent", "adaptive", 10, "open-v1"],
+    ["confirmed", "Птица на жёлтом фоне", "intelligent", "adaptive", 11, "open-v1"]
+]

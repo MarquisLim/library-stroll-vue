@@ -8,6 +8,18 @@ use Tests\TestCase;
 
 class AssistantAdaptiveUnderstandingTest extends TestCase
 {
+    public function test_model_timeout_is_reported_without_a_contract_repair(): void
+    {
+        config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);
+        Http::fake(['http://ai.test/*' => Http::response([], 504, ['X-Assistant-Model-Calls' => '1'])]);
+
+        $result = app(AssistantAdaptiveUnderstanding::class)->plan('Watercolor of a dancer wearing a scarf', canRepair: true);
+
+        $this->assertSame('timeout', $result['issue']);
+        $this->assertNull($result['structure']);
+        Http::assertSentCount(1);
+    }
+
     public function test_repair_keeps_original_scope_and_uses_one_feedback_code(): void
     {
         config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);

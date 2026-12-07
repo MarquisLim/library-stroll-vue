@@ -16,14 +16,13 @@ const props = defineProps({ historyEnabled: Boolean, dialogueEnabled: Boolean, c
     contextActionsEnabled: Boolean, assistantProfiles: Object, dialogueQueryLimit: { type: Number, default: 500 } })
 const page = usePage()
 const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'ru'
-const { value: selection, select, payload } = useAssistantPreferences(
+const { value: selection, select, payload, openSemantics, setOpenSemantics } = useAssistantPreferences(
     computed(() => props.assistantProfiles), computed(() => page.props.auth?.user?.id),
     computed(() => props.contextEnabled && props.contextActionsEnabled && props.dialogueEnabled),
 )
 const local = reactive(useAssistantSearch())
 const history = reactive(useAssistantConversation(undefined, props.dialogueQueryLimit))
 const debug = ref(false)
-const openSemantics = ref(false)
 const debugEnabled = computed(() => props.debugAvailable && debug.value)
 const exportUrl = computed(() => history.activeId && `/assistant/conversations/${history.activeId}/export${debugEnabled.value ? '?debug=1' : ''}`)
 const chat = computed(() => props.dialogueEnabled ? history : local)
@@ -121,8 +120,7 @@ async function revealLatestTurn() {
 
 function send() {
     if (!chat.value.canSend) return
-    if (props.dialogueEnabled) void history.send({ ...payload(),
-        ...(props.assistantProfiles?.open_semantics && openSemantics.value ? { semantic_policy: 'open-v1' } : {}) })
+    if (props.dialogueEnabled) void history.send(payload())
     else void local.send()
     void revealLatestTurn()
 }
@@ -239,8 +237,9 @@ const sidebarProps = computed(() => ({
                                     <span class="sr-only">Вы: </span>{{ turn.query }}
                                 </p>
                                 <AssistantMessage :reply="turn.reply" :turn-id="turn.id" :registry="assistantProfiles" :locale="locale"
-                                                  :pending="chat.pending" :debug="debugEnabled"
-                                                  :actions-enabled="contextActionsEnabled && dialogueEnabled && !readOnly && !history.historyRequest && turn.id === turns.at(-1)?.id"
+                                                  :pending="chat.pending" :debug="debugEnabled" :query="turn.query"
+                                                  :similar-enabled="openSemantics"
+                                                  :actions-enabled="contextEnabled && contextActionsEnabled && dialogueEnabled && !readOnly && !history.historyRequest && turn.id === turns.at(-1)?.id"
                                                   @retry="local.retry(turn)" @draft="chooseExample" />
                             </li>
                         </ol>
@@ -262,9 +261,10 @@ const sidebarProps = computed(() => ({
                             <template #tools>
                                 <AssistantTools :registry="assistantProfiles" :locale="locale" :selection="selection" :pending="chat.pending"
                                                 :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" @select="selectProfile" />
-                                <label v-if="assistantProfiles?.open_semantics && dialogueEnabled"
+                                <label v-if="assistantProfiles?.open_semantics && dialogueEnabled && contextEnabled && contextActionsEnabled"
                                        class="inline-flex min-h-9 items-center gap-1.5 px-1 text-xs text-base-content/75">
-                                    <input v-model="openSemantics" type="checkbox" class="checkbox checkbox-xs checkbox-primary" :disabled="chat.pending">
+                                    <input :checked="openSemantics" type="checkbox" class="checkbox checkbox-xs checkbox-primary" :disabled="chat.pending"
+                                           @change="!chat.pending && setOpenSemantics($event.target.checked)">
                                     {{ locale === 'en' ? 'Open understanding (experimental)' : 'Расширенный разбор (эксперимент)' }}
                                 </label>
                             </template>
