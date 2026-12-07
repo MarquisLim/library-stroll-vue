@@ -162,6 +162,9 @@ final class AssistantSearchDiagnostics
         $redacted = $safe !== $query;
         $this->data['query_understanding'] = [...$parsed, 'source_query' => $safe, 'redacted' => $redacted,
             'structure' => $redacted ? null : $parsed['structure'], 'ms' => $this->data['stages']['query_understanding']['ms']];
+        if ($redacted) {
+            unset($this->data['query_understanding']['canonical']);
+        }
         if (! $redacted && $parsed['structure'] !== null) {
             $this->data['query_understanding']['normalized_objects'] = array_map(
                 fn ($object) => AssistantConstraintTerms::semanticObjects($object['name'])[0] ?? null, $parsed['structure']['objects']);

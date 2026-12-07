@@ -40,6 +40,34 @@ def model_reply(plan):
         "response": json.dumps(plan) if isinstance(plan, dict) else plan, "prompt_eval_count": 326, "eval_count": 73})
 
 
+def test_open_plan_preserves_source_trait_and_disallows_implicit_count(assistant, generate, monkeypatch):
+    monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
+    query = "Акварель с танцором в маске"
+    plan = {
+        "objects": [{"text": "танцором", "concept": "dancer"}],
+        "conditions": [{"kind": "media", "text": "Акварель", "concept": "watercolor"},
+                       {"kind": "attribute", "text": "маске", "concept": "mask", "target": 1}],
+        "canonical": "watercolor of a masked dancer",
+    }
+    generate.mock(return_value=model_reply(plan))
+    result = assistant.post("/api/v1/assistant/adaptive-plan", json={"query": query}, headers=HEADERS)
+    assert result.status_code == 200
+    assert result.json()["objects"][0]["text"] == "танцором"
+    schema = json.loads(generate.calls[0].request.content)["format"]
+    assert "count" not in schema["$defs"]["AdaptiveObject"]["properties"]
+
+
+def test_open_metadata_rejects_an_invented_excerpt(assistant, generate, monkeypatch):
+    monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
+    generate.mock(return_value=model_reply({"state": "supported", "quote": "dancer wears a mask"}))
+    result = assistant.post("/api/v1/assistant/adaptive-evidence", headers=HEADERS, json={
+        "query": "masked dancer", "target": "dancer", "condition": "masked",
+        "fact": "The dancer is on stage. A mask is on a chair.",
+    })
+    assert result.status_code == 200
+    assert result.json() == {"state": "unknown", "quote": ""}
+
+
 def test_bounded_semantic_repair_uses_only_original_query_and_safe_feedback(assistant, generate, monkeypatch):
     monkeypatch.setattr(settings, "ai_assistant_query_recovery_enabled", True)
     query = "a bicycle with a bridge in the background"

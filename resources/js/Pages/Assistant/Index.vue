@@ -23,6 +23,7 @@ const { value: selection, select, payload } = useAssistantPreferences(
 const local = reactive(useAssistantSearch())
 const history = reactive(useAssistantConversation(undefined, props.dialogueQueryLimit))
 const debug = ref(false)
+const openSemantics = ref(false)
 const debugEnabled = computed(() => props.debugAvailable && debug.value)
 const exportUrl = computed(() => history.activeId && `/assistant/conversations/${history.activeId}/export${debugEnabled.value ? '?debug=1' : ''}`)
 const chat = computed(() => props.dialogueEnabled ? history : local)
@@ -120,7 +121,8 @@ async function revealLatestTurn() {
 
 function send() {
     if (!chat.value.canSend) return
-    if (props.dialogueEnabled) void history.send(payload())
+    if (props.dialogueEnabled) void history.send({ ...payload(),
+        ...(props.assistantProfiles?.open_semantics && openSemantics.value ? { semantic_policy: 'open-v1' } : {}) })
     else void local.send()
     void revealLatestTurn()
 }
@@ -260,6 +262,11 @@ const sidebarProps = computed(() => ({
                             <template #tools>
                                 <AssistantTools :registry="assistantProfiles" :locale="locale" :selection="selection" :pending="chat.pending"
                                                 :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" @select="selectProfile" />
+                                <label v-if="assistantProfiles?.open_semantics && dialogueEnabled"
+                                       class="inline-flex min-h-9 items-center gap-1.5 px-1 text-xs text-base-content/75">
+                                    <input v-model="openSemantics" type="checkbox" class="checkbox checkbox-xs checkbox-primary" :disabled="chat.pending">
+                                    {{ locale === 'en' ? 'Open understanding (experimental)' : 'Расширенный разбор (эксперимент)' }}
+                                </label>
                             </template>
                         </AssistantComposer>
                         <p v-if="!dialogueEnabled || !contextEnabled" class="mt-2 text-center text-[11px] leading-snug text-base-content/65 sm:text-xs">

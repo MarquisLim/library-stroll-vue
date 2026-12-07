@@ -115,6 +115,19 @@ class QueryAmbiguity(QueryObjectModel):
     text: Excerpt
 
 
+def source_spans(query: str) -> list[str]:
+    tokens = list(TOKENS.finditer(query))
+    excerpts: dict[str, None] = {}
+    for length in range(1, 9):
+        for index in range(len(tokens) - length + 1):
+            span = query[tokens[index].start():tokens[index + length - 1].end()]
+            if len(span) <= 96 and grounded(span, query):
+                excerpts.setdefault(span, None)
+            if len(excerpts) == 384:
+                return list(excerpts)
+    return list(excerpts)
+
+
 class QueryUnderstandingPlan(QueryObjectModel):
     objects: list[QueryObject] = Field(max_length=6)
     conditions: list[QueryCondition] = Field(max_length=12)
@@ -124,18 +137,9 @@ class QueryUnderstandingPlan(QueryObjectModel):
     def generation_schema(cls, query: str) -> dict:
         schema = cls.model_json_schema()
         tokens = list(TOKENS.finditer(query))
-        excerpts: dict[str, None] = {}
-        for length in range(1, 9):
-            for index in range(len(tokens) - length + 1):
-                span = query[tokens[index].start():tokens[index + length - 1].end()]
-                if len(span) <= 96 and grounded(span, query):
-                    excerpts.setdefault(span, None)
-                if len(excerpts) == 384:
-                    break
-            if len(excerpts) == 384:
-                break
+        excerpts = source_spans(query)
         if excerpts:
-            grounded_schema = {"type": "string", "enum": list(excerpts)}
+            grounded_schema = {"type": "string", "enum": excerpts}
             for definition, field in (("QueryObject", "name"), ("QueryCount", "text"),
                                       ("QueryCondition", "text"), ("QueryAmbiguity", "text")):
                 schema["$defs"][definition]["properties"][field] = grounded_schema

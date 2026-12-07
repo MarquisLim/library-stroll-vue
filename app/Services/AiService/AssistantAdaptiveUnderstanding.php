@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Services\AiService;
+
+use App\Services\Search\AssistantConstraintTerms;
+use App\Services\Search\AssistantSearchDiagnostics;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+final class AssistantAdaptiveUnderstanding
+{
+    public function plan(string $query, bool $canRepair): array
+    {
+        $local = AssistantQueryRules::parse($query);
+        if ($local !== null) {
+            foreach ($local['conditions'] as &$condition) {
+                if ($condition['kind'] === 'media' && (AssistantConstraintTerms::semanticMedia($condition['text'])[0] ?? null) === 'portrait') {
+                    $condition['kind'] = 'genre';
+                    $condition['concept'] = 'portrait';
+                }
+            }
+            unset($condition);
+
+            return ['structure' => $local, 'canonical' => null, 'calls' => 0, 'attempts' => 0, 'issue' => null, 'method' => 'adaptive_rules'];
+        }
+
+        $started = hrtime(true);
+        $result = ['structure' => null, 'canonical' => null, 'calls' => 0, 'attempts' => 0, 'issue' => 'contract', 'method' => 'adaptive_model'];
+        for ($i = 0; $i < ($canRepair ? 2 : 1); $i++) {
+            $remaining = 6.0 - (hrtime(true) - $started) / 1e9;
+            if ($remaining < 1.25) {
+                break;
+            }
+            [$wire, $calls, $issue] = $this->request('adaptive-plan', ['query' => AssistantQueryRules::content($query),
+                ...($i > 0 ? ['correction' => $result['issue']] : [])], min($remaining, 4.65));
+            $result['attempts']++;
+            $result['calls'] = $calls === null ? null : ($result['calls'] === null ? null : $result['calls'] + $calls);
+            if ($wire !== null) {
+                [$structure, $issue] = self::decode($query, $wire);
+                if ($structure !== null) {
+                    return [...$result, 'structure' => $structure, 'canonical' => $wire['canonical'], 'issue' => null];
+                }
+            }
+            $result['issue'] = $issue;
+            if (! in_array($issue, ['contract', 'coverage', 'binding'], true)) {
+                break;
+            }
+        }
+
+        return $result;
+    }
+
+    public function verify(array $payload): array
+    {
+        [$response, $calls] = $this->request('adaptive-evidence', $payload, 2.7);
+
+        return [$response, $calls];
+    }
+
+    public static function hasExclusion(string $query): bool
+    {
+        return (bool) preg_match('~\b(?:without|except|excluding|no|not|без|кроме|кромe|не|нет)\b~iu', $query);
+    }
+
+    private static function decode(string $query, array $wire): array
+    {
+        if (! self::english($wire['canonical'] ?? null, 160) || ! is_array($wire['objects'] ?? null)
+            || ! is_array($wire['conditions'] ?? null)) {
+            return [null, 'contract'];
+        }
+        $legacy = ['objects' => [], 'conditions' => [], 'ambiguities' => []];
+        $concepts = ['objects' => [], 'conditions' => []];
+        $genres = [];
+        foreach ($wire['objects'] as $index => $item) {
+            if (! is_array($item) || ! self::english($item['concept'] ?? null, 64) || ! is_string($item['text'] ?? null)) {
+                return [null, 'contract'];
+            }
+            if (preg_match('~\b(?:with|wearing|without|beside|behind|с|без|возле|позади)\b~iu', $item['text'])) {
+                return [null, 'binding'];
+            }
+            $legacy['objects'][] = ['name' => $item['text'], ...array_intersect_key($item, ['count' => true])];
+            $concepts['objects'][$index] = AssistantConstraintTerms::normalize($item['concept']);
+        }
+        $hasExclusion = false;
+        foreach ($wire['conditions'] as $index => $item) {
+            if (! is_array($item) || ! self::english($item['concept'] ?? null, 64)) {
+                return [null, 'contract'];
+            }
+            if (($item['kind'] ?? null) === 'genre'
+                || (($item['kind'] ?? null) === 'media' && (AssistantConstraintTerms::semanticMedia($item['text'] ?? '')[0] ?? null) === 'portrait')) {
+                $item['kind'] = 'style'; // Validate its source span and lack of scope using the shared contract.
+                $genres[$index] = true;
+            }
+            if (($item['kind'] ?? null) === 'relation' && in_array(AssistantConstraintTerms::normalize($item['text'] ?? ''), ['and', 'и', 'or', 'или'], true)) {
+                return [null, 'binding'];
+            }
+            if (($item['kind'] ?? null) === 'presence' && count($legacy['objects']) > 1) {
+                return [null, 'binding'];
+            }
+            $hasExclusion = $hasExclusion || ($item['mode'] ?? null) === 'excluded';
+            $concepts['conditions'][$index] = AssistantConstraintTerms::normalize($item['concept']);
+            unset($item['concept']);
+            $legacy['conditions'][] = $item;
+        }
+        $validated = AssistantQueryStructure::decode(json_encode($legacy, JSON_THROW_ON_ERROR), $query);
+        if ($validated === null || ($legacy['objects'] === [] && $legacy['conditions'] === [])) {
+            return [null, 'contract'];
+        }
+        if (self::hasExclusion($query) && ! $hasExclusion) {
+            return [null, 'coverage'];
+        }
+        $spans = [];
+        foreach (['objects', 'conditions'] as $kind) {
+            foreach ($validated[$kind] as $index => &$item) {
+                $item['concept'] = $concepts[$kind][$index];
+                array_push($spans, $item['name'] ?? $item['text'], $item['cue'] ?? '', $item['count']['text'] ?? '');
+                if ($kind === 'conditions' && isset($genres[$index])) {
+                    $item['kind'] = 'genre';
+                }
+                if (($item['kind'] ?? null) === 'background_color') {
+                    array_push($spans, 'фон', 'фоне', 'фоном', 'background', 'backdrop');
+                }
+            }
+            unset($item);
+        }
+        $remaining = ' '.AssistantConstraintTerms::normalize(AssistantQueryRules::visualContent(AssistantQueryRules::content($query))).' ';
+        usort($spans, fn ($a, $b) => strlen($b) <=> strlen($a));
+        foreach ($spans as $span) {
+            $span = AssistantConstraintTerms::normalize($span);
+            if ($span !== '') {
+                $remaining = preg_replace('~(?<!\S)'.preg_quote($span, '~').'(?!\S)~u', ' ', $remaining);
+            }
+        }
+        $fillers = explode(' ', 'a an the of in on at with against wearing and is are image images picture pictures с со на в во и а изображение изображения изображений картинку картинки');
+
+        return array_diff(explode(' ', trim($remaining)), ['', ...$fillers]) === [] ? [$validated, null] : [null, 'coverage'];
+    }
+
+    private static function english(mixed $text, int $max): bool
+    {
+        return is_string($text) && strlen($text) <= $max && preg_match("~\A[a-z0-9][a-z0-9 ,.\x27-]*\z~iD", $text);
+    }
+
+    private function request(string $endpoint, array $payload, float $timeout): array
+    {
+        $key = config('ai.api_key');
+        if (! is_string($key) || trim($key) === '') {
+            return [null, 0, 'service_unavailable'];
+        }
+        try {
+            $response = Http::baseUrl(config('ai.service_url'))->acceptJson()->withoutRedirecting()
+                ->withHeaders(['X-AI-Service-Key' => $key])->connectTimeout(1)->timeout($timeout)
+                ->post('/api/v1/assistant/'.$endpoint, $payload);
+        } catch (Throwable) {
+            return [null, null, 'service_unavailable'];
+        }
+        $calls = AssistantSearchDiagnostics::usage($response, ['Model-Calls'])['model_calls'] ?? null;
+        if ($response->ok() && strlen($response->body()) <= 10000 && is_array($response->json())) {
+            return [$response->json(), $calls, null];
+        }
+
+        return [null, $calls, $response->status() === 422 ? 'contract' : 'service_unavailable'];
+    }
+}

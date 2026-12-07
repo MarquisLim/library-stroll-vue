@@ -47,7 +47,8 @@ class AssistantTurnController extends Controller
         $data = $request->validated('payload');
         $query = $data['query'];
         $limit = $data['limit'] ?? 10;
-        $execution = new AssistantSearchExplanation(new AssistantProfileOptions($data['search_profile'] ?? null, $data['answer_mode'] ?? null));
+        $execution = new AssistantSearchExplanation(new AssistantProfileOptions($data['search_profile'] ?? null, $data['answer_mode'] ?? null,
+            openSemantics: ($data['semantic_policy'] ?? null) === 'open-v1'));
         $trace = AssistantSearchDiagnostics::begin($request, $query);
 
         try {
@@ -135,7 +136,8 @@ class AssistantTurnController extends Controller
         $started = hrtime(true);
         $reliable = $execution->options->usesGroundedVersion('1.2');
         $named = $reliable ? $rag->namedQuery($query, $user) : null;
-        $plan = $dialogue->plan($query, $recent, $sequence + 1, exactTitle: $named !== null, reliable: $reliable);
+        $plan = $dialogue->plan($query, $recent, $sequence + 1, exactTitle: $named !== null, reliable: $reliable,
+            openSemantics: $execution->options->openSemantics);
         $requested = $action = $plan['action'];
         $reply = $plan['reply'] ?? null;
         $effective = null;

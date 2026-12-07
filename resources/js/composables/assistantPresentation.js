@@ -31,8 +31,11 @@ const actions = {
 const processing = {
     rules: ['Правила разбора', 'Parsing rules'], llm: ['Модель разбора', 'Query parsing model'],
     llm_recovery: ['Модель разбора с восстановлением', 'Query parsing model with recovery'],
+    adaptive_rules: ['Локальный разбор', 'Local parsing'],
+    adaptive_model: ['Открытый разбор моделью', 'Open-vocabulary model parsing'],
 }
 const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'],
+    normalized_dense: ['Семантическая по нормализованному запросу', 'Semantic from the normalized query'],
     exact_title: ['По точному названию', 'Exact title'] }
 const branchStatus = {
     completed: ['Выполнена', 'Completed'], skipped: ['Пропущена', 'Skipped'], unavailable: ['Недоступна', 'Unavailable'],
@@ -43,7 +46,7 @@ const branchMethods = {
 }
 const conditionKinds = {
     attribute: ['Признак', 'Attribute'], color: ['Цвет', 'Color'], background_color: ['Цвет фона', 'Background color'],
-    media: ['Тип работы', 'Media type'], style: ['Стиль', 'Style'], scene: ['Сцена', 'Scene'],
+    media: ['Тип работы', 'Media type'], genre: ['Жанр', 'Genre'], style: ['Стиль', 'Style'], scene: ['Сцена', 'Scene'],
     relation: ['Связь объектов', 'Object relation'], presence: ['Исключение объекта', 'Object exclusion'],
 }
 const fallbackLabels = {
@@ -55,6 +58,7 @@ const fallbackLabels = {
     attribute_query_unsupported: ['Для этого запроса атрибутная ветка пропущена.', 'Attribute search was skipped for this query.'],
     attribute_no_candidates: ['Атрибутная ветка не добавила кандидатов. Использована базовая выдача.', 'Attribute search added no candidates. The base results were used.'],
     qualification_unavailable: ['Не удалось проверить соответствие найденных работ.', 'The results could not be verified.'],
+    adaptive_unverified: ['Выдача по исходному запросу. Условия не проверены.', 'Results from the original query. Conditions were not verified.'],
     cited_answer_unavailable: ['Не удалось сформировать ответ с источниками.', 'An answer with citations could not be prepared.'],
     answer_planner_unavailable: ['Планировщик недоступен. Ответ сформирован в быстром режиме.', 'The planner was unavailable. Fast mode produced the answer.'],
     legacy_reranking_unavailable: ['Порядок кандидатов сохранён после сбоя дополнительного ранжирования.', 'Candidate order was kept after additional ranking was unavailable.'],
@@ -80,6 +84,7 @@ export function executionView(execution, registry, locale) {
     const answer = execution.answer ?? {}
     const qualification = search.qualification ?? {}
     const parsed = search.query_processing ?? {}
+    const semantic = search.adaptive ?? {}
     const profile = id => profileName(id, registry, locale)
     const branches = list(search.branches).flatMap(row => {
         const label = known(branchLabels, row?.id, locale)
@@ -123,6 +128,9 @@ export function executionView(execution, registry, locale) {
                 : parsed.status === 'unavailable' ? (en ? 'Unavailable' : 'Недоступен') : undefined],
             [en ? 'Objects' : 'Объекты', numeric(parsed.objects)], [en ? 'Conditions' : 'Условия', numeric(parsed.conditions)],
             [en ? 'Condition types' : 'Типы условий', kinds.join(', ')], [en ? 'Rank fusion' : 'Объединение списков', fusion.join(' · ')],
+            [en ? 'Query plan attempts' : 'Попыток разобрать запрос', numeric(semantic.plan?.attempts)],
+            [en ? 'Query plan model calls' : 'Вызовов модели для разбора', numeric(semantic.plan?.calls)],
+            [en ? 'Metadata verification model calls' : 'Вызовов модели для проверки метаданных', numeric(semantic.metadata?.calls)],
             [en ? 'Candidates' : 'Кандидаты', numeric(search.candidates)], [en ? 'Works checked' : 'Работ проверено', numeric(qualification.evaluated)],
             [en ? 'Admitted' : 'Допущено', numeric(qualification.admitted)], [en ? 'Excluded' : 'Исключено', numeric(qualification.excluded)],
             [en ? 'Unconfirmed condition checks' : 'Неподтверждённых проверок условий', numeric(qualification.unconfirmed_conditions)],

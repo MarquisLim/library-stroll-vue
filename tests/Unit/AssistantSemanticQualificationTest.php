@@ -171,6 +171,21 @@ class AssistantSemanticQualificationTest extends TestCase
         $this->assertSame(['supported', 'contradicted', 'partial'], array_values(array_column($decisions, 'state')));
     }
 
+    public function test_open_attribute_uses_modified_noun_and_keeps_its_subject(): void
+    {
+        $query = 'A cyclist wearing a helmet';
+        $plan = ['objects' => [['name' => 'cyclist', 'concept' => 'cyclist']],
+            'conditions' => [['kind' => 'attribute', 'text' => 'wearing a helmet', 'concept' => 'helmet', 'target' => 1]],
+            'ambiguities' => []];
+        $snapshots = ['s1' => $this->snapshot(['f3' => 'A cyclist wears a padded yellow helmet.']),
+            's2' => $this->snapshot(['f3' => 'A cyclist stands beside a runner wearing a padded yellow helmet.']),
+            's3' => $this->snapshot(['f3' => 'A cyclist is without a helmet.'])];
+
+        $cases = $this->qualification()->inspect($query, $plan, $snapshots, [], adaptive: true);
+
+        $this->assertSame(['supported', 'partial', 'contradicted'], array_values(array_column($cases, 'state')));
+    }
+
     private function qualification(): AssistantSemanticQualification
     {
         return new AssistantSemanticQualification(new AssistantConstraintEvidence(new ArtworkIndexingService));

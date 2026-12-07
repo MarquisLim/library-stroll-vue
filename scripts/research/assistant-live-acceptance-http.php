@@ -134,7 +134,8 @@ try {
         }
         $started = hrtime(true);
         $result = $wire('POST', '/'.$conversation.'/turns',
-            ['query' => $query, 'search_profile' => $profile, 'answer_mode' => $row[3] ?? 'deterministic', 'limit' => 10], debug: true);
+            ['query' => $query, 'search_profile' => $profile, 'answer_mode' => $row[3] ?? 'deterministic', 'limit' => 10,
+                ...(! empty($row[5]) ? ['semantic_policy' => $row[5]] : [])], debug: true);
         $elapsed = round((hrtime(true) - $started) / 1e6, 3);
         $trace = $result['diagnostics'];
         $stages = $trace['stages'];

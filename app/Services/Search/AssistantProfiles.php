@@ -35,10 +35,20 @@ final class AssistantProfiles
         return [
             'schema_version' => 1,
             'server_preset' => config('ai.assistant_preset'),
+            'open_semantics' => $this->openSemanticsAvailable(),
             'search_profiles' => $this->entries('search', self::SEARCH, $capabilities),
             'answer_modes' => $this->entries('answer', self::ANSWER, $capabilities),
             'teaching' => AssistantSearchTeaching::entries(),
         ];
+    }
+
+    public function openSemanticsAvailable(): bool
+    {
+        $preset = config('ai.assistant_preset');
+
+        return ($preset['id'] ?? null) === 'grounded-v1' && version_compare($preset['version'], '1.2', '>=')
+            && config('ai.assistant_context_enabled')
+            && $this->available(['contextual_turns', 'ranked_qualification', 'grounded_answers', 'dense_retrieval'], $this->capabilities());
     }
 
     public function availableIds(string $type): array

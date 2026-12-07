@@ -31,6 +31,7 @@ from app.schemas.requests import (
     SimilarRequest,
 )
 from app.schemas.query_understanding import QueryUnderstandingPlan, QueryUnderstandingRequest
+from app.schemas.adaptive_semantics import AdaptiveEvidenceRequest, AdaptiveEvidenceResult, AdaptivePlan, AdaptivePlanRequest
 from app.schemas.natural_answer import NaturalAnswerPlan, NaturalAnswerRequest
 from app.schemas.responses import (
     AnalyzeResponse,
@@ -275,6 +276,44 @@ async def understand_assistant_query(
         status, reason = 502, "invalid_result"
     raise HTTPException(status_code=status, detail=f"assistant_query_understanding_{reason}",
                         headers=assistant_usage_headers(usage))
+
+
+@router.post("/api/v1/assistant/adaptive-plan", response_model=AdaptivePlan,
+             response_model_exclude_none=True, dependencies=[Depends(require_api_key)])
+async def adaptive_plan(body: AdaptivePlanRequest, svc: Annotated[ArtworkService, Depends(get_artwork_service)],
+                        response: Response) -> AdaptivePlan:
+    if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled and settings.ai_assistant_query_recovery_enabled):
+        raise HTTPException(404, "adaptive_semantics_disabled")
+    usage = {"model_calls": 0}
+    try:
+        plan = await svc.ollama.adaptive_query_plan(body, usage)
+    except (TimeoutError, httpx.TimeoutException):
+        raise HTTPException(504, "adaptive_semantics_budget", headers=assistant_usage_headers(usage)) from None
+    except httpx.HTTPError:
+        raise HTTPException(502, "adaptive_semantics_unavailable", headers=assistant_usage_headers(usage)) from None
+    except ValueError:
+        raise HTTPException(422, "adaptive_semantics_contract", headers=assistant_usage_headers(usage)) from None
+    response.headers.update(assistant_usage_headers(usage))
+    return plan
+
+
+@router.post("/api/v1/assistant/adaptive-evidence", response_model=AdaptiveEvidenceResult,
+             dependencies=[Depends(require_api_key)])
+async def adaptive_evidence(body: AdaptiveEvidenceRequest, svc: Annotated[ArtworkService, Depends(get_artwork_service)],
+                            response: Response) -> AdaptiveEvidenceResult:
+    if not (settings.ai_assistant_enabled and settings.ai_assistant_rag_enabled and settings.ai_assistant_query_recovery_enabled):
+        raise HTTPException(404, "adaptive_semantics_disabled")
+    usage = {"model_calls": 0}
+    try:
+        result = await svc.ollama.adaptive_evidence(body, usage)
+    except (TimeoutError, httpx.TimeoutException):
+        raise HTTPException(504, "adaptive_semantics_budget", headers=assistant_usage_headers(usage)) from None
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(502, "adaptive_evidence_unavailable", headers=assistant_usage_headers(usage)) from None
+    if result.state == "unknown" or not result.quote or result.quote not in body.fact:
+        result = AdaptiveEvidenceResult(state="unknown", quote="")
+    response.headers.update(assistant_usage_headers(usage))
+    return result
 
 
 @router.get("/api/v1/diagnostics", dependencies=[Depends(verify_api_key)])

@@ -22,6 +22,19 @@ final class AssistantSearchExplanation
 
     private array $legacyReranking = [];
 
+    private array $adaptive = [];
+
+    public function adaptivePlan(array $plan, float $ms): void
+    {
+        $this->adaptive['plan'] = ['method' => $plan['method'], 'calls' => $plan['calls'], 'attempts' => $plan['attempts'],
+            'issue' => $plan['issue'], 'ms' => $ms];
+    }
+
+    public function adaptiveEvidence(?int $calls, string $state, float $ms): void
+    {
+        $this->adaptive['metadata'] = compact('calls', 'state', 'ms');
+    }
+
     public function __construct(public readonly AssistantProfileOptions $options)
     {
         $this->started = hrtime(true);
@@ -115,7 +128,7 @@ final class AssistantSearchExplanation
         if ($result['status'] === 'qualification_unavailable' && ! $this->denseUnavailable()) {
             $fallbacks[] = 'qualification_unavailable';
         } elseif ($result['status'] === 'search_fallback') {
-            $fallbacks[] = 'cited_answer_unavailable';
+            $fallbacks[] = ! empty($result['adaptive_unverified']) ? 'adaptive_unverified' : 'cited_answer_unavailable';
         }
 
         return [
@@ -125,6 +138,7 @@ final class AssistantSearchExplanation
                 'requested_profile' => $this->options->search, 'effective_profile' => $effective,
                 'profile_version' => $effective === null && $this->options->search === null ? null : AssistantProfiles::VERSION,
                 'branches' => array_values($this->branches), 'fusion' => $this->fusion, 'fallbacks' => $fallbacks,
+                ...($this->options->openSemantics ? ['semantic_policy' => 'open-v1', 'adaptive' => $this->adaptive] : []),
                 ...($this->legacyReranking === [] ? [] : ['legacy_reranking' => $this->legacyReranking]),
                 ...($previousProfile !== null && $previousProfile !== $selected ? ['changed_from' => $previousProfile] : []),
                 ...($this->query === null ? [] : ['query_processing' => $this->query]),

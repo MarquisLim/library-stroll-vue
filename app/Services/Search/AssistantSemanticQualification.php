@@ -13,7 +13,7 @@ final class AssistantSemanticQualification
     public function __construct(private AssistantConstraintEvidence $evidence) {}
 
     public function inspect(string $query, array $structure, array $snapshots, array $packed, bool $comparePacking = false, bool $recoveryCoverage = false,
-        bool $visionV1Matching = false, array $typedEvidence = [], array $typedBlocks = []): array
+        bool $visionV1Matching = false, array $typedEvidence = [], array $typedBlocks = [], bool $adaptive = false): array
     {
         $conditions = array_filter($this->evidence->conditions($structure, semantic: true),
             fn ($condition) => ! str_contains($condition['mode'], 'preferred'));
@@ -22,8 +22,8 @@ final class AssistantSemanticQualification
             $background = array_filter($conditions, fn ($condition) => $condition['kind'] === 'background_color');
             $primary = [array_key_first($background ?: $conditions)];
         }
-        $coverage = $recoveryCoverage ? AssistantQueryCoverage::inspect($query, $structure)
-            : ($this->coversQuery($query, $structure) ? 'complete' : 'unresolved_query_terms');
+        $coverage = $adaptive ? 'complete' : ($recoveryCoverage ? AssistantQueryCoverage::inspect($query, $structure)
+            : ($this->coversQuery($query, $structure) ? 'complete' : 'unresolved_query_terms'));
         $excerpts = [];
         foreach ($packed as $fact) {
             $excerpts[$fact['source_ref']][$fact['fact_ref']] = $fact['value'];

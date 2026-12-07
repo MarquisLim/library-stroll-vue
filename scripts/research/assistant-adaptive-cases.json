@@ -1,0 +1,34 @@
+{
+  "baseline": "94b857c94c82ce51f28310bce13cc3b034fb1ab2",
+  "development": [
+    ["U01", "найди баскетбольное кольцо"],
+    ["U02", "найди портреты мужчин с бородой"],
+    ["U03", "Вы: найди портреты мужчин с бородой"],
+    ["U04", "портрет мужчины с бородой"],
+    ["U05", "мужчины с бородой"],
+    ["U06", "Portrait of a bearded man"],
+    ["U07", "Бородатые мужчины"],
+    ["U08", "Портрет мужчины"],
+    ["U09", "Портреты женщин"],
+    ["U10", "Люди в очках"],
+    ["U11", "Мужчина в шляпе"],
+    ["U12", "Девушка с длинными волосами"]
+  ],
+  "controls": [
+    ["X01", "Иллюстрация с рыжей лисой рядом с бревном", "drawing/illustration format; fox is red; fox beside a log"],
+    ["X02", "Find an illustration of a red fox beside a log", "same conditions as X01"],
+    ["X03", "Девушка без очков рядом с человеком в очках", "absence is attached to the first person only"],
+    ["X04", "A woman without glasses next to someone wearing glasses", "same conditions as X03"],
+    ["X05", "Два грузовика под каменной аркой", "exact quantity two; material belongs to arch; trucks under arch"],
+    ["X06", "Two trucks beneath a stone arch", "same conditions as X05"],
+    ["X07", "Акварель с лодкой и гребцом в красной куртке", "watercolor; both subjects; red jacket on rower"],
+    ["X08", "A watercolor of a boat and a rower in a red jacket", "same conditions as X07"],
+    ["X09", "Фотография старой мельницы на рассвете, желательно в тумане", "photo; old mill; dawn; fog optional"],
+    ["X10", "A photograph of an old mill at dawn, preferably in fog", "same conditions as X09"],
+    ["X11", "Белая чашка на чёрном фоне без надписи", "white cup; black background; explicit absence of lettering"],
+    ["X12", "A white cup on a black background with no lettering", "same conditions as X11"]
+  ],
+  "controls_are_development": true,
+  "independent_2d3_used_for_tuning": false,
+  "final_holdout_executed": false
+}

@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Contracts\AiServiceClient;
 use App\Models\Artwork;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -85,7 +86,8 @@ class AssistantArtworkSearch
             && config('ai.assistant_rag_full_evidence') === AssistantCanonicalEvidence::SUMMARY;
         try {
             [$ranked, $metadata] = $this->attributes->rank($query, $structure,
-                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT, $excludedIds, $fullSummary);
+                fn (Collection $ids) => $this->visible($ids, $user, withMetadata: true), self::CANDIDATE_LIMIT, $excludedIds, $fullSummary,
+                adaptive: $execution?->options->openSemantics ?? false);
             $proposed = $mode === 'rrf' ? $ranked : $this->attributes->reserve($baselineIds, $ranked, self::CANDIDATE_LIMIT);
             $extra = collect(array_diff($proposed, $baselineIds));
             $extraWorks = $extra->isEmpty() ? collect() : $this->visible($extra->values(), $user, withMetadata: true)->keyBy('id');
@@ -194,5 +196,38 @@ class AssistantArtworkSearch
         return $this->visible($ids, $user, withMetadata: true)
             ->filter(fn (Artwork $work) => mb_strtolower(trim($work->title)) === mb_strtolower($title))
             ->take(self::CANDIDATE_LIMIT)->values();
+    }
+
+    public function normalized(string $query, Collection $original, User $user, array $excludedIds, ?AssistantSearchExplanation $execution): Collection
+    {
+        $started = hrtime(true);
+        $trace = AssistantSearchDiagnostics::current();
+        $originalDense = $trace?->data['dense_service'] ?? null;
+        $originalFilters = $trace?->data['filters']['qdrant'] ?? null;
+        try {
+            $normalizedIds = collect(app(AiServiceClient::class)->search($query, 12, ['type' => 'image'])->artworkIds())
+                ->diff($excludedIds)->unique()->values();
+            $extra = $this->visible($normalizedIds, $user, withMetadata: true);
+        } catch (Throwable) {
+            $execution?->branch('normalized_dense', $started, 'unavailable', 'normalized_search_unavailable');
+            $trace?->stage('normalized_dense', $started, null, ['state' => 'unavailable']);
+
+            return $original;
+        } finally {
+            if ($trace) {
+                $trace->data['dense_service'] = $originalDense;
+                $trace->data['filters']['qdrant'] = $originalFilters;
+            }
+        }
+        $execution?->branch('normalized_dense', $started);
+        $trace?->stage('normalized_dense', $started, $extra->count(), ['limit' => 12, 'new' => $extra->pluck('id')->diff($original->pluck('id'))->count()]);
+        foreach ($extra as $work) {
+            $trace?->candidate($work->id, ['normalized_dense_rank' => $normalizedIds->search($work->id) + 1]);
+        }
+        // Retain the first six original positions and give the normalized list at most four new slots.
+        $all = $original->keyBy('id')->union($extra->keyBy('id'));
+        $merged = $this->attributes->reserve($original->pluck('id')->all(), $extra->pluck('id')->all(), self::CANDIDATE_LIMIT);
+
+        return collect($merged)->map(fn ($id) => $all->get($id))->values();
     }
 }

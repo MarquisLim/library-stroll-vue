@@ -15,7 +15,7 @@ final readonly class AssistantProfileOptions
         return ($this->preset['id'] ?? null) === 'grounded-v1' && version_compare($this->preset['version'], $version, '>=');
     }
 
-    public function __construct(public ?string $search = null, public ?string $answer = null)
+    public function __construct(public ?string $search = null, public ?string $answer = null, public bool $openSemantics = false)
     {
         $this->preset = config('ai.assistant_preset');
         $this->attributeFusion = match ($search) {

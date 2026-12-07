@@ -25,8 +25,13 @@ class AssistantConstraintEvidence
 
     public function conditions(array $plan, bool $semantic = false): array
     {
-        $targets = array_map(fn ($object) => $semantic ? AssistantConstraintTerms::semanticObjects($object['name'])
-            : AssistantConstraintTerms::forms('object', $object['name']), $plan['objects']);
+        $targets = array_map(function ($object) use ($semantic) {
+            $forms = $semantic ? AssistantConstraintTerms::semanticObjects($object['name'])
+                : AssistantConstraintTerms::forms('object', $object['name']);
+
+            return $semantic && count($forms) < 2 && isset($object['concept'])
+                ? array_values(array_unique([...$forms, ...AssistantConstraintTerms::semanticObjects($object['concept'])])) : $forms;
+        }, $plan['objects']);
         $result = [];
         foreach ($plan['objects'] as $i => $object) {
             $weight = $object['role'] ?? 'primary';
@@ -57,6 +62,13 @@ class AssistantConstraintEvidence
             }
             if ($semantic && in_array($item['kind'], ['color', 'background_color'], true)) {
                 $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::semanticColor($item['kind'], $item['text']);
+            }
+            if ($semantic && isset($item['concept'])) {
+                $key = 'condition:'.($i + 1);
+                $result[$key]['open_concept'] = $item['concept'];
+                if ($item['kind'] === 'genre' || ($item['kind'] === 'attribute' && $result[$key]['forms'] === [])) {
+                    $result[$key]['forms'] = [$item['concept']];
+                }
             }
         }
         $seen = [];
@@ -171,10 +183,13 @@ class AssistantConstraintEvidence
                 'object', 'presence' => $this->presence($semantic && $kind === 'object' ? $this->withoutAccessoryUse($sentence, $forms) : $sentence, $term),
                 'count' => $this->quantity($sentence, $subject, $count),
                 'color', 'background_color' => $this->color($sentence, $kind, $forms, $subject),
-                'attribute' => $this->attribute($sentence, $term, $subject, $forms[0]),
+                'attribute' => isset($item['open_concept'])
+                    ? $this->openAttribute($sentence, $subject, $item['open_concept'], $term, $forms[0])
+                    : $this->attribute($sentence, $term, $subject, $forms[0]),
                 'relation' => $this->relation($sentence, $term, $subject, $second, $forms, $semantic, $other),
                 'media' => $format === null ? $this->described($sentence, $term, $kind) : $this->visualFormat($sentence, $format),
                 'style', 'scene' => $this->described($sentence, $term, $kind),
+                'genre' => $this->genre($sentence, $term),
             };
             if (! $yes && $this->depictsAlternative($sentence, $alternateForms)) {
                 $alternative ??= $evidence;
@@ -352,6 +367,32 @@ class AssistantConstraintEvidence
         }
 
         return [$positive, $negative];
+    }
+
+    private function genre(string $sentence, string $term): array
+    {
+        $negative = $this->contains($sentence, 'not (?:a |an )?'.$term);
+
+        return [! $negative && $this->contains($sentence,
+            '^(?:(?:a|an|the|this) )?'.$term.'|'.$term.' (?:of|depicting|showing)|(?:is|presented as) (?:a |an )?'.$term), $negative];
+    }
+
+    private function openAttribute(string $sentence, string $subject, string $concept, string $term, string $canonical): array
+    {
+        [$yes, $no] = $this->attribute($sentence, $term, $subject, $canonical);
+        $words = explode(' ', $concept);
+        $modifier = '(?:(?!(?:and|or|with|in|on|by|of|from|beside|is|are|has|wears|wearing|holding|without|not|no) )[a-z]+ )';
+        $phrase = count($words) === 2
+            ? AssistantConstraintTerms::pattern([$words[0]]).' '.$modifier.'{0,2}'.AssistantConstraintTerms::pattern([$words[1]])
+            : AssistantConstraintTerms::pattern([$concept]);
+        $no = $no || $this->contains($sentence, $subject.' (?:(?:is|are) )?(?:without|has no|wears no|not wearing) (?:a |an |any )?'.$phrase);
+        if ($this->contains($sentence, 'no|not|without|нет|без')) {
+            return [false, $no];
+        }
+        $direct = $this->contains($sentence, $subject.' (?:(?:is|are) )?(?:wears?|wearing|with|in|has|have|having|holds?|holding|carrying) '
+            .'(?:a |an |the )?'.$modifier.'{0,2}'.$phrase.'|'.$phrase.' '.$subject);
+
+        return [$yes || $direct, $no];
     }
 
     private function relation(string $sentence, string $term, string $subject, string $other, array $forms, bool $semantic, array $otherForms): array

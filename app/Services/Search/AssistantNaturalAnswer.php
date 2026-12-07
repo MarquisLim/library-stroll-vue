@@ -28,6 +28,12 @@ final class AssistantNaturalAnswer
         if ($result['status'] === 'insufficient_evidence' && isset($result['search_gap'])) {
             $plan['search_gap'] = $result['search_gap']['condition'] ?? 'unknown';
         }
+        if (($result['adaptive_unconfirmed'] ?? []) !== []) {
+            $plan['adaptive_unconfirmed'] = $result['adaptive_unconfirmed'];
+        }
+        if ($result['adaptive_unverified'] ?? false) {
+            $plan['adaptive_unverified'] = true;
+        }
         $metrics = ['mode' => $mode, 'effective_mode' => 'deterministic', 'requests' => 0, 'model_calls' => 0, 'fallback' => null];
         $complex = $action === 'compare_previous' || ($action === 'describe_previous' && count($claims) > 1);
         if ($claims !== [] && $claims[0]['kind'] !== 'title' && ($mode === 'planned' || ($mode === 'adaptive' && $complex))) {
@@ -169,6 +175,14 @@ final class AssistantNaturalAnswer
             ? ($ru ? 'Проверена ограниченная выборка. Подходящие работы могут быть в других результатах каталога.'
                 : 'Verification covered a limited set of candidates. Matching works may exist elsewhere in the catalog.')
             : null;
+        if (isset($plan['adaptive_unconfirmed']) && $result['sources'] !== []) {
+            $limitation = ($ru ? 'Возможные совпадения. Для этих работ осталось неподтверждённым следующее: '
+                : 'Possible matches. The following remains unverified for these works: ')
+                .implode(', ', array_map(fn ($phrase) => '«'.$phrase.'»', $plan['adaptive_unconfirmed'])).'.';
+        }
+        if (! empty($plan['adaptive_unverified']) && $result['sources'] !== []) {
+            $intro = $ru ? 'Похожие работы без проверки условий запроса.' : 'Similar works. The query requirements have not been verified.';
+        }
         if (in_array($plan['action'], ['compare_previous', 'describe_previous', 'filter_previous'], true) && $plan['status'] === 'ok') {
             if ($claims === []) {
                 $limitation = $ru ? 'По доступным сведениям ответить на этот вопрос не получается.' : 'The available details do not answer this question.';

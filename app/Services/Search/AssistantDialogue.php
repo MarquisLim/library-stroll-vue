@@ -28,7 +28,8 @@ final class AssistantDialogue
         private AssistantConversationHistory $history,
     ) {}
 
-    public function plan(string $query, Collection $recent, int $sequence, bool $exactTitle = false, bool $reliable = false): array
+    public function plan(string $query, Collection $recent, int $sequence, bool $exactTitle = false, bool $reliable = false,
+        bool $openSemantics = false): array
     {
         $state = $recent->first()?->context_state ?? [];
         $plan = ['action' => 'clarify', 'classification' => null, 'reason' => null,
@@ -84,7 +85,9 @@ final class AssistantDialogue
                 ? Str::limit($plan['theme']['effective'], 160, '') : null;
             $plan['classification'] = $this->router->route($query, $previousSubject);
             $plan = $this->intent($plan, $plan['classification']['intent'], $query);
-            if ($reliable && $plan['action'] === 'clarify' && $plan['classification']['method'] === 'fallback'
+            if ($openSemantics && $plan['action'] === 'clarify' && ! $deictic) {
+                $plan = [...$plan, 'action' => 'new_search', 'reason' => null];
+            } elseif ($reliable && $plan['action'] === 'clarify' && $plan['classification']['method'] === 'fallback'
                 && in_array($plan['classification']['fallback_reason'], ['service_key_missing', 'service_disabled', 'service_unavailable', 'transport_failure', 'timeout'], true)) {
                 $plan['action'] = 'unavailable';
                 $plan['reason'] = null;

@@ -26,15 +26,16 @@ final class AssistantAttributeRetrieval
         private ReciprocalRankFusion $fusion,
     ) {}
 
-    public function rank(string $query, ?array $structure, Closure $visible, int $limit, array $excludedIds = [], bool $fullSummary = false): array
+    public function rank(string $query, ?array $structure, Closure $visible, int $limit, array $excludedIds = [], bool $fullSummary = false,
+        bool $adaptive = false): array
     {
         $started = hrtime(true);
         $deadline = $started + self::BUDGET_MS * 1_000_000;
         $limit = min(max($limit, 1), self::MAX_CANDIDATES);
         $stats = ['documents' => 0, 'current_vision' => 0, 'states' => [], 'evidence' => $fullSummary ? AssistantCanonicalEvidence::SUMMARY : 'short', 'evidence_bytes' => 0, 'load_ms' => null,
             'score_ms' => null, 'visibility_ms' => null, 'budget_ms' => self::BUDGET_MS, 'fallback' => null];
-        $validated = $structure === null ? null : AssistantQueryStructure::decode(json_encode($structure, JSON_THROW_ON_ERROR), $query);
-        $coverage = $validated === null ? 'structure_unavailable' : AssistantQueryCoverage::inspect($query, $validated);
+        $validated = $structure === null || $adaptive ? $structure : AssistantQueryStructure::decode(json_encode($structure, JSON_THROW_ON_ERROR), $query);
+        $coverage = $validated === null ? 'structure_unavailable' : ($adaptive ? 'complete' : AssistantQueryCoverage::inspect($query, $validated));
         if ($coverage !== 'complete' || ($validated['objects'] === [] && $validated['conditions'] === [])) {
             return [[], [...$stats, 'fallback' => $coverage === 'complete' ? 'no_visual_target' : $coverage]];
         }
@@ -63,7 +64,7 @@ final class AssistantAttributeRetrieval
                     $stats['evidence_bytes'] += isset($fact['units']) ? array_sum(array_map(strlen(...), $fact['units'])) : strlen($fact['value']);
                 }
             }
-            $decisions = $this->qualification->inspect($query, $validated, $snapshots, [], recoveryCoverage: true);
+            $decisions = $this->qualification->inspect($query, $validated, $snapshots, [], recoveryCoverage: true, adaptive: $adaptive);
             foreach ($decisions as $id => $decision) {
                 $state = $decision['state'];
                 $stats['states'][$state] = ($stats['states'][$state] ?? 0) + 1;

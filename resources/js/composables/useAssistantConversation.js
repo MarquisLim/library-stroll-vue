@@ -12,8 +12,8 @@ const api = {
     list: (page, signal) => axios.get(endpoint, { ...options(signal), params: { page } }).then(response => response.data),
     show: (id, page, signal, debug) => axios.get(`${endpoint}/${id}`, { ...options(signal, debug), params: { page } }).then(response => response.data),
     create: (signal) => axios.post(endpoint, {}, options(signal)).then(response => response.data),
-    send: (id, query, signal, debug, { search_profile, answer_mode } = {}) => axios.post(`${endpoint}/${id}/turns`,
-        { query, limit: 10, search_profile, answer_mode }, options(signal, debug)).then(response => response.data),
+    send: (id, query, signal, debug, { search_profile, answer_mode, semantic_policy } = {}) => axios.post(`${endpoint}/${id}/turns`,
+        { query, limit: 10, search_profile, answer_mode, semantic_policy }, options(signal, debug)).then(response => response.data),
     remove: (id, signal) => axios.delete(`${endpoint}/${id}`, options(signal)),
 }
 
@@ -158,10 +158,10 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
         recoveries.value.delete(activeId.value)
     }
 
-    async function send({ search_profile, answer_mode } = {}) {
+    async function send({ search_profile, answer_mode, semantic_policy } = {}) {
         if (!canSend.value) return
         const operation = { id: activeId.value, query: draft.value.trim(), after: rows.value.at(-1)?.sequence ?? 0,
-            controller: new AbortController(), profiles: { search_profile, answer_mode } }
+            controller: new AbortController(), profiles: { search_profile, answer_mode, ...(semantic_policy ? { semantic_policy } : {}) } }
         const current = () => post.value === operation && activeId.value === operation.id
         post.value = operation
         draft.value = ''

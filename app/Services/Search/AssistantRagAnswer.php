@@ -4,6 +4,7 @@ namespace App\Services\Search;
 
 use App\Models\Artwork;
 use App\Models\User;
+use App\Services\AiService\AssistantAdaptiveUnderstanding;
 use App\Services\AiService\AssistantAnswerComposer;
 use App\Services\AiService\AssistantQueryUnderstanding;
 use App\Services\AiService\AssistantQueryRules;
@@ -33,6 +34,19 @@ class AssistantRagAnswer
         $baselineStructure = $structure;
         $parseFailure = null;
         $options = $execution?->options ?? new AssistantProfileOptions;
+        $adaptivePlan = null;
+        if ($options->openSemantics) {
+            $started = hrtime(true);
+            $adaptivePlan = app(AssistantAdaptiveUnderstanding::class)->plan($query, $options->naturalMode !== 'deterministic');
+            $structure = $adaptivePlan['structure'];
+            $structureAttempted = true;
+            $execution?->adaptivePlan($adaptivePlan, AssistantSearchDiagnostics::ms($started));
+            $execution?->parsed($structure, $adaptivePlan['method']);
+            AssistantSearchDiagnostics::current()?->queryUnderstanding($query, ['method' => $adaptivePlan['method'],
+                'validation' => $structure === null ? 'rejected' : 'valid', 'structure' => $structure, 'llm_calls' => $adaptivePlan['calls'],
+                'fallback_reason' => $adaptivePlan['issue'], 'attempts' => $adaptivePlan['attempts'],
+                'canonical' => AssistantSearchDiagnostics::publicText($adaptivePlan['canonical'], 160)], $started);
+        }
         $fusion = $options->attributeFusion;
         $attribute = $fusion !== null
             && ($this->composition ?? AssistantAnswerComposer::SELECTION) === AssistantAnswerComposer::SELECTION
@@ -40,7 +54,7 @@ class AssistantRagAnswer
             && config('ai.assistant_rag_selection_enabled') && config('ai.assistant_rag_semantic_qualification_enabled')
             && in_array(config('ai.assistant_rag_preselection'), [AssistantSemanticQualification::PRESELECT_COMPOSER,
                 AssistantSemanticQualification::PRESELECT_RANKED], true);
-        if ($attribute) {
+        if ($attribute && $adaptivePlan === null) {
             [$structure, $parseFailure] = $this->structure($query, $structure, $structureAttempted, $execution);
             $structureAttempted = true;
             if ($parseFailure === 'structure_ambiguous_query') {
@@ -52,10 +66,26 @@ class AssistantRagAnswer
         if ($options->search === 'dense' && $execution?->denseUnavailable()) {
             return $this->semanticEmpty('qualification_unavailable', 'dense_unavailable');
         }
-        if ($attribute) {
+        $canonical = $adaptivePlan['canonical'] ?? null;
+        if ($canonical !== null && $options->search !== 'lexical' && ! $execution?->denseUnavailable()
+            && AssistantConstraintTerms::normalize(AssistantQueryRules::content($query)) !== AssistantConstraintTerms::normalize($canonical)) {
+            $candidates = $this->search->normalized($canonical, $candidates, $user, $excludedIds, $execution);
+        }
+        if ($attribute && ($adaptivePlan === null || $structure !== null)) {
             $candidates = $this->search->augment($query, $structure, $candidates, $user, $excludedIds, $fusion, $execution);
         }
         $execution?->candidates($candidates->count());
+        if ($adaptivePlan !== null && $structure === null) {
+            $trace = AssistantSearchDiagnostics::current();
+            $trace?->retainMetadata($candidates);
+            if (! AssistantAdaptiveUnderstanding::hasExclusion($query) && $options->search !== 'lexical' && $candidates->isNotEmpty()) {
+                $suggestions = $candidates->take(min($limit, 3))->mapWithKeys(fn (Artwork $work, $index) => ['s'.($index + 1) => $work]);
+
+                return $this->result('search_fallback', [], $suggestions, [], []) + ['adaptive_unverified' => true];
+            }
+
+            return $this->semanticEmpty('query_processing_failed', 'structure_'.$adaptivePlan['issue']);
+        }
 
         return $this->compose($query, $limit, $user, $candidates, structure: $structure, structureAttempted: $structureAttempted,
             parseFailure: $parseFailure, execution: $execution);
@@ -182,7 +212,8 @@ class AssistantRagAnswer
                 }
                 if ($structure !== null && $snapshots !== []) {
                     $started = hrtime(true);
-                    [$decisions, $qualificationSnapshots] = $this->qualify($query, $structure, $snapshots, $initial, $version, $visionV1Matching);
+                    $adaptive = $execution?->options->openSemantics ?? false;
+                    [$decisions, $qualificationSnapshots] = $this->qualify($query, $structure, $snapshots, $initial, $version, $visionV1Matching, $adaptive);
                     $admitted = $this->qualification->admitted($decisions, $version === null ? null : $snapshots);
                     if ($this->sourceWindow === null && $window === 10 && $input->count() > $window
                         && $policy === 'strict' && $profile === AssistantSemanticQualification::PRESELECT_RANKED
@@ -191,7 +222,7 @@ class AssistantRagAnswer
                         && ! in_array('supported', array_column($admitted, 'match'), true)) {
                         $expanding = hrtime(true);
                         $extra = $this->context->windowSnapshots($input, $strategy, 20, offset: $window);
-                        [$extraDecisions, $extraSnapshots] = $this->qualify($query, $structure, $extra, $initial, $version, $visionV1Matching);
+                        [$extraDecisions, $extraSnapshots] = $this->qualify($query, $structure, $extra, $initial, $version, $visionV1Matching, $adaptive);
                         $snapshots += $extra;
                         $qualificationSnapshots += $extraSnapshots;
                         $decisions += $extraDecisions;
@@ -199,6 +230,15 @@ class AssistantRagAnswer
                         $trace?->stage('qualification_window_expansion', $expanding, count($extra));
                     }
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
+                    if ($adaptive && $execution->options->naturalMode === 'planned' && $version === AssistantCanonicalEvidence::SUMMARY) {
+                        $decisions = app(AssistantAdaptiveEvidence::class)->inspect($query, $structure, $qualificationSnapshots, $decisions, $execution);
+                        $admitted = $this->qualification->admitted($decisions, $snapshots);
+                    }
+                    if ($adaptive && $policy === 'strict' && $admitted !== []
+                        && ! in_array('supported', array_column($admitted, 'match'), true)
+                        && ! AssistantAdaptiveUnderstanding::hasExclusion($query)) {
+                        $policy = 'grouped';
+                    }
                 }
                 $eligible = AssistantSemanticQualification::eligibleForPolicy($admitted, $policy);
                 if ($decisions !== []) {
@@ -459,6 +499,8 @@ class AssistantRagAnswer
 
         return $this->result('ok', $answer, $cards, $references, $scope ?? [])
             + ($claims === [] ? [] : ['natural_claims' => array_merge(...$claims)])
+            + ($policy === 'grouped' && $execution?->options->openSemantics
+                ? ['adaptive_unconfirmed' => self::unconfirmed($structure, $plan['selections'], $decisions)] : [])
             + ($policy === 'grouped' ? ['result_groups' => AssistantSemanticQualification::groups($plan['selections'], $decisions)] : []);
     }
 
@@ -494,7 +536,8 @@ class AssistantRagAnswer
         return $this->semanticEmpty($status, $reason);
     }
 
-    private function qualify(string $query, array $structure, array $snapshots, Collection $initial, ?string $version, bool $visionV1Matching): array
+    private function qualify(string $query, array $structure, array $snapshots, Collection $initial, ?string $version, bool $visionV1Matching,
+        bool $adaptive = false): array
     {
         $canonical = [];
         if ($version !== null) {
@@ -503,9 +546,33 @@ class AssistantRagAnswer
             }
         }
         $decisions = $this->qualification->inspect($query, $structure, $version === null ? $snapshots : $canonical, [],
-            recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'), visionV1Matching: $visionV1Matching);
+            recoveryCoverage: (bool) config('ai.assistant_query_recovery_enabled'), visionV1Matching: $visionV1Matching, adaptive: $adaptive);
 
         return [$decisions, $canonical];
+    }
+
+    private static function unconfirmed(array $structure, array $selections, array $decisions): array
+    {
+        $phrases = [];
+        foreach ($selections as $selection) {
+            foreach ($decisions[$selection['source_ref']]['conditions'] as $key => $check) {
+                if ($check['state'] !== 'unknown') {
+                    continue;
+                }
+                [$kind, $index] = explode(':', $key, 2);
+                $phrase = match ($kind) {
+                    'condition' => $structure['conditions'][(int) $index - 1]['text'] ?? null,
+                    'object' => $structure['objects'][(int) $index - 1]['name'] ?? null,
+                    'count' => $structure['objects'][(int) $index - 1]['count']['text'] ?? null,
+                    default => null,
+                };
+                if ($phrase !== null) {
+                    $phrases[] = AssistantSearchDiagnostics::publicText($phrase, 96);
+                }
+            }
+        }
+
+        return array_slice(array_values(array_unique($phrases)), 0, 4);
     }
 
     private function semanticEmpty(string $status, string $reason, array $decisions = []): array
