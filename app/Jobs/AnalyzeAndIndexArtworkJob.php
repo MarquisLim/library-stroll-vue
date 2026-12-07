@@ -267,6 +267,17 @@ class AnalyzeAndIndexArtworkJob implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
+            // The queue's shared artwork lock has been acquired before claiming
+            // this revision. Any unfinished run belongs to a previous worker.
+            foreach (AiProcessingRun::where('artwork_id', $artwork->id)
+                ->where('operation', 'analyze_and_index')->where('status', 'processing')->get() as $abandoned) {
+                $abandoned->update([
+                    'status' => 'skipped',
+                    'parameters' => [...($abandoned->parameters ?? []), 'reason' => 'abandoned_worker'],
+                    'finished_at' => $startedAt,
+                ]);
+            }
+
             if (! $this->force && $metadata->isIndexed() && $metadata->content_hash === $hash) {
                 return null;
             }

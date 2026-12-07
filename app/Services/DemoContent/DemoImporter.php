@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 class DemoImporter
 {
-    public function import(ContentItem $item, User $owner, string $category, int $seed): array
+    public function import(ContentItem $item, User $owner, string $category, int $seed, ?string $approvedSha256 = null): array
     {
         if (ArtworkImport::where('source', $item->source)->where('external_id', $item->external_id)->exists()) {
             return ['status' => 'existing'];
@@ -29,6 +29,9 @@ class DemoImporter
         $artwork = null;
         try {
             $hash = hash_file('sha256', $path);
+            if ($approvedSha256 !== null && (! $hash || ! hash_equals($approvedSha256, $hash))) {
+                return ['status' => 'media_changed'];
+            }
             if (ArtworkImport::where('media_sha256', $hash)->orWhere('image_sha256', $hash)->exists()) {
                 return ['status' => 'duplicate'];
             }

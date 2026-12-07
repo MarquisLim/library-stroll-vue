@@ -16,13 +16,16 @@ final class CollectionCandidatePool
         private AssistantRagContext $context,
     ) {}
 
-    public function retrieve(string $query, User $user, int $target): array
+    public function retrieve(string $query, User $user, int $target, bool $expanded = false): array
     {
         if (! in_array($target, [10, 20, 50], true) || trim($query) === '' || mb_strlen($query) > 500) {
             throw new InvalidArgumentException('Invalid collection candidate request.');
         }
         $budget = $target * 2;
-        $result = $this->search->search($query, ['type' => 'image'], perPage: $budget, allowSemanticRerank: false);
+        $options = $expanded && $budget > config('ai.search.semantic_limit', 50) ? ['semanticCandidateLimit' => $budget] : [];
+        $result = $this->search->search($query, ['type' => 'image'], ...[
+            'perPage' => $budget, 'allowSemanticRerank' => false, ...$options,
+        ]);
         $ranked = $result['artworks']->pluck('id');
         $visible = $this->visibility->visible($ranked->unique()->values(), $user);
         (new Collection($visible->all()))->load([

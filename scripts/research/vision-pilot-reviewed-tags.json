@@ -1,0 +1,22 @@
+{
+  "11": [["три фигуры", "змея", "скульптура"], ["three figures", "snake", "sculpture"]],
+  "46": [["обложка", "надпись", "диагональная композиция"], ["cover art", "lettering", "diagonal composition"]],
+  "50": [["самолёты", "вид сверху", "бетонная площадка"], ["aircraft", "aerial view", "concrete apron"]],
+  "116": [["каменное сооружение", "рельеф", "монохром"], ["stone structure", "relief carving", "monochrome"]],
+  "126": [["каменная арка", "колонны", "рисунок"], ["stone arch", "columns", "drawing"]],
+  "167": [["фрагмент", "тёмные линии", "светлый фон"], ["fragment", "dark lines", "pale background"]],
+  "197": [["продолговатый предмет", "орнамент", "вид сверху"], ["elongated object", "decoration", "overhead view"]],
+  "216": [["предмет в форме рыбы", "круглое отверстие", "светлый фон"], ["fish-shaped object", "round hole", "pale background"]],
+  "230": [["ширма", "пейзаж", "деревья"], ["folding screen", "landscape", "trees"]],
+  "282": [["две птицы", "деревянная опора", "монохром"], ["two birds", "wooden rail", "monochrome"]],
+  "291": [["птица", "деревянный брус", "зелёный фон"], ["bird", "wooden rail", "green background"]],
+  "323": [["портрет", "борода", "кепка"], ["portrait", "beard", "cap"]],
+  "363": [["абстракция", "треугольные грани", "цветовые контрасты"], ["abstract art", "triangular facets", "color contrasts"]],
+  "367": [["световые круги", "размытие", "золотистые тона"], ["light circles", "blur", "golden tones"]],
+  "382": [["спиральная галактика", "яркое ядро", "тёмный фон"], ["spiral galaxy", "bright core", "dark background"]],
+  "391": [["парусные суда", "мачты", "берег"], ["sailing vessels", "masts", "shore"]],
+  "421": [["чаша с плодами", "светлая ткань", "узорчатый фон"], ["bowl of fruit", "pale cloth", "patterned backdrop"]],
+  "470": [["чаша", "цветочный рисунок", "нейтральный фон"], ["bowl", "floral decoration", "neutral background"]],
+  "494": [["крылатый дракон", "фигурка", "вид сбоку"], ["winged dragon", "figure", "side view"]],
+  "512": [["спортсменка", "прыжок", "трибуны"], ["athlete", "jump", "stands"]]
+}

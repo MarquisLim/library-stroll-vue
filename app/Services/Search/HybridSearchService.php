@@ -36,10 +36,12 @@ class HybridSearchService
         ?Closure $assistantConstraintOrder = null,
         ?AssistantSearchExplanation $execution = null,
         bool $allowSemanticRerank = true,
+        ?int $semanticCandidateLimit = null,
     ): array {
         $trace = AssistantSearchDiagnostics::current();
         $lexicalLimit = config('ai.search.lexical_limit', 50);
-        $semanticLimit = config('ai.search.semantic_limit', 50);
+        $semanticLimit = $semanticCandidateLimit === null ? config('ai.search.semantic_limit', 50)
+            : max(1, min(100, $semanticCandidateLimit));
         $rrfK = config('ai.search.rrf_k', 60);
 
         $trace?->used($query);

@@ -72,4 +72,24 @@ $config['presets']['pilot']['space']['queries'][] = 'technology';
 $config['presets']['pilot']['history']['synonyms'] = array_merge($config['presets']['pilot']['history']['synonyms'], $config['presets']['balanced']['culture']['synonyms']);
 $config['presets']['pilot']['history']['queries'][] = 'culture';
 
+$config['presets']['vision-quality'] = [
+    'birds' => ['label' => 'Птицы', 'quota' => 10, 'queries' => ['sparrow bird perched', 'kingfisher bird', 'duck bird water'],
+        'synonyms' => ['bird', 'birds', 'sparrow', 'kingfisher', 'duck', 'owl', 'eagle', 'птица', 'птицы'], 'sources' => ['commons', 'met', 'artic']],
+    'portraits' => ['label' => 'Портреты', 'quota' => 10, 'queries' => ['portrait photograph face', 'portrait painting', 'studio portrait photograph'],
+        'synonyms' => ['portrait', 'portraits', 'self-portrait', 'headshot', 'портрет'], 'sources' => ['commons', 'met', 'artic']],
+    'vehicles' => ['label' => 'Транспорт', 'quota' => 10, 'queries' => ['train railway locomotive', 'vintage automobile', 'airplane aircraft'],
+        'synonyms' => ['train', 'locomotive', 'railway', 'car', 'automobile', 'aircraft', 'airplane', 'bicycle', 'vehicle'], 'sources' => ['commons', 'artic', 'met']],
+    'sports' => ['label' => 'Спорт', 'quota' => 10, 'queries' => ['wrestling', 'baseball', 'fencing', 'tennis', 'gymnastics'],
+        'queries_by_source' => ['commons' => ['incategory:"CC-BY-4.0" basketball player', 'incategory:"CC-BY-4.0" long jump',
+            'incategory:"CC-BY-4.0" football match', 'incategory:"CC-BY-4.0" tennis match']],
+        'max_per_query' => 4, 'exclude' => ['angel', 'biblical', 'mythological', 'wrestling gods'],
+        'synonyms' => ['sport', 'sports', 'athletics', 'athlete', 'football', 'basketball', 'tennis', 'long jump', 'runner', 'running', 'gymnastics',
+            'wrestling', 'wrestler', 'baseball', 'fencing', 'fencer'], 'sources' => ['met', 'artic', 'commons']],
+    'objects' => ['label' => 'Предметная съёмка', 'quota' => 10, 'queries' => ['vase', 'teapot', 'bottle', 'cup', 'ceramic bowl isolated object'],
+        'max_per_query' => 3,
+        'queries_by_source' => ['commons' => ['incategory:"CC-BY-4.0" ceramic bowl', 'incategory:"CC-Zero" sculpture vase',
+            'incategory:"CC-BY-4.0" cup isolated still life']],
+        'synonyms' => ['bowl', 'vase', 'cup', 'bottle', 'vessel', 'teapot', 'ceramic', 'porcelain', 'tableware'], 'sources' => ['met', 'artic', 'commons']],
+];
+
 return $config;

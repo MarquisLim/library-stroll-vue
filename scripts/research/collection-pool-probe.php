@@ -31,10 +31,11 @@ echo json_encode(['catalog' => [
 foreach (['mountain landscapes', 'Portrait photography', 'historic vehicles'] as $query) {
     foreach ([10, 20, 50] as $target) {
         $started = hrtime(true);
-        $snapshot = $pool->retrieve($query, $user, $target);
+        $expanded = in_array('--expanded', $argv, true);
+        $snapshot = $pool->retrieve($query, $user, $target, $expanded);
         $pages = array_chunk(array_column($snapshot['candidates'], 'artwork_id'), 10);
         echo json_encode(['query' => $query, 'ms' => round((hrtime(true) - $started) / 1e6, 3),
-            ...$snapshot, 'page_sizes' => array_map(count(...), $pages),
+            ...$snapshot, 'expanded' => $expanded, 'page_sizes' => array_map(count(...), $pages),
             'page_ids_distinct' => count(array_unique(array_merge(...$pages))) === count($snapshot['candidates']),
         ], JSON_THROW_ON_ERROR).PHP_EOL;
     }
