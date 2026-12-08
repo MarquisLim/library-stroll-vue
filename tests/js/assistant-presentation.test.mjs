@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assistantCardGroups, assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
 import { assistantError, ragReply } from '../../resources/js/composables/assistantReplies.js'
-import { assistantPreferencePayload, availableProfiles, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
+import { assistantPreferencePayload, availableProfiles, migrateAssistantPreferences, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
 
 const registry = {
     search_profiles: [
@@ -35,14 +35,30 @@ test('the server-default selection omits each reset field and stateless search g
     assert.deepEqual(assistantPreferencePayload(registry, { search_profile: 'lexical' }, false), {})
 })
 
-test('only a saved and currently available open policy is sent', () => {
+test('Auto uses the available open policy, while baseline omits it', () => {
     const server = { ...registry, open_semantics: true }
     const saved = { semantic_policy: 'open-v1' }
-    assert.equal(assistantPreferencePayload(server, {}, true).semantic_policy, undefined)
+    assert.deepEqual(assistantPreferencePayload(server, {}, true), {
+        search_profile: 'intelligent', answer_mode: 'deterministic', semantic_policy: 'open-v1',
+    })
+    assert.deepEqual(assistantPreferencePayload(server, {
+        search_profile: null, answer_mode: null, semantic_policy: 'strict',
+    }, true), {})
+    assert.equal(assistantPreferencePayload(server, { search_profile: 'lexical' }, true).semantic_policy, 'open-v1')
     assert.equal(assistantPreferencePayload(server, saved, true).semantic_policy, 'open-v1')
     assert.equal(assistantPreferencePayload(registry, saved, true).semantic_policy, undefined)
     assert.equal(assistantPreferencePayload(server, { semantic_policy: 'unknown' }, true).semantic_policy, undefined)
     assert.deepEqual(assistantPreferencePayload(server, saved, false), {})
+})
+
+test('migrates separate legacy open policy and preserves explicit server defaults', () => {
+    assert.deepEqual(migrateAssistantPreferences({ search_profile: 'lexical' }, 'open-v1'), {
+        search_profile: 'lexical', semantic_policy: 'open-v1',
+    })
+    assert.deepEqual(migrateAssistantPreferences({ search_profile: null, answer_mode: null }, null), {
+        search_profile: null, answer_mode: null, semantic_policy: 'strict',
+    })
+    assert.deepEqual(migrateAssistantPreferences({}, null), {})
 })
 
 test('groups confirmed, possible and unverified sources on live and restored turns', () => {

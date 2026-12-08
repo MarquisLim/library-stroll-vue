@@ -31,6 +31,7 @@ final class AssistantProfiles
     public function catalog(): array
     {
         $capabilities = $this->capabilities();
+        $teaching = AssistantSearchTeaching::entries();
 
         return [
             'schema_version' => 1,
@@ -38,7 +39,8 @@ final class AssistantProfiles
             'open_semantics' => $this->openSemanticsAvailable(),
             'search_profiles' => $this->entries('search', self::SEARCH, $capabilities),
             'answer_modes' => $this->entries('answer', self::ANSWER, $capabilities),
-            'teaching' => AssistantSearchTeaching::entries(),
+            'teaching' => $teaching,
+            'guide' => AssistantGuideContent::sections($teaching),
         ];
     }
 

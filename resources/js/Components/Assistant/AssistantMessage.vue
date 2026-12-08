@@ -1,5 +1,6 @@
 <script setup>
-import { ArrowPathIcon, SparklesIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, ArrowDownIcon, AdjustmentsHorizontalIcon, DocumentTextIcon, RectangleGroupIcon,
+    MagnifyingGlassIcon, FolderPlusIcon, SparklesIcon } from '@heroicons/vue/24/outline'
 import { computed, nextTick, ref } from 'vue'
 import AssistantArtworkCard from './AssistantArtworkCard.vue'
 import AssistantExecution from './AssistantExecution.vue'
@@ -33,7 +34,13 @@ function prepareCollection() {
     void nextTick(() => collectionField.value?.focus())
 }
 const trace = computed(() => visibleAssistantDiagnostics(reply, debug))
-const candidates = computed(() => new Map((trace.value?.candidates ?? []).map(row => [row.artwork_id, row])))
+const actionIcons = { continue: ArrowDownIcon, refine: AdjustmentsHorizontalIcon, describe: DocumentTextIcon, compare: RectangleGroupIcon }
+const groupNotes = computed(() => ({
+    confirmed: en.value ? 'The available evidence supports the required conditions.' : 'Доступные сведения подтверждают обязательные условия.',
+    possible: en.value ? 'Some required details still need verification.' : 'Подтверждена только часть обязательных условий.',
+    unverified: en.value ? 'These works are suggestions based on similarity.' : 'Подборка по сходству поисковых метаданных.',
+    fallback: en.value ? 'These works are search candidates.' : 'Показаны кандидаты поисковой выдачи.',
+}))
 const evidence = computed(() => {
     const grouped = new Map()
     for (const item of reply.fragments ?? []) {
@@ -118,21 +125,24 @@ const summary = computed(() => {
                 </li>
             </ul>
             <div v-for="group in cardGroups" :key="group.id" class="mt-4 border-t border-base-300/70 pt-4">
-                <p v-if="group.heading" class="mb-2 text-sm font-semibold">{{ group.heading }}</p>
+                <h3 v-if="group.heading" class="text-sm font-semibold">{{ group.heading }}</h3>
+                <p v-if="groupNotes[group.id]" class="mb-2 mt-1 text-xs text-base-content/75">{{ groupNotes[group.id] }}</p>
                 <ul class="grid gap-3 sm:grid-cols-2" :class="{ 'xl:grid-cols-3': group.cards[0].number }" :aria-label="group.heading ?? (en ? 'Works' : 'Найденные работы')">
                     <li v-for="artwork in group.cards" :id="artwork.number ? sourceId(artwork.number) : undefined"
                         :key="`${artwork.artwork_id}-${artwork.number ?? ''}`" :tabindex="artwork.number ? -1 : undefined"
                         class="min-w-0 scroll-mt-4 rounded-2xl focus:outline focus:outline-2 focus:outline-primary">
                         <AssistantArtworkCard :artwork="artwork" :locale="language"
                                               :match="evidence.get(artwork.number)?.match"
-                                              :excerpts="reply.naturalAnswer ? evidence.get(artwork.number)?.excerpts : undefined"
-                                              :diagnostics="candidates.get(artwork.artwork_id)" />
-                        <button v-if="similarEnabled && actionsEnabled && artwork.number" type="button"
-                                class="min-h-11 rounded-lg px-2 text-left text-xs font-semibold text-primary hover:underline"
-                                :aria-label="en ? `Find similar by metadata for image #${artwork.number}` : `Найти похожие по метаданным на работу №${artwork.number}`"
-                                :disabled="pending" @click="draftSimilar(artwork.number)">
-                            {{ en ? 'Similar by metadata' : 'Похожие по метаданным' }}
-                        </button>
+                                              :excerpts="evidence.get(artwork.number)?.excerpts">
+                            <template v-if="similarEnabled && actionsEnabled && artwork.number" #actions>
+                                <button type="button" class="flex min-h-11 items-center gap-2 self-start rounded-lg px-2 text-left text-xs font-semibold text-primary hover:bg-primary/10"
+                                        :aria-label="en ? `Find similar by metadata for image #${artwork.number}` : `Найти похожие по метаданным на работу №${artwork.number}`"
+                                        :disabled="pending" @click="draftSimilar(artwork.number)">
+                                    <MagnifyingGlassIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    {{ en ? 'Similar by metadata' : 'Похожие по метаданным' }}
+                                </button>
+                            </template>
+                        </AssistantArtworkCard>
                     </li>
                 </ul>
             </div>
@@ -148,11 +158,17 @@ const summary = computed(() => {
             </button>
             <div v-if="actions.length || canPrepareCollection" class="mt-3 flex flex-wrap gap-1.5" :aria-label="en ? 'Follow-up suggestions' : 'Действия с результатами'">
                 <button v-for="action in actions" :key="action.id" type="button"
-                        class="min-h-11 rounded-xl border border-base-300 bg-base-100 px-2.5 text-xs font-semibold text-primary hover:border-primary/50 hover:bg-primary/5"
-                        @click="draftAction(action)">{{ action.label }}</button>
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-base-300 bg-base-100 px-2.5 text-left text-xs font-semibold text-primary hover:border-primary/50 hover:bg-primary/5"
+                        @click="draftAction(action)">
+                    <component :is="actionIcons[action.id]" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {{ action.label }}
+                </button>
                 <button v-if="canPrepareCollection" type="button"
-                        class="min-h-11 rounded-xl border border-base-300 bg-base-100 px-2.5 text-xs font-semibold text-primary hover:border-primary/50"
-                        @click="prepareCollection">{{ en ? 'Draft a collection topic' : 'Подготовить тему коллекции' }}</button>
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-base-300 bg-base-100 px-2.5 text-left text-xs font-semibold text-primary hover:border-primary/50"
+                        @click="prepareCollection">
+                    <FolderPlusIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {{ en ? 'Draft a collection topic' : 'Подготовить тему коллекции' }}
+                </button>
             </div>
             <p v-if="refineHint && actionsEnabled" class="mt-2 text-xs text-base-content/75">
                 {{ en ? 'Add a color, background, style, or count.' : 'Добавьте цвет, фон, стиль или количество.' }}
@@ -161,8 +177,8 @@ const summary = computed(() => {
                 {{ en ? 'Topic for a future collection' : 'Тема будущей коллекции' }}
                 <input ref="collectionField" v-model="collectionTheme" class="input input-bordered w-full" maxlength="500" />
             </label>
-            <AssistantExecution v-if="reply.execution" :execution="reply.execution" :registry="registry" :locale="language" />
-            <AssistantSearchTrace v-if="trace" :trace="trace" />
+            <AssistantExecution v-if="reply.execution" :execution="reply.execution" :registry="registry" :locale="language" :result-count="reply.results?.length" />
+            <AssistantSearchTrace v-if="trace" :trace="trace" :execution="reply.execution" :registry="registry" :locale="language" />
         </div>
     </div>
 </template>

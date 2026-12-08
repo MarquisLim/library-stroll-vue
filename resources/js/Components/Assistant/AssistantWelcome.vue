@@ -2,16 +2,23 @@
 import { ArrowUpRightIcon, BuildingLibraryIcon, GlobeAltIcon, PhotoIcon, SparklesIcon, ViewfinderCircleIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
 
-const props = defineProps({ locale: String })
+const props = defineProps({ locale: String, contextual: Boolean, similar: Boolean })
 defineEmits(['choose'])
 const en = computed(() => props.locale === 'en')
 
 const examples = [
-    { ru: ['Птицы у воды', 'Найди изображения птиц у воды'], en: ['Birds by water', 'Find images of birds by water'], icon: ViewfinderCircleIcon },
-    { ru: ['Горные пейзажи', 'Покажи горные пейзажи'], en: ['Mountain landscapes', 'Show mountain landscapes'], icon: PhotoIcon },
-    { ru: ['Морские сюжеты', 'Найди картины с морскими сюжетами'], en: ['Seascapes', 'Find paintings of seascapes'], icon: GlobeAltIcon },
-    { ru: ['Архитектура', 'Покажи архитектурные изображения'], en: ['Architecture', 'Show images of architecture'], icon: BuildingLibraryIcon },
+    { ru: ['По содержанию', 'Найди изображения птиц у воды'], en: ['By content', 'Find images of birds by water'], icon: ViewfinderCircleIcon },
+    { ru: ['Цвет и композиция', 'Найди птицу на жёлтом фоне'], en: ['Color and composition', 'Find a bird on a yellow background'], icon: PhotoIcon },
+    { ru: ['Стиль и техника', 'Найди акварельные пейзажи'], en: ['Style and medium', 'Find watercolor landscapes'], icon: GlobeAltIcon },
+    { ru: ['По названию', 'Найди Still Life with Peaches'], en: ['By title', 'Find Still Life with Peaches'], icon: BuildingLibraryIcon },
+    { ru: ['По автору', 'Найди работы Ренуара'], en: ['By artist', 'Find works by Renoir'], icon: BuildingLibraryIcon },
 ]
+const followups = computed(() => props.contextual ? [
+    { ru: ['Описание работы', 'Опиши работу #1'], en: ['Describe a work', 'Describe image #1'], enabled: true },
+    { ru: ['Сравнение работ', 'Сравни работы #1 и #2'], en: ['Compare works', 'Compare images #1 and #2'], enabled: true },
+    { ru: ['Похожие работы', 'Найди похожие по метаданным на работу #1'], en: ['Similar works', 'Find metadata matches for image #1'], enabled: props.similar },
+    { ru: ['Контекстное уточнение', 'Только на зелёном фоне'], en: ['Refine in conversation', 'Only on a green background'], enabled: true },
+].filter(item => item.enabled) : [])
 const text = example => en.value ? example.en : example.ru
 </script>
 
@@ -39,5 +46,20 @@ const text = example => en.value ? example.en : example.ru
                 </button>
             </li>
         </ul>
+        <details v-if="followups.length" class="mt-4 rounded-xl border border-base-300 bg-base-100 px-3 text-left">
+            <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold">{{ en ? 'Examples for after the first search' : 'Примеры для продолжения поиска' }}</summary>
+            <p class="mb-2 text-xs text-base-content/75">
+                {{ en ? 'Use these after an answer with cards.' : 'Используйте после ответа с карточками.' }}
+            </p>
+            <ul class="space-y-2 pb-3">
+                <li v-for="example in followups" :key="example.en[0]">
+                    <button type="button" class="min-h-11 w-full rounded-lg bg-base-200 px-3 py-2 text-left text-xs hover:bg-primary/10"
+                            @click="$emit('choose', text(example)[1])">
+                        <span class="block font-semibold">{{ text(example)[0] }}</span>
+                        <span>{{ text(example)[1] }}</span>
+                    </button>
+                </li>
+            </ul>
+        </details>
     </section>
 </template>

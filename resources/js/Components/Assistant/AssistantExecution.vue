@@ -3,7 +3,7 @@ import { ChevronDownIcon, ListBulletIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
 import { executionView } from '../../composables/assistantPresentation.js'
 
-const props = defineProps({ execution: Object, registry: Object, locale: String })
+const props = defineProps({ execution: Object, registry: Object, locale: String, resultCount: Number })
 const en = computed(() => props.locale === 'en')
 const view = computed(() => executionView(props.execution, props.registry, props.locale))
 </script>
@@ -29,28 +29,16 @@ const view = computed(() => executionView(props.execution, props.registry, props
                     <dt class="text-base-content/75">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd>
                 </template>
             </dl>
-            <section v-if="view.searchDetails.length || view.branches.length" class="space-y-2 border-t border-base-300 pt-3">
-                <h3 class="font-bold">{{ en ? 'Search' : 'Поиск' }}</h3>
-                <dl v-if="view.searchDetails.length" class="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                    <template v-for="([label, value]) in view.searchDetails" :key="label">
-                        <dt class="text-base-content/75">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd>
-                    </template>
-                </dl>
-                <ul v-if="view.branches.length" class="flex flex-wrap gap-2">
-                    <li v-for="branch in view.branches" :key="branch.id" class="min-w-0 rounded-lg bg-base-200 px-2.5 py-1.5 text-xs">
-                        <span class="font-bold">{{ branch.label }}</span> · {{ [branch.status, branch.method, branch.time].filter(Boolean).join(' · ') }}
-                    </li>
-                </ul>
-            </section>
-            <section v-if="view.answerDetails.length" class="space-y-2 border-t border-base-300 pt-3">
-                <h3 class="font-bold">{{ en ? 'Answer' : 'Ответ' }}</h3>
-                <p v-if="view.plannerTransition" class="text-base-content/75">{{ view.plannerTransition }}</p>
-                <dl class="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                    <template v-for="([label, value]) in view.answerDetails" :key="label">
-                        <dt class="text-base-content/75">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd>
-                    </template>
-                </dl>
-            </section>
+            <dl v-if="view.overviewSearch.length || (!view.noSearch && Number.isInteger(resultCount))"
+                class="grid gap-x-4 gap-y-1 border-t border-base-300 pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <template v-for="([label, value]) in view.overviewSearch" :key="label">
+                    <dt class="text-base-content/75">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd>
+                </template>
+                <template v-if="!view.noSearch && Number.isInteger(resultCount)">
+                    <dt class="text-base-content/75">{{ en ? 'Works shown' : 'Показано работ' }}</dt><dd class="font-semibold">{{ resultCount }}</dd>
+                </template>
+            </dl>
+            <p v-if="view.plannerTransition" class="text-base-content/75">{{ view.plannerTransition }}</p>
         </div>
     </details>
 </template>

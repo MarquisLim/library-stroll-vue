@@ -66,6 +66,7 @@ final class AssistantSearchTeaching
             $result[$id] = ['name' => ['ru' => $ru, 'en' => $en], 'summary' => ['ru' => $summaryRu, 'en' => $summaryEn],
                 'technical' => ['ru' => $technicalRu, 'en' => $technicalEn]];
         }
+        $result['cosine_similarity']['formula'] = 'cos(θ) = dot(q, d) / (norm(q) × norm(d))';
         $result['rrf']['formula'] = 'RRF(d) = sum(1 / (k + rank_i(d)))';
         $result['rrf']['k'] = (int) config('ai.search.rrf_k');
 

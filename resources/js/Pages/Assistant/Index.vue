@@ -16,7 +16,7 @@ const props = defineProps({ historyEnabled: Boolean, dialogueEnabled: Boolean, c
     contextActionsEnabled: Boolean, assistantProfiles: Object, dialogueQueryLimit: { type: Number, default: 500 } })
 const page = usePage()
 const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'ru'
-const { value: selection, select, payload, openSemantics, setOpenSemantics } = useAssistantPreferences(
+const { value: selection, explicit, select, payload, openSemantics } = useAssistantPreferences(
     computed(() => props.assistantProfiles), computed(() => page.props.auth?.user?.id),
     computed(() => props.contextEnabled && props.contextActionsEnabled && props.dialogueEnabled),
 )
@@ -200,6 +200,9 @@ const sidebarProps = computed(() => ({
                             </div>
                         </div>
                         <div class="ml-auto flex shrink-0 flex-wrap justify-end gap-1 sm:gap-2">
+                            <AssistantTools v-if="readOnly" :registry="assistantProfiles" :locale="locale" :pending="chat.pending"
+                                            :debug-available="debugAvailable" :debug="debug"
+                                            @update:debug="value => { if (!chat.pending && debugAvailable) debug = value }" />
                             <a v-if="exportUrl" :href="exportUrl" class="btn btn-ghost min-h-11 rounded-xl px-2 text-xs sm:px-3 sm:text-sm"
                                :aria-label="locale === 'en' ? 'Export conversation as JSON' : 'Экспорт диалога в JSON'"
                                :title="locale === 'en' ? 'Export JSON' : 'Экспорт JSON'" download>
@@ -212,10 +215,6 @@ const sidebarProps = computed(() => ({
                             </button>
                         </div>
                     </div>
-                    <label v-if="debugAvailable" class="mx-auto flex min-h-10 w-full max-w-[66rem] items-center gap-2 px-4 pb-2 text-sm sm:px-7">
-                        <input v-model="debug" type="checkbox" class="toggle toggle-sm toggle-primary" :disabled="chat.pending">
-                        {{ locale === 'en' ? 'Research diagnostics' : 'Исследовательская диагностика' }}
-                    </label>
                 </header>
 
                 <div ref="conversation" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain" role="region"
@@ -229,7 +228,9 @@ const sidebarProps = computed(() => ({
                             </template>
                             <button v-else type="button" class="btn btn-ghost min-h-11 text-primary" :disabled="history.pending" @click="loadOlder">Загрузить ранние сообщения</button>
                         </div>
-                        <AssistantWelcome v-if="!turns.length && !history.historyRequest && !history.historyError && !readOnly" :locale="locale" @choose="chooseExample" />
+                        <AssistantWelcome v-if="!turns.length && !history.historyRequest && !history.historyError && !readOnly"
+                                          :locale="locale" :contextual="dialogueEnabled && contextEnabled && contextActionsEnabled"
+                                          :similar="assistantProfiles?.open_semantics === true" @choose="chooseExample" />
                         <p v-else-if="readOnly && !turns.length && !history.historyRequest && !history.historyError" class="m-auto text-sm text-base-content/70">В диалоге пока нет сообщений.</p>
                         <ol v-if="turns.length" class="space-y-7 py-5 sm:space-y-9 sm:py-8">
                             <li v-for="turn in turns" :key="turn.id" class="min-w-0">
@@ -260,13 +261,9 @@ const sidebarProps = computed(() => ({
                                            @send="send" @cancel="cancelWait">
                             <template #tools>
                                 <AssistantTools :registry="assistantProfiles" :locale="locale" :selection="selection" :pending="chat.pending"
-                                                :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" @select="selectProfile" />
-                                <label v-if="assistantProfiles?.open_semantics && dialogueEnabled && contextEnabled && contextActionsEnabled"
-                                       class="inline-flex min-h-9 items-center gap-1.5 px-1 text-xs text-base-content/75">
-                                    <input :checked="openSemantics" type="checkbox" class="checkbox checkbox-xs checkbox-primary" :disabled="chat.pending"
-                                           @change="!chat.pending && setOpenSemantics($event.target.checked)">
-                                    {{ locale === 'en' ? 'Open understanding (experimental)' : 'Расширенный разбор (эксперимент)' }}
-                                </label>
+                                                :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" :explicit="explicit"
+                                                :debug-available="debugAvailable" :debug="debug" @select="selectProfile"
+                                                @update:debug="value => { if (!chat.pending && debugAvailable) debug = value }" />
                             </template>
                         </AssistantComposer>
                         <p v-if="!dialogueEnabled || !contextEnabled" class="mt-2 text-center text-[11px] leading-snug text-base-content/65 sm:text-xs">

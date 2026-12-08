@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue'
+import { executionView } from '../../composables/assistantPresentation.js'
 
-const { trace } = defineProps({ trace: Object })
+const { trace, execution: turn, registry, locale } = defineProps({ trace: Object, execution: Object, registry: Object, locale: String })
+const facts = computed(() => executionView(turn, registry, locale))
 
 const stages = {
     recent_history: 'История', intent: 'Классификация намерения', query_understanding: 'Структура запроса',
@@ -35,17 +37,35 @@ const evidenceStates = {
     contradicted: 'Метаданные противоречат',
     insufficient_evidence: 'Недостаточно данных',
 }
-const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.lexical_rank != null || row.dense_rank != null)
+const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => [row.lexical_rank, row.dense_rank, row.attribute_rank, row.hybrid_rank].some(rank => rank != null))
     .sort((left, right) => (left.rrf_rank ?? Infinity) - (right.rrf_rank ?? Infinity) || left.artwork_id - right.artwork_id))
 </script>
 
 <template>
     <details class="mt-4 rounded-xl border border-base-300 bg-base-100 text-sm">
-        <summary class="cursor-pointer px-3 py-2.5 font-semibold">Исследовательская диагностика</summary>
+        <summary class="min-h-11 cursor-pointer px-3 py-2.5 font-semibold">Исследовательская диагностика</summary>
         <div v-if="trace" class="space-y-3 px-3 pb-3">
+            <details v-if="facts" class="rounded-lg border border-base-300 px-2.5 [overflow-wrap:anywhere]">
+                <summary class="min-h-11 cursor-pointer py-2.5 font-semibold">
+                    {{ locale === 'en' ? 'Search configuration and execution' : 'Конфигурация и выполнение поиска' }}
+                </summary>
+                <dl class="grid gap-x-4 gap-y-1 pb-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <template v-for="([label, value]) in [...facts.searchDetails, ...facts.answerDetails]" :key="label">
+                        <dt class="text-base-content/75">{{ label }}</dt><dd>{{ value }}</dd>
+                    </template>
+                </dl>
+                <ul v-if="facts.branches.length" class="mb-2.5 flex flex-wrap gap-2">
+                    <li v-for="branch in facts.branches" :key="branch.id" class="rounded-lg bg-base-200 px-2 py-1 text-xs">
+                        {{ [branch.label, branch.status, branch.method, branch.time].filter(Boolean).join(' · ') }}
+                    </li>
+                </ul>
+            </details>
             <dl class="grid gap-x-4 gap-y-1 [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
                 <dt>Исходный запрос</dt><dd>{{ trace.query.original }}</dd>
                 <dt>Поисковый запрос</dt><dd>{{ trace.query.used ?? '—' }}</dd>
+                <template v-if="trace.query_understanding?.canonical">
+                    <dt>Нормализованный запрос</dt><dd>{{ trace.query_understanding.canonical }}</dd>
+                </template>
                 <dt>Обработка диалога</dt><dd>{{ actions[trace.dialogue?.action] ?? '—' }}</dd>
                 <dt>Решение обработчика</dt><dd>{{ actions[trace.dialogue?.resolver_action] ?? '—' }}</dd>
                 <template v-if="trace.dialogue?.requested_action">
@@ -107,6 +127,44 @@ const ranked = computed(() => [...(trace?.candidates ?? [])].filter(row => row.l
                 Embedding {{ number(trace.dense_service.embedding_ms) }} мс · Qdrant {{ number(trace.dense_service.qdrant_ms) }} мс
                 · Проверка доступности {{ number(trace.dense_service.visibility_ms) }} мс
             </p>
+            <details v-if="ranked.length" class="min-w-0 space-y-2">
+                <summary class="min-h-11 cursor-pointer py-2.5 font-semibold">Ранги и оценки кандидатов</summary>
+                <div class="overflow-x-auto" tabindex="0" aria-label="Таблица рангов кандидатов">
+                    <table class="table table-xs w-full">
+                        <thead><tr><th>Работа</th><th>Dense Score</th><th>Dense Rank</th><th>Lexical Rank</th><th>Hybrid Rank</th><th>RRF Score</th><th>Attribute Rank</th></tr></thead>
+                        <tbody>
+                            <tr v-for="row in ranked" :key="row.artwork_id">
+                                <th scope="row">#{{ row.artwork_id }}</th>
+                                <td>{{ number(row.dense_score) }}</td><td>{{ number(row.dense_rank) }}</td>
+                                <td>{{ number(row.lexical_rank) }}</td><td>{{ number(row.hybrid_rank) }}</td>
+                                <td>{{ number(row.rrf_score) }}</td><td>{{ number(row.attribute_rank) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <details v-for="row in ranked.filter(item => item.metadata)" :key="row.artwork_id">
+                    <summary class="min-h-11 cursor-pointer py-2.5 text-xs font-semibold">Метаданные работы #{{ row.artwork_id }}</summary>
+                    <dl class="space-y-1 text-xs [overflow-wrap:anywhere]">
+                        <template v-for="(value, field) in row.metadata" :key="field">
+                            <dt class="font-semibold">{{ field }}</dt><dd>{{ Array.isArray(value) ? value.join(', ') : value ?? '—' }}</dd>
+                        </template>
+                    </dl>
+                </details>
+            </details>
+            <details v-if="trace.rag?.qualifications?.length" class="min-w-0 space-y-2">
+                <summary class="min-h-11 cursor-pointer py-2.5 font-semibold">Квалификация и доказательства</summary>
+                <div v-for="row in trace.rag.qualifications" :key="row.artwork_id" class="rounded-lg border border-base-300 p-2 text-xs [overflow-wrap:anywhere]">
+                    <p class="font-semibold">#{{ row.artwork_id }} · {{ row.state }}</p>
+                    <ul class="mt-1 space-y-1">
+                        <li v-for="(condition, ref) in row.conditions" :key="ref">
+                            {{ ref }} · {{ condition.kind }} · {{ condition.state }}
+                            <span v-if="condition.evidence?.length"> · {{ condition.evidence.join(', ') }}</span>
+                            <span v-if="condition.reason"> · {{ condition.reason }}</span>
+                        </li>
+                    </ul>
+                    <p v-if="row.exclusion_reason" class="mt-1">{{ row.exclusion_reason }}</p>
+                </div>
+            </details>
             <details v-if="lexical?.strategy" class="space-y-2">
                 <summary class="cursor-pointer font-semibold">Лексическая выдача</summary>
                 <dl class="grid gap-x-4 gap-y-1 [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">

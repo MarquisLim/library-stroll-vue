@@ -127,6 +127,15 @@ export function executionView(execution, registry, locale) {
 
     return {
         action, searchName, answerName, noSearch, branches, fallback, plannerTransition,
+        overviewSearch: rows([
+            [en ? 'Selected search' : 'Выбранный поиск', Object.hasOwn(search, 'requested_profile')
+                && (search.requested_profile !== null || !noSearch) ? current : undefined],
+            [en ? 'Search used' : 'Выполненный поиск', searchName],
+            [en ? 'Query understanding' : 'Понимание запроса', known(processing, parsed.method, locale)],
+            [en ? 'Query policy' : 'Политика разбора', search.semantic_policy === 'open-v1'
+                ? (en ? 'Open understanding' : 'Расширенный разбор') : undefined],
+            [en ? 'Answer used' : 'Формирование ответа', answerName],
+        ]),
         change: previous && current ? `${en ? 'Search method changed for this continuation' : 'Метод изменён при продолжении'} · ${previous} → ${current}` : null,
         details: rows([[en ? 'Server preset' : 'Серверный preset', preset], [en ? 'Turn action' : 'Действие', action],
             [en ? 'Processing time' : 'Время обработки', time(execution.ms)]]),
