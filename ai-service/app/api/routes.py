@@ -33,6 +33,7 @@ from app.schemas.requests import (
 from app.schemas.query_understanding import QueryUnderstandingPlan, QueryUnderstandingRequest
 from app.schemas.adaptive_semantics import AdaptiveEvidenceRequest, AdaptiveEvidenceResult, AdaptivePlan, AdaptivePlanRequest
 from app.schemas.natural_answer import NaturalAnswerPlan, NaturalAnswerRequest
+from app.schemas.conversation import ConversationRequest, ConversationResponse
 from app.schemas.responses import (
     AnalyzeResponse,
     ArtworkIndexInspection,
@@ -67,6 +68,28 @@ def record_assistant_model(request: Request, response: Response) -> None:
 
 def assistant_usage_headers(usage: dict[str, int] | None) -> dict[str, str]:
     return {f"X-Assistant-{metric.replace('_', '-').title()}": str(value) for metric, value in (usage or {}).items()}
+
+
+@router.post("/api/v1/assistant/conversation", response_model=ConversationResponse, dependencies=[Depends(require_api_key)])
+async def assistant_conversation(
+    body: ConversationRequest,
+    svc: Annotated[ArtworkService, Depends(get_artwork_service)],
+    response: Response,
+) -> ConversationResponse:
+    if not (settings.ai_assistant_enabled and settings.ai_assistant_context_enabled
+            and settings.ai_assistant_dialogue_v2_enabled and settings.ai_assistant_natural_enabled):
+        raise HTTPException(404, "assistant_conversation_disabled")
+    usage = {"model_calls": 0}
+    try:
+        result = await svc.ollama.converse(body, usage)
+    except AssistantComposeBudgetError:
+        raise HTTPException(422, "assistant_conversation_budget", headers=assistant_usage_headers(usage)) from None
+    except (TimeoutError, httpx.TimeoutException):
+        raise HTTPException(504, "assistant_conversation_timeout", headers=assistant_usage_headers(usage)) from None
+    except (httpx.HTTPError, ValueError, TypeError):
+        raise HTTPException(502, "assistant_conversation_unavailable", headers=assistant_usage_headers(usage)) from None
+    response.headers.update(assistant_usage_headers(usage))
+    return result
 
 
 @router.post(

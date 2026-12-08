@@ -83,6 +83,9 @@ final class AssistantNaturalAnswer
             $decoded = $response->successful() && strlen($response->body()) <= 1024 ? json_decode($response->body()) : null;
             $candidate = $decoded instanceof \stdClass ? (array) $decoded : null;
             $valid = self::validProposal($candidate, $plan['locale'], array_column($offers, 'id'));
+            if ($valid && $plan['action'] === 'compare_previous' && $offers[0]['kind'] === 'visual_summary') {
+                $valid = in_array('c1', $candidate['claims'], true);
+            }
             $metrics['validation_ms'] = round((hrtime(true) - $checking) / 1e6, 3);
             $metrics['fallback'] = $valid ? null : match ($response->status()) {
                 504 => 'timeout',
@@ -158,7 +161,7 @@ final class AssistantNaturalAnswer
                 }
                 $items[] = $item;
             }
-            $text = self::claimText($claim, $items, $ru, $export);
+            $text = self::claimText($claim, $items, $ru, $export, $plan['style'] === 'contextual');
             if ($text !== null) {
                 if (count($items) === 1 && isset($claims[$text])) {
                     $claims[$text]['sources'] = array_values(array_unique([...$claims[$text]['sources'], ...$claim['sources']]));
@@ -206,9 +209,42 @@ final class AssistantNaturalAnswer
         return json_encode($ref, JSON_THROW_ON_ERROR);
     }
 
-    private static function claimText(array $claim, array $items, bool $ru, bool $export): ?string
+    private static function claimText(array $claim, array $items, bool $ru, bool $export, bool $contextual): ?string
     {
         $kind = $claim['kind'];
+        if ($kind === 'visual_summary') {
+            $excerpts = array_map(function (array $item): string {
+                $value = AssistantSearchDiagnostics::publicText($item['fact']['value'], 500) ?? '';
+                $excerpt = '';
+                foreach (preg_split('~(?<=[.!?])\s+~u', $value) ?: [] as $sentence) {
+                    if (strlen($excerpt.' '.$sentence) > 210 || str_ends_with($sentence, '…')) {
+                        break;
+                    }
+                    $excerpt = trim($excerpt.' '.$sentence);
+                }
+                if ($excerpt === '') {
+                    $excerpt = preg_replace('~\s+\S+$~u', '', mb_strcut($value, 0, 200, 'UTF-8')).'…';
+                }
+
+                return rtrim($excerpt, " .\t");
+            }, $items);
+            if (in_array('', $excerpts, true)) {
+                return null;
+            }
+            if (count($items) === 1) {
+                return $ru ? "В визуальном описании сказано: «{$excerpts[0]}»."
+                    : "The visual description says: “{$excerpts[0]}”.";
+            }
+            $media = array_map(fn ($item) => AssistantNaturalClaims::technique($item['fact']['value'], $ru), $items);
+            $technical = ! in_array(null, $media, true) && $media[0] !== $media[1]
+                ? ($ru ? "По описаниям различается техника. У первой работы — {$media[0]}, у второй — {$media[1]}."
+                    : "The descriptions report different techniques. The first uses {$media[0]} and the second uses {$media[1]}.")
+                : '';
+            $content = $ru ? "Первая работа описана так: «{$excerpts[0]}». Вторая: «{$excerpts[1]}»."
+                : "The first work is described as “{$excerpts[0]}”. The second is described as “{$excerpts[1]}”.";
+
+            return $contextual ? trim($content.' '.$technical) : trim($technical.' '.$content);
+        }
         if ($kind === 'title') {
             $title = $items[0]['fact']['value'];
 
@@ -277,6 +313,10 @@ final class AssistantNaturalAnswer
                 'missing_topic' => ['Какие изображения вы хотите найти?', 'What images would you like to find?'],
                 'ambiguous_reference', 'card_unavailable', 'comparison_needs_cards' => ['Какие карточки вы имеете в виду? Укажите номера.', 'Which cards do you mean? Please give their numbers.'],
                 'ambiguous_refinement' => ['Какое условие поиска нужно изменить?', 'Which search requirement would you like to change?'],
+                'ambiguous_catalog_identity' => ['По этому имени найдено несколько совпадений или требуется более точное указание. Уточните полное имя, название или ID работы.',
+                    'The name is ambiguous or needs a more precise match. Specify the full name, title, or artwork ID.'],
+                'catalog_requires_auto' => ['Для продолжения поиска по каталожному полю выберите Auto.',
+                    'Choose Auto to continue searching within this catalog field.'],
                 'visual_similarity_unavailable' => ['Поиск похожих изображений по карточке недоступен. Какие детали нужно найти?', 'Image-to-image search is unavailable. What details should I look for?'],
                 'theme_limit' => ['Достигнут лимит этой темы. Что будем искать дальше?', 'This search topic reached its limit. What should I look for next?'],
                 default => ['Что должно быть на изображении?', 'What would you like the image to show?'],

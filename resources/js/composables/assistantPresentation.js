@@ -10,6 +10,8 @@ export const profileLabels = {
     dense: ['Семантический', 'Semantic'],
     lexical: ['Текстовый', 'Text'],
     exact_title: ['Точное название', 'Exact title'],
+    catalog: ['По полям каталога', 'Catalog fields'],
+    conversation: ['Разговорный ответ', 'Conversation'],
     metadata_similar: ['Близость поисковых метаданных', 'Search metadata similarity'],
     attribute_rrf: ['Гибридный с атрибутами', 'Hybrid with attributes'],
     lexical_reserve: ['Текстовый с резервом', 'Text with reserve'],
@@ -38,7 +40,8 @@ const processing = {
 }
 const branchLabels = { lexical: ['Текстовая', 'Text'], dense: ['Семантическая', 'Semantic'], attribute: ['Атрибутная', 'Attribute'],
     normalized_dense: ['Семантическая по нормализованному запросу', 'Semantic from the normalized query'],
-    exact_title: ['По точному названию', 'Exact title'], similar: ['Близость векторов поисковых метаданных', 'Search metadata vector similarity'] }
+    exact_title: ['По точному названию', 'Exact title'], catalog: ['Проверенные поля каталога', 'Verified catalog fields'],
+    similar: ['Близость векторов поисковых метаданных', 'Search metadata vector similarity'] }
 const branchStatus = {
     completed: ['Выполнена', 'Completed'], skipped: ['Пропущена', 'Skipped'], unavailable: ['Недоступна', 'Unavailable'],
 }
@@ -132,8 +135,8 @@ export function executionView(execution, registry, locale) {
                 && (search.requested_profile !== null || !noSearch) ? current : undefined],
             [en ? 'Search used' : 'Выполненный поиск', searchName],
             [en ? 'Query understanding' : 'Понимание запроса', known(processing, parsed.method, locale)],
-            [en ? 'Query policy' : 'Политика разбора', search.semantic_policy === 'open-v1'
-                ? (en ? 'Open understanding' : 'Расширенный разбор') : undefined],
+            [en ? 'Query policy' : 'Политика разбора', search.semantic_policy === 'auto-v1' ? 'Auto'
+                : search.semantic_policy === 'open-v1' ? (en ? 'Open understanding' : 'Расширенный разбор') : undefined],
             [en ? 'Answer used' : 'Формирование ответа', answerName],
         ]),
         change: previous && current ? `${en ? 'Search method changed for this continuation' : 'Метод изменён при продолжении'} · ${previous} → ${current}` : null,

@@ -24,6 +24,14 @@ final class AssistantSearchExplanation
 
     private array $adaptive = [];
 
+    private ?array $conversation = null;
+
+    public function conversation(array $result, float $ms): void
+    {
+        $this->conversation = ['origin' => $result['answer']['origin'], 'requests' => $result['requests'],
+            'llm_calls' => $result['model_calls'], 'ms' => $ms, 'fallback' => $result['fallback'] ?? null];
+    }
+
     public function adaptivePlan(array $plan, float $ms): void
     {
         $this->adaptive['plan'] = ['method' => $plan['method'], 'calls' => $plan['calls'], 'attempts' => $plan['attempts'],
@@ -106,6 +114,7 @@ final class AssistantSearchExplanation
         $lexical = isset($this->branches['lexical']);
         $dense = isset($this->branches['dense']) && ! $this->denseUnavailable();
         $effective = match (true) {
+            isset($this->branches['catalog']) => 'catalog',
             isset($this->branches['exact_title']) => 'exact_title',
             ($this->branches['similar']['status'] ?? null) === 'completed' => 'metadata_similar',
             in_array('completed', $this->legacyReranking, true),
@@ -139,7 +148,7 @@ final class AssistantSearchExplanation
                 'requested_profile' => $this->options->search, 'effective_profile' => $effective,
                 'profile_version' => $effective === null && $this->options->search === null ? null : AssistantProfiles::VERSION,
                 'branches' => array_values($this->branches), 'fusion' => $this->fusion, 'fallbacks' => $fallbacks,
-                ...($this->options->openSemantics ? ['semantic_policy' => 'open-v1', 'adaptive' => $this->adaptive] : []),
+                ...($this->options->openSemantics ? ['semantic_policy' => $this->options->auto ? 'auto-v1' : 'open-v1', 'adaptive' => $this->adaptive] : []),
                 ...($this->legacyReranking === [] ? [] : ['legacy_reranking' => $this->legacyReranking]),
                 ...($previousProfile !== null && $previousProfile !== $selected ? ['changed_from' => $previousProfile] : []),
                 ...($this->query === null ? [] : ['query_processing' => $this->query]),
@@ -147,8 +156,10 @@ final class AssistantSearchExplanation
                 ...($this->qualification === [] ? [] : ['qualification' => $this->qualification]),
             ],
             'answer' => [
-                'requested_mode' => $this->options->answer, 'effective_mode' => $answer['effective_mode'] ?? 'legacy',
+                'requested_mode' => $this->options->answer,
+                'effective_mode' => $this->conversation !== null ? 'conversation' : ($answer['effective_mode'] ?? 'legacy'),
                 'mode_version' => $this->options->answer === null && $answer === null ? null : AssistantProfiles::VERSION,
+                ...($this->conversation === null ? [] : ['conversation' => $this->conversation]),
                 ...($answer === null ? [] : ['planner_requests' => $answer['requests'], 'llm_calls' => $answer['model_calls'],
                     'ms' => $answer['ms'], 'fallback' => $answer['fallback'] === null ? null : 'answer_planner_unavailable']),
             ],

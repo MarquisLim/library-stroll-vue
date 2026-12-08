@@ -58,6 +58,11 @@ class AssistantTurn extends Model
 
     public function replyPayload(): array
     {
+        $conversation = $this->context_state['conversation_answer'] ?? null;
+        if ($this->result_status === 'informational' && $conversation !== null) {
+            return ['conversation_answer' => $conversation, 'reply' => ['text' => $conversation['text']]];
+        }
+
         return $this->result_status === 'informational' ? AssistantInformationalReply::restore($this->reply_code) : [];
     }
 

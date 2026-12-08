@@ -3,6 +3,7 @@
 namespace App\Services\AiService;
 
 use App\Services\Search\AssistantConstraintTerms;
+use App\Services\Search\AssistantHeadwear;
 use App\Services\Search\AssistantSearchDiagnostics;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
@@ -11,9 +12,9 @@ use Throwable;
 
 final class AssistantAdaptiveUnderstanding
 {
-    public function plan(string $query, bool $canRepair): array
+    public function plan(string $query, bool $canRepair, bool $precise = false): array
     {
-        $local = AssistantQueryRules::parse($query);
+        $local = ($precise ? AssistantHeadwear::local($query) : null) ?? AssistantQueryRules::parse($query);
         if ($local !== null) {
             foreach ($local['conditions'] as &$condition) {
                 if ($condition['kind'] === 'media' && (AssistantConstraintTerms::semanticMedia($condition['text'])[0] ?? null) === 'portrait') {
@@ -22,6 +23,9 @@ final class AssistantAdaptiveUnderstanding
                 }
             }
             unset($condition);
+            if ($precise) {
+                $local['precise_headwear'] = true;
+            }
 
             return ['structure' => $local, 'canonical' => null, 'calls' => 0, 'attempts' => 0, 'issue' => null, 'method' => 'adaptive_rules'];
         }
@@ -38,8 +42,11 @@ final class AssistantAdaptiveUnderstanding
             $result['attempts']++;
             $result['calls'] = $calls === null ? null : ($result['calls'] === null ? null : $result['calls'] + $calls);
             if ($wire !== null) {
-                [$structure, $issue] = self::decode($query, $wire);
+                [$structure, $issue] = self::decode($query, $wire, $precise);
                 if ($structure !== null) {
+                    if ($precise) {
+                        $structure['precise_headwear'] = true;
+                    }
                     return [...$result, 'structure' => $structure, 'canonical' => $wire['canonical'], 'issue' => null];
                 }
             }
@@ -65,7 +72,7 @@ final class AssistantAdaptiveUnderstanding
             .'без|кроме|кромe|не|нет|никаких|отсутств(?:ует|уют|ия))\b~iu', $query);
     }
 
-    private static function decode(string $query, array $wire): array
+    private static function decode(string $query, array $wire, bool $precise = false): array
     {
         if (! self::english($wire['canonical'] ?? null, 160) || ! is_array($wire['objects'] ?? null)
             || ! is_array($wire['conditions'] ?? null)) {
@@ -86,7 +93,7 @@ final class AssistantAdaptiveUnderstanding
         }
         $hasExclusion = false;
         foreach ($wire['conditions'] as $item) {
-            if (! is_array($item) || ! self::english($item['concept'] ?? null, 64)) {
+            if (! is_array($item) || ! self::english($item['concept'] ?? null, 64) || ! is_string($item['text'] ?? null)) {
                 return [null, 'contract'];
             }
             $index = count($legacy['conditions']);
@@ -98,7 +105,11 @@ final class AssistantAdaptiveUnderstanding
                     && AssistantConstraintTerms::normalize($object['concept']) === AssistantConstraintTerms::normalize($item['concept']))) {
                 continue;
             }
-            if (($item['kind'] ?? null) === 'genre'
+            $genre = $precise && ($item['kind'] ?? null) === 'media' ? self::genre($item['text'] ?? '') : null;
+            if ($genre !== null) {
+                $item['concept'] = $genre;
+            }
+            if ($genre !== null || ($item['kind'] ?? null) === 'genre'
                 || (($item['kind'] ?? null) === 'media' && (AssistantConstraintTerms::semanticMedia($item['text'] ?? '')[0] ?? null) === 'portrait')) {
                 $item['kind'] = 'style'; // Validate its source span and lack of scope using the shared contract.
                 $genres[$index] = true;
@@ -117,6 +128,16 @@ final class AssistantAdaptiveUnderstanding
         $validated = AssistantQueryStructure::decode(json_encode($legacy, JSON_THROW_ON_ERROR), $query);
         if ($validated === null || ($legacy['objects'] === [] && $legacy['conditions'] === [])) {
             return [null, 'contract'];
+        }
+        if ($precise && AssistantHeadwear::requiresBinding($query)
+            && ! array_any($validated['conditions'], fn ($condition) => match ($condition['kind']) {
+                'attribute' => isset($condition['target']) && AssistantHeadwear::kind($condition['text']) !== null,
+                'relation' => isset($condition['target'], $condition['other']) && in_array(
+                    AssistantConstraintTerms::normalize($condition['text']), ['wearing', 'wears', 'with', 'in', 'в'], true)
+                    && AssistantHeadwear::kind($validated['objects'][$condition['other'] - 1]['name'] ?? '') !== null,
+                default => false,
+            })) {
+            return [null, 'binding'];
         }
         if (self::hasExclusion($query) && ! $hasExclusion) {
             return [null, 'coverage'];
@@ -159,6 +180,17 @@ final class AssistantAdaptiveUnderstanding
         $fillers = explode(' ', 'a an the of in on at with against and is are image images picture pictures с со на в во и а изображение изображения изображений картинку картинки');
 
         return array_diff(explode(' ', trim($remaining)), ['', ...$fillers]) === [] ? [$validated, null] : [null, 'coverage'];
+    }
+
+    private static function genre(string $text): ?string
+    {
+        return match (AssistantConstraintTerms::normalize($text)) {
+            'портрет', 'портреты', 'portrait', 'portraits' => 'portrait',
+            'пейзаж', 'пейзажи', 'landscape', 'landscapes' => 'landscape',
+            'натюрморт', 'натюрморты', 'still life', 'still lifes' => 'still life',
+            'морской пейзаж', 'seascape', 'seascapes' => 'seascape',
+            default => null,
+        };
     }
 
     private static function directionGrounded(string $query, array $relation, array $objects): bool

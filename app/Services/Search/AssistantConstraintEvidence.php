@@ -33,6 +33,12 @@ class AssistantConstraintEvidence
                 ? AssistantConstraintTerms::openObjects($object['name'], $object['concept']) : $forms;
         }, $plan['objects']);
         $result = [];
+        $precise = $semantic && ! empty($plan['precise_headwear']);
+        if ($precise) {
+            foreach ($plan['objects'] as $i => $object) {
+                $targets[$i] = AssistantHeadwear::terms($object['name']) ?: $targets[$i];
+            }
+        }
         foreach ($plan['objects'] as $i => $object) {
             $weight = $object['role'] ?? 'primary';
             $mode = $object['mode'] ?? 'required';
@@ -72,6 +78,11 @@ class AssistantConstraintEvidence
                 if ($item['kind'] === 'relation' && $result[$key]['forms'] === []) {
                     $result[$key]['forms'] = AssistantConstraintTerms::forms('relation', $item['concept']);
                 }
+            }
+            if ($precise && $item['kind'] === 'attribute' && ($headwear = AssistantHeadwear::terms($item['text'])) !== []) {
+                $key = 'condition:'.($i + 1);
+                $result[$key]['open_concept'] = $headwear[0];
+                $result[$key]['forms'] = $headwear;
             }
         }
         $seen = [];
@@ -391,6 +402,10 @@ class AssistantConstraintEvidence
         $no = $no || $this->contains($sentence, $subject.' (?:(?:is|are) )?(?:without|has no|wears no|not wearing) (?:a |an |any )?'.$phrase);
         if ($this->contains($sentence, 'no|not|without|нет|без')) {
             return [false, $no];
+        }
+        if (str_ends_with($canonical, 'cap')) {
+            $no = $no || $this->contains($sentence, $subject.' (?:wears?|wearing|with|in) (?:a |the )?'
+                .'(?:top hat|bowler hat|wide brimmed hat|straw hat|fedora|цилиндре|широкополой шляпе)');
         }
         $direct = $this->contains($sentence, $subject.' (?:(?:is|are) )?(?:wears?|wearing|with|in|has|have|having|holds?|holding|carrying) '
             .'(?:a |an |the )?'.$modifier.'{0,2}'.$phrase.'|'.$phrase.' '.$subject);

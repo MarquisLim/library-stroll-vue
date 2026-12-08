@@ -8,6 +8,8 @@ use App\Services\AiService\AssistantFollowupResolver;
 use App\Services\AiService\AssistantQueryUnderstanding;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\AssistantArtworkSearch;
+use App\Services\Search\AssistantCatalogSearch;
+use App\Services\Search\AssistantConversationReply;
 use App\Services\Search\AssistantDialogue;
 use App\Services\Search\AssistantInformationalReply;
 use App\Services\Search\AssistantIntent;
@@ -48,7 +50,7 @@ class AssistantTurnController extends Controller
         $query = $data['query'];
         $limit = $data['limit'] ?? 10;
         $execution = new AssistantSearchExplanation(new AssistantProfileOptions($data['search_profile'] ?? null, $data['answer_mode'] ?? null,
-            openSemantics: ($data['semantic_policy'] ?? null) === 'open-v1'));
+            openSemantics: ($data['semantic_policy'] ?? null) === 'open-v1', auto: ($data['semantic_policy'] ?? null) === 'auto-v1'));
         $trace = AssistantSearchDiagnostics::begin($request, $query);
 
         try {
@@ -135,9 +137,25 @@ class AssistantTurnController extends Controller
         $sequence = $recent->first()?->sequence ?? 0;
         $started = hrtime(true);
         $reliable = $execution->options->usesGroundedVersion('1.2');
-        $named = $reliable ? $rag->namedQuery($query, $user) : null;
-        $plan = $dialogue->plan($query, $recent, $sequence + 1, exactTitle: $named !== null, reliable: $reliable,
-            openSemantics: $execution->options->openSemantics);
+        $catalogSearch = app(AssistantCatalogSearch::class);
+        $priorTheme = $recent->first()?->context_state['theme'] ?? null;
+        $relativeCatalog = $execution->options->auto ? $catalogSearch->contextual($query, $priorTheme['catalog'] ?? null) : null;
+        $catalog = $execution->options->auto ? ($relativeCatalog ?? $catalogSearch->parse($query)) : null;
+        $isQuestion = $execution->options->auto && app(AssistantConversationReply::class)->question($query);
+        $named = $reliable && $catalog === null && ! $isQuestion ? $rag->namedQuery($query, $user) : null;
+        $plan = $dialogue->plan($query, $recent, $sequence + 1, exactTitle: $catalog !== null || $named !== null, reliable: $reliable,
+            openSemantics: $execution->options->openSemantics, auto: $execution->options->auto);
+        if ($relativeCatalog['unresolved'] ?? false) {
+            $plan = [...$plan, 'action' => 'clarify', 'reason' => 'ambiguous_catalog_identity',
+                'theme' => $priorTheme, 'anchor' => $recent->first()?->context_state['anchor'] ?? null];
+        } elseif ($relativeCatalog !== null) {
+            $plan = [...$plan, 'action' => 'refine_search', 'theme' => [
+                ...$priorTheme, 'last' => $sequence + 1, 'seen' => [], 'catalog' => $relativeCatalog,
+                'effective' => $relativeCatalog['visual'].' · '.$relativeCatalog['value'],
+            ], 'reason' => null, 'anchor' => $recent->first()?->context_state['anchor'] ?? null];
+            unset($plan['theme']['catalog_visual_topic']);
+        }
+        $conversationReply = $plan['conversation'] ?? null;
         $requested = $action = $plan['action'];
         $reply = $plan['reply'] ?? null;
         $effective = null;
@@ -155,10 +173,25 @@ class AssistantTurnController extends Controller
             } else {
                 $previousProfile = $action === 'continue_search' ? ($theme['search_profile'] ?? null) : null;
                 $plan['theme']['search_profile'] = $execution->options->search ?? 'server_default';
-                $result = $named !== null && $action === 'new_search'
-                    ? $rag->title($named, min($limit, $remaining), $user, $execution)
-                    : $rag->search($effective, min($limit, $remaining), $user,
-                    excludedIds: $action === 'continue_search' ? $theme['seen'] : [], execution: $execution);
+                $catalog = $action === 'new_search' ? $catalog : ($theme['catalog'] ?? null);
+                $excluded = $action === 'continue_search' ? $theme['seen'] : [];
+                if ($catalog !== null && ! $execution->options->auto) {
+                    $plan['reason'] = 'catalog_requires_auto';
+                    $result = AssistantDialogue::result('clarification_required') + ['retrieval_skipped' => true];
+                } elseif ($catalog !== null) {
+                    $plan['theme']['catalog'] = $catalog;
+                    $result = $rag->catalog($catalog, min($limit, $remaining), $user, $excluded, $execution);
+                    if (isset($result['catalog_identity'])) {
+                        $plan['theme']['catalog']['identity'] = $result['catalog_identity'];
+                    }
+                    if ($result['catalog_ambiguous'] ?? false) {
+                        $plan['reason'] = 'ambiguous_catalog_identity';
+                    }
+                } else {
+                    $result = $named !== null && $action === 'new_search'
+                        ? $rag->title($named, min($limit, $remaining), $user, $execution)
+                        : $rag->search($effective, min($limit, $remaining), $user, excludedIds: $excluded, execution: $execution);
+                }
                 $searched = ! ($result['retrieval_skipped'] ?? false);
                 if ($action === 'continue_search') {
                     $plan['used_turn'] = $theme['last'];
@@ -217,12 +250,15 @@ class AssistantTurnController extends Controller
         $metrics = null;
         $naturalPayload = [];
         $mode = $execution->options->naturalMode;
-        if (AssistantNaturalClaims::enabled($mode)) {
+        if ($conversationReply === null && AssistantNaturalClaims::enabled($mode)) {
             $start = hrtime(true);
             [$natural, $metrics] = app(AssistantNaturalAnswer::class)->plan(
                 $result, $query, $effective, $action, $plan['reason'], $reply, $mode);
             $metrics['ms'] = AssistantSearchDiagnostics::ms($start);
             $trace?->stage('natural_generation', $start, $metrics['model_calls'], $metrics);
+        }
+        if ($conversationReply !== null) {
+            $execution->conversation($conversationReply, AssistantSearchDiagnostics::ms($started));
         }
         $explanation = $execution->finish($action, $result, $metrics, $previousProfile);
         $diagnostics = $trace?->finish($user, $result['status'], $result['sources'], $artworks);
@@ -242,6 +278,7 @@ class AssistantTurnController extends Controller
                 ...($action === 'refine_search' && $effective !== null
                     ? ['applied_query' => AssistantSearchDiagnostics::publicText($effective, 2000)] : []),
                 ...($natural === null ? [] : ['natural' => $natural]),
+                ...($conversationReply === null ? [] : ['conversation_answer' => $conversationReply['answer']]),
             ], execution: $explanation);
 
         return response()->json(['turn_id' => $turn->id, 'sequence' => $turn->sequence, ...AssistantRagAnswer::payload($result),

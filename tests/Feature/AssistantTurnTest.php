@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\AiServiceClient;
 use App\DTOs\AiSearchResult;
 use App\Models\Artwork;
+use App\Models\ArtworkImport;
 use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
 use App\Models\User;
@@ -139,6 +140,76 @@ class AssistantTurnTest extends TestCase
         $this->postJson($this->url(), ['query' => 'Hello', 'rrf_k' => 1])->assertUnprocessable()->assertJsonValidationErrors('payload');
         $this->postJson('/assistant/search', ['query' => 'Hello', 'search_profile' => 'lexical'])->assertUnprocessable();
         Http::assertNothingSent();
+    }
+
+    public function test_auto_answers_from_the_guide_and_model_without_search_and_preserves_the_origin(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => '1.2']]);
+        $this->neverSearch();
+        Http::fake(['http://ai.test/api/v1/assistant/conversation' => Http::sequence()
+            ->push(['text' => 'Impressionism emphasizes light.'], 200, ['X-Assistant-Model-Calls' => '1'])
+            ->push([], 504, ['X-Assistant-Model-Calls' => '1'])]);
+        $this->actingAs($this->owner);
+        $post = fn (string $query) => $this->postJson($this->url(), ['query' => $query, 'semantic_policy' => 'auto-v1'])
+            ->assertCreated()->assertJsonPath('status', 'informational')->assertJsonPath('execution.search.branches', []);
+        $post('Как работает RRF?')->assertJsonPath('conversation_answer.origin', 'documentation')
+            ->assertJsonCount(1, 'conversation_answer.sources')->assertJsonPath('execution.answer.conversation.llm_calls', 0);
+        $post('Tell me about impressionism')->assertJsonPath('conversation_answer.origin', 'model')
+            ->assertJsonPath('execution.answer.conversation.llm_calls', 1);
+        $post('Tell me more')->assertJsonPath('conversation_answer.origin', 'local')
+            ->assertJsonPath('execution.answer.conversation.fallback', 'timeout');
+        Http::assertSent(fn ($request) => ($request['previous_question'] ?? null) === 'Tell me about impressionism');
+        $this->getJson($this->url(false))->assertOk()->assertJsonFragment(['origin' => 'documentation'])
+            ->assertJsonFragment(['origin' => 'model']);
+        $export = $this->get($this->url(false).'/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Impressionism emphasizes light.', $export);
+        Http::assertSentCount(2);
+    }
+
+    public function test_auto_catalog_uses_original_credit_separately_from_curator_and_rechecks_ownership(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => '1.2']]);
+        $this->neverSearch();
+        Http::fake();
+        $curator = User::factory()->create(['name' => 'Вера Орлова']);
+        $work = $this->image('Harbor study');
+        $work->update(['user_id' => $curator->id]);
+        ArtworkImport::create(['artwork_id' => $work->id, 'creator_name' => 'N. Reed', 'source' => 'fixture',
+            'external_id' => '1', 'source_url' => 'https://example.test/source', 'image_url' => 'https://example.test/image',
+            'license' => 'CC0', 'image_sha256' => str_repeat('a', 64), 'metadata' => [], 'original_date' => '1895',
+            'primary_category' => 'harbor']);
+        $this->actingAs($this->owner);
+        $post = fn (string $query) => $this->postJson($this->url(), ['query' => $query, 'semantic_policy' => 'auto-v1'])
+            ->assertCreated()->assertJsonPath('execution.search.effective_profile', 'catalog');
+        $post('Show works by N. Reed')->assertJsonPath('sources.0.artwork_id', $work->id);
+        $post('Покажи работы автора Вера Орлова')->assertJsonPath('status', 'no_results');
+        $post('Покажи работы куратора Веры Орловой')->assertJsonPath('sources.0.artwork_id', $work->id);
+        $post('Show works from 1895')->assertJsonPath('sources.0.artwork_id', $work->id);
+        $work->update(['user_id' => User::factory()->create()->id]);
+        $turns = $this->getJson($this->url(false))->assertOk()->json('turns');
+        $curatorTurn = collect($turns)->firstWhere('sequence', 3);
+        $this->assertSame('unavailable', $curatorTurn['source_status']);
+        $this->assertSame([], $curatorTurn['sources']);
+        Http::assertNothingSent();
+    }
+
+    public function test_auto_keeps_caps_distinct_and_applies_a_headwear_refinement_to_the_search_topic(): void
+    {
+        $plan = app(\App\Services\AiService\AssistantAdaptiveUnderstanding::class)->plan('Найди мужчин в кепках', true, precise: true);
+        $evidence = app(\App\Services\Search\AssistantConstraintEvidence::class);
+        $conditions = $evidence->conditions($plan['structure'], semantic: true);
+        $against = fn (string $text) => $evidence->evaluateFacts(['vision' => true, 'facts' => [
+            'f3' => ['value' => $text, 'origin' => 'ai_analysis'],
+        ]], $conditions);
+        $this->assertSame('confirmed', $against('A man wearing a blue cap.')['condition:1']['state']);
+        $this->assertSame('contradicted', $against('A man wearing a top hat.')['condition:1']['state']);
+        $this->assertNotSame('confirmed', $against('A man and a woman wearing a cap.')['condition:1']['state']);
+        $original = \App\Services\Search\AssistantSearchTopic::start('Найди мужчин в шляпах на синем фоне', 1);
+        $refinement = \App\Services\Search\AssistantHeadwear::refine('Нет, нужны именно кепки, а не шляпы', $original, 2);
+        $this->assertSame('Найди мужчин в кепках на синем фоне', $refinement['theme']['effective']);
+        $this->assertSame(1, $refinement['theme']['start']);
     }
 
     public function test_open_search_continues_on_rejected_structure_and_saves_metadata_similarity_as_unverified(): void

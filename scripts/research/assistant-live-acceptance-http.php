@@ -80,18 +80,37 @@ try {
         }
         usleep(100_000);
     }
-    $wire = static function (string $method, string $path, ?array $payload = null, bool $debug = false) use ($gate, $port): array {
+    $wireMs = 0.0;
+    $wire = static function (string $method, string $path, ?array $payload = null, bool $debug = false) use ($gate, $port, &$wireMs): array {
         $ch = curl_init("http://127.0.0.1:{$port}/assistant/conversations{$path}");
+        $retryAfter = 0;
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 45,
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$retryAfter): int {
+                if (preg_match('/^Retry-After:\s*(\d+)\s*$/i', $line, $match)) {
+                    $retryAfter = (int) $match[1];
+                }
+
+                return strlen($line);
+            },
             CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json', 'X-Acceptance-Gate: '.$gate,
                 ...($debug ? ['X-Assistant-Debug: 1'] : [])],
         ] + ($payload === null ? [] : [CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR)]));
         $response = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        if (! in_array($code, [200, 201], true) || $response === false) {
-            throw new RuntimeException("HTTP {$code} from {$method} {$path}.");
+        for ($attempt = 0; $attempt < 2 && $code === 429 && $retryAfter > 0 && $retryAfter <= 60; $attempt++) {
+            usleep($retryAfter * 1_000_000 + 500_000);
+            $retryAfter = 0;
+            $response = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         }
+        if (! in_array($code, [200, 201], true) || $response === false) {
+            $failedFields = is_string($response) ? array_keys(json_decode($response, true)['errors'] ?? []) : [];
+            throw new RuntimeException("HTTP {$code} from {$method} {$path}."
+                .($failedFields === [] ? '' : ' Invalid fields: '.implode(', ', $failedFields).'.'));
+        }
+
+        $wireMs = (float) curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000;
 
         return json_decode($response, true, flags: JSON_THROW_ON_ERROR);
     };
@@ -135,20 +154,19 @@ try {
             $conversation = $wire('POST', '', [])['conversation']['id'];
             $currentGroup = $group;
         }
-        $started = hrtime(true);
         $result = $wire('POST', '/'.$conversation.'/turns',
             ['query' => $query, 'search_profile' => $profile, 'answer_mode' => $row[3] ?? 'deterministic', 'limit' => 10,
                 ...(! empty($row[5]) ? ['semantic_policy' => $row[5]] : [])], debug: true);
-        $elapsed = round((hrtime(true) - $started) / 1e6, 3);
+        $elapsed = round($wireMs, 3);
         $trace = $result['diagnostics'];
         $stages = $trace['stages'];
-        $saved[$conversation][$result['turn_id']] = [$result['execution'], $result['natural_answer'],
-            ...($custom ? [$sourceIdentity($result)] : [])];
+        $saved[$conversation][$result['turn_id']] = [$result['execution'], $result['natural_answer'] ?? null,
+            ...($custom ? [$sourceIdentity($result)] : []), $result['conversation_answer'] ?? null];
         echo json_encode([
             'case' => $case, 'status' => $result['status'], 'elapsed_ms' => $elapsed,
             'cards' => array_column($result['sources'], 'artwork_id'), 'execution' => $result['execution'],
             ...($custom ? ['match_groups' => $sourceIdentity($result)] : []),
-            'answer' => $result['natural_answer'], 'llm_calls' => $trace['llm_calls'],
+            'answer' => $result['natural_answer'] ?? $result['conversation_answer'] ?? null, 'llm_calls' => $trace['llm_calls'],
             ...($custom ? ['details' => $trace, 'applied_query' => $result['applied_query'] ?? null] : []),
             'metrics' => array_intersect_key($stages, array_flip(['intent', 'query_understanding', 'dense', 'assistant_visibility',
                 'attribute_retrieval', 'qualification_window', 'qualification_window_expansion', 'semantic_qualification', 'rag_recheck',
@@ -167,7 +185,8 @@ try {
                 throw new RuntimeException('History or export omitted turns.');
             }
             foreach ($rows as $row) {
-                if ([$row['execution'], $row['natural_answer'], ...($custom ? [$sourceIdentity($row)] : [])] !== $turns[$row[$key]]
+                if ([$row['execution'], $row['natural_answer'] ?? null,
+                    ...($custom ? [$sourceIdentity($row)] : []), $row['conversation_answer'] ?? null] !== $turns[$row[$key]]
                     || isset($row['diagnostics'])) {
                     throw new RuntimeException('History or export changed the saved execution, answer or source groups, or exposed diagnostics.');
                 }

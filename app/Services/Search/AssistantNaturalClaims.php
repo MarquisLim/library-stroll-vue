@@ -83,7 +83,7 @@ final class AssistantNaturalClaims
         return array_values($claims);
     }
 
-    public function previous(string $query, string $action, string $source, Artwork $work, array $snapshot): array
+    public function previous(string $query, string $action, string $source, Artwork $work, array $snapshot, bool $expanded = false): array
     {
         $question = self::question($query);
         if ($action !== 'compare_previous' && in_array($question, ['credit', 'year'], true)) {
@@ -105,11 +105,14 @@ final class AssistantNaturalClaims
         }
         $ref = AssistantSavedSources::reference($work, $snapshot, 'f3', 'supported', qualification: $canonical);
         $claims = [];
+        if ($expanded && $question === 'general' && in_array($action, ['compare_previous', 'describe_previous'], true)) {
+            $claims[] = self::claim('visual_summary', 'observed', $source, $ref);
+        }
         foreach (['background_color' => self::COLORS, 'media' => self::FORMATS, 'object' => self::SUBJECTS] as $kind => $values) {
             if ($question !== 'general' && $question !== $kind) {
                 continue;
             }
-            if ($kind === 'object' && $action === 'compare_previous') {
+            if ($kind === 'object' && ($action === 'compare_previous' || $claims !== [] && $claims[0]['kind'] === 'visual_summary')) {
                 continue;
             }
             $structure = $kind === 'object'
@@ -146,7 +149,7 @@ final class AssistantNaturalClaims
     public static function comparison(array $claims): array
     {
         $result = [];
-        foreach (['background_color', 'media'] as $kind) {
+        foreach (['visual_summary', 'background_color', 'media'] as $kind) {
             $pair = array_values(array_filter($claims, fn ($claim) => $claim['kind'] === $kind));
             if (count($pair) === 2 && $pair[0]['sources'] !== $pair[1]['sources']) {
                 $result[] = ['kind' => $kind, 'values' => [$pair[0]['values'][0], $pair[1]['values'][0]],
@@ -156,6 +159,31 @@ final class AssistantNaturalClaims
         }
 
         return $result;
+    }
+
+    public static function technique(string $summary, bool $ru): ?string
+    {
+        $parts = preg_split('~[.!?;]+~u', AssistantSearchDiagnostics::redactSecrets($summary));
+        $patterns = [
+            ['albumen (?:photograph|print)', 'альбуминовая фотография', 'albumen photograph'],
+            ['pen and (?:black |brown )?ink|pen (?:drawing|sketch)', 'перо и чернила', 'pen and ink'],
+            ['woodblock print|woodcut', 'ксилография', 'woodblock print'],
+            ['etching', 'офорт', 'etching'],
+            ['watercolou?r', 'акварель', 'watercolor'],
+            ['oil (?:painting|on canvas|on panel|on paper)', 'масляная живопись', 'oil painting'],
+        ];
+        foreach ($parts as $part) {
+            if (preg_match('~\b(?:not|no|without|possibly|perhaps|may be|seems?|appears?|suggests?|не|без|возможно)\b~iu', $part)) {
+                continue;
+            }
+            foreach ($patterns as [$pattern, $russian, $english]) {
+                if (preg_match('~\b(?:'.$pattern.')\b~iu', $part)) {
+                    return $ru ? $russian : $english;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static function claim(string $kind, string $value, string $source, array $reference): array

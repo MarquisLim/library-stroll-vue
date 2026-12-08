@@ -91,10 +91,18 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     }
 
     let message = null
+    const conversation = data.conversation_answer
+    const conversationAnswer = informational && typeof conversation?.text === 'string'
+        && ['local', 'documentation', 'model'].includes(conversation.origin)
+        ? { origin: conversation.origin, text: conversation.text,
+            sources: Array.isArray(conversation.sources) ? conversation.sources.filter(source =>
+                typeof source?.title === 'string' && typeof source?.url === 'string'
+                && /^https:\/\/github\.com\/MarquisLim\/library-stroll-vue\/blob\/docker\/docs\/ru\/[a-z0-9-]+\.md$/.test(source.url)) : [] }
+        : null
     if (informational) {
         const { code, text } = data.reply ?? {}
         const valid = typeof code === 'string' && /^(ru|en)\.(greeting|thanks|capabilities|help|instructions|examples|unsupported_media|organize_media|out_of_scope)$/.test(code)
-        message = valid && typeof text === 'string' && text.trim() ? text : 'Ответ недоступен.'
+        message = conversationAnswer?.text ?? (valid && typeof text === 'string' && text.trim() ? text : 'Ответ недоступен.')
     } else if (status === 'clarification_required') {
         message = clarification(data.clarification_code)
     }
@@ -150,6 +158,7 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
     return { status, fragments, results: sources, sourceStatus: informational ? 'none' : sourceStatus, message,
         ...(typeof data.applied_query === 'string' ? { appliedQuery: data.applied_query } : {}),
         ...(naturalAnswer ? { naturalAnswer } : {}),
+        ...(conversationAnswer ? { conversationAnswer } : {}),
         ...(naturalAnswer && contextNotice ? { contextNotice } : {}),
         ...(english ? { locale: 'en' } : (/\p{Script=Cyrillic}/u.test(query) ? { locale: 'ru' } : {})),
         ...(possibleResults.length ? { possibleResults, possibleHeading: english ? 'Possible matches' : 'Возможные совпадения' } : {}),

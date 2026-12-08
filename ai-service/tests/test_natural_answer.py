@@ -72,6 +72,21 @@ def test_natural_answer_rejects_disabled_and_unauthorized_requests(planner, monk
     assert generate.call_count == 0
 
 
+def test_expanded_comparison_limits_a_single_offer_to_one_selection(planner):
+    client, generate = planner
+    generate.mock(return_value=httpx.Response(200, json={
+        "done": True, "response": json.dumps(PLAN), "prompt_eval_count": 200, "eval_count": 28,
+    }))
+    request = {**REQUEST, "action": "compare_previous", "count": 2, "offers": [
+        {"id": "c1", "sources": ["s1", "s2"], "kind": "visual_summary", "values": ["observed", "observed"]},
+    ]}
+
+    assert client.post(PATH, json=request, headers=HEADERS).json() == PLAN
+    schema = json.loads(generate.calls[0].request.content)["format"]
+    assert schema["properties"]["claims"]["maxItems"] == 1
+    assert schema["properties"]["claims"]["items"]["enum"] == ["c1"]
+
+
 def test_grounded_preset_leaves_planner_unavailable_without_opt_in(test_app, assistant_environment, mock_ollama):
     configured = Settings(ai_assistant_preset="grounded-v1", ai_service_enabled=True,
                           ai_service_api_key=HEADERS["X-AI-Service-Key"], _env_file=None)

@@ -13,7 +13,7 @@ class NaturalOffer(BaseModel):
 
     id: ClaimId
     sources: list[SourceRef] = Field(min_length=1, max_length=2)
-    kind: Literal["background_color", "media", "object", "relation", "color", "count", "credit", "year"]
+    kind: Literal["background_color", "media", "object", "relation", "color", "count", "credit", "year", "visual_summary"]
     values: list[Annotated[str, StringConstraints(min_length=1, max_length=16)]] = Field(min_length=1, max_length=2)
 
     @model_validator(mode="after")

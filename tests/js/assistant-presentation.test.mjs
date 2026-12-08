@@ -49,6 +49,19 @@ test('Auto uses the available open policy, while baseline omits it', () => {
     assert.equal(assistantPreferencePayload(registry, saved, true).semantic_policy, undefined)
     assert.equal(assistantPreferencePayload(server, { semantic_policy: 'unknown' }, true).semantic_policy, undefined)
     assert.deepEqual(assistantPreferencePayload(server, saved, false), {})
+    const unified = { ...server, auto: { semantic_policy: 'auto-v1', version: '1' } }
+    assert.equal(assistantPreferencePayload(unified, {}, true).semantic_policy, 'auto-v1')
+    assert.equal(assistantPreferencePayload(unified, saved, true).semantic_policy, 'open-v1')
+})
+
+test('restores a conversation reply and only links documented project sources', () => {
+    const title = 'What is RRF?'
+    const url = 'https://github.com/MarquisLim/library-stroll-vue/blob/docker/docs/ru/ai-stage-05-04-retrieval-fusion.md'
+    const response = ragReply({ result_status: 'informational', conversation_answer: {
+        text: 'Uses reciprocal ranks.', origin: 'documentation', sources: [{ title, url }, { title, url: 'javascript:alert(1)' }],
+    } }, true)
+    assert.equal(response.message, 'Uses reciprocal ranks.')
+    assert.deepEqual(response.conversationAnswer.sources, [{ title, url }])
 })
 
 test('migrates separate legacy open policy and preserves explicit server defaults', () => {

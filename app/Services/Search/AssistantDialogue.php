@@ -29,7 +29,7 @@ final class AssistantDialogue
     ) {}
 
     public function plan(string $query, Collection $recent, int $sequence, bool $exactTitle = false, bool $reliable = false,
-        bool $openSemantics = false): array
+        bool $openSemantics = false, bool $auto = false): array
     {
         $state = $recent->first()?->context_state ?? [];
         $plan = ['action' => 'clarify', 'classification' => null, 'reason' => null,
@@ -37,6 +37,12 @@ final class AssistantDialogue
         $query = AssistantQueryRules::withoutSpeaker($query);
         $text = trim(Str::squish($query), " \t.,!?…");
         $rule = $this->router->dialogueRule($query);
+        if ($auto && $rule === AssistantIntent::Capabilities) {
+            $conversation = app(AssistantConversationReply::class)->route($query, $recent->first());
+            if ($conversation !== null) {
+                return [...$plan, 'action' => 'informational', 'intent' => $rule, 'conversation' => $conversation];
+            }
+        }
         if ($rule !== null && ! in_array($rule, [AssistantIntent::SearchMedia, AssistantIntent::Clarify], true)) {
             return $this->intent($plan, $rule, $query);
         }
@@ -55,7 +61,8 @@ final class AssistantDialogue
         if (preg_match('/\b(?:похож\pL*|similar|like)\b/iu', $text) && ($positions !== [] || $deictic)) {
             return [...$plan, 'reason' => 'visual_similarity_unavailable'];
         }
-        if ($comparison || $filter || $quoted !== null || ($positions !== [] && ($ordinalContext || $about)) || ($deictic && $about)) {
+        if (($comparison && (! $auto || $plan['anchor'] !== null || $positions !== [] || $deictic)) || $filter || $quoted !== null
+            || ($positions !== [] && ($ordinalContext || $about)) || ($deictic && $about)) {
             $turn = preg_match('/\b(?:из (?:ответа|хода)|from (?:answer|turn))\s+(\d{1,4})\b/iu', $query, $match) ? (int) $match[1] : null;
 
             return [...$plan, 'action' => $comparison ? 'compare_previous' : ($filter ? 'filter_previous' : 'describe_previous'),
@@ -66,16 +73,25 @@ final class AssistantDialogue
             return $plan['theme'] === null ? [...$plan, 'reason' => 'missing_topic']
                 : [...$plan, 'action' => 'continue_search', 'intent' => AssistantIntent::Followup];
         }
+        if ($auto && $plan['theme'] !== null && ($refinement = AssistantHeadwear::refine($query, $plan['theme'], $sequence)) !== null) {
+            return [...$plan, ...$refinement, 'action' => 'refine_search', 'intent' => AssistantIntent::Followup,
+                'used_turn' => $plan['theme']['last']];
+        }
         $recovery = config('ai.assistant_query_recovery_enabled');
         $standaloneBackground = $recovery && $plan['theme'] === null && AssistantQueryRules::backgroundOnly($query);
         if (! $standaloneBackground && ($edit = AssistantSearchTopic::edit($query, $plan['theme'])) !== null) {
             if ($plan['theme'] === null) {
                 return [...$plan, 'reason' => 'missing_topic'];
             }
-            $theme = AssistantSearchTopic::apply($plan['theme'], $edit, $sequence);
+            $theme = isset($plan['theme']['catalog'])
+                ? $this->refineCatalog($plan['theme'], $edit, $sequence)
+                : AssistantSearchTopic::apply($plan['theme'], $edit, $sequence);
 
             return $theme === null ? [...$plan, 'reason' => 'ambiguous_refinement']
                 : [...$plan, 'action' => 'refine_search', 'intent' => AssistantIntent::Followup, 'used_turn' => $plan['theme']['last'], 'theme' => $theme, 'edit' => $edit];
+        }
+        if ($auto && ! $exactTitle && ($conversation = app(AssistantConversationReply::class)->route($query, $recent->first())) !== null) {
+            return [...$plan, 'action' => 'informational', 'conversation' => $conversation];
         }
         if ($deictic || $positions !== [] && $about || preg_match('/\A(?:только|лучше|вместо|убери|лишь|а если|only|instead|make (?:it|them)|remove (?:the|that)|preferably|what about a different)\b/iu', $text)) {
             return [...$plan, 'reason' => 'ambiguous_reference'];
@@ -84,7 +100,8 @@ final class AssistantDialogue
             $plan = $this->intent($plan, AssistantIntent::SearchMedia, $query);
         } elseif ($rule !== null) {
             $plan = $this->intent($plan, $rule, $query);
-        } elseif ($openSemantics && $this->router->explicitMediaSearch($query)) {
+        } elseif ($openSemantics && ($this->router->explicitMediaSearch($query)
+            || ($auto && ($this->router->independentRequest($query) || AssistantHeadwear::local($query) !== null)))) {
             $plan = $this->intent($plan, AssistantIntent::SearchMedia, $query);
         } else {
             $previousSubject = isset($plan['theme']['effective']) && ! ($recovery && $this->router->independentRequest($query))
@@ -105,6 +122,24 @@ final class AssistantDialogue
         }
 
         return $plan;
+    }
+
+    private function refineCatalog(array $theme, array $edit, int $sequence): ?array
+    {
+        $catalog = $theme['catalog'];
+        $base = $theme['catalog_visual_topic'] ?? AssistantSearchTopic::start($catalog['visual'], $theme['start']);
+        $updated = $catalog['visual'] === '' && $edit['value'] !== null
+            ? AssistantSearchTopic::start($edit['value'], $sequence) : AssistantSearchTopic::apply($base, $edit, $sequence);
+        if ($updated === null) {
+            return null;
+        }
+        $catalog['visual'] = $updated['effective'];
+        $theme['effective'] = $theme['original'].' · '.$updated['effective'];
+        $theme['last'] = $sequence;
+        $theme['catalog_visual_topic'] = $updated;
+        $theme['catalog'] = $catalog;
+
+        return $theme;
     }
 
     private function intent(array $plan, AssistantIntent $intent, string $query): array
@@ -165,6 +200,7 @@ final class AssistantDialogue
             $work = $works->get($card['id']);
             $snapshot = $work === null ? null : $this->facts->snapshot($work);
             if ($snapshot === null || $card['revision'] === null || ! hash_equals($card['revision'], $snapshot['revision'])
+                || (isset($card['catalog']) && ! app(AssistantCatalogSearch::class)->currentIds($card['catalog'], collect([$card['id']]))->containsStrict($card['id']))
                 || (isset($card['evidence_version']) && (! hash_equals($card['evidence_sha256'], AssistantCanonicalEvidence::compactDigest(
                     AssistantCanonicalEvidence::fingerprint(AssistantCanonicalEvidence::snapshot($work, $snapshot, $card['evidence_version']))))
                     || ! hash_equals($card['fact_sha256'], hash('sha256', $snapshot['facts'][$card['fact_ref']]['value'] ?? ''))))) {
@@ -206,12 +242,20 @@ final class AssistantDialogue
             $result['sources'][] = ['source_ref' => $source, ...AssistantArtworkSearch::card($work)];
             $result['answer'][] = ['source_ref' => $source, 'fact_ref' => $ref, 'text' => $this->facts->render($ref, $facts[$ref]['value'], query: $query)];
             $result['references'][] = AssistantSavedSources::reference($work, $snapshot, $ref);
+            if (isset($card['catalog'])) {
+                $result['references'][array_key_last($result['references'])]['catalog'] = $card['catalog'];
+            }
             if (AssistantNaturalClaims::enabled($answerMode)) {
-                $offers = app(AssistantNaturalClaims::class)->previous($query, $plan['action'], $source, $work, $snapshot);
+                $offers = app(AssistantNaturalClaims::class)->previous($query, $plan['action'], $source, $work, $snapshot,
+                    expanded: $execution?->options->auto ?? false);
                 $result['natural_claims'] = [...($result['natural_claims'] ?? []), ...$offers];
             }
         }
         AssistantSearchDiagnostics::current()?->stage('previous_sources', $started, count($plan['resolved'] ?? []));
+        if ($execution?->options->auto && $plan['reason'] === 'details_limited'
+            && array_any($result['natural_claims'] ?? [], fn ($claim) => $claim['kind'] === 'visual_summary')) {
+            $plan['reason'] = null;
+        }
 
         return $result['answer'] === [] ? $this->empty('insufficient_evidence', $plan, 'details_limited') : $result;
     }

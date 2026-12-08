@@ -43,13 +43,19 @@ class AssistantSavedSources
 
         $visible ??= $this->search->visible(collect(array_column($references, 'artwork_id'))->unique(), $user, withMetadata: true);
         $visible = $visible->keyBy('id');
+        $catalogMatches = [];
+        foreach (collect($references)->filter(fn ($ref) => isset($ref['catalog']))
+            ->groupBy(fn ($ref) => json_encode($ref['catalog'], JSON_THROW_ON_ERROR)) as $key => $group) {
+            $catalogMatches[$key] = app(AssistantCatalogSearch::class)->currentIds($group->first()['catalog'], $group->pluck('artwork_id'));
+        }
         $snapshots = [];
         $qualifications = [];
         $resolved = [];
         foreach ($references as $ref) {
             $id = $ref['artwork_id'];
             $artwork = $visible->get($id);
-            if ($artwork === null) {
+            if ($artwork === null || (isset($ref['catalog'])
+                && ! $catalogMatches[json_encode($ref['catalog'], JSON_THROW_ON_ERROR)]->containsStrict($id))) {
                 continue;
             }
             $snapshot = $snapshots[$id] ??= $this->context->snapshot($artwork);
@@ -72,7 +78,8 @@ class AssistantSavedSources
                 && (! $pinned || hash_equals(self::snapshotHash($snapshot), $ref['snapshot_sha256']))) {
                 $reference = self::reference($artwork, $snapshot, $ref['fact_ref'], $ref['match'] ?? null, $pinned,
                     qualification: $proof === [] ? null : $qualification);
-                $resolved[$this->key($ref)] = ['reference' => $reference, 'artwork' => $artwork, 'fact' => $fact, ...$proof];
+                $resolved[$this->key($ref)] = ['reference' => $reference + array_intersect_key($ref, ['catalog' => true]),
+                    'artwork' => $artwork, 'fact' => $fact, ...$proof];
             }
         }
 
@@ -90,7 +97,7 @@ class AssistantSavedSources
         $sources = [];
         $invalidated = [];
         foreach ($references as $ref) {
-            if (is_int($ref['artwork_id'] ?? null) && (isset($ref['snapshot_sha256']) || array_key_exists('evidence_version', $ref))
+            if (is_int($ref['artwork_id'] ?? null) && (isset($ref['snapshot_sha256']) || isset($ref['catalog']) || array_key_exists('evidence_version', $ref))
                 && ! isset($resolved[$this->key($ref) ?? ''])) {
                 $invalidated[$ref['artwork_id']] = true;
             }
@@ -184,7 +191,7 @@ class AssistantSavedSources
             abort_unless(isset($scopedIds[$id]), 409, 'Sources changed during processing.');
         }
 
-        $pinned = collect($references)->filter(fn ($ref) => isset($ref['evidence_version']))->keyBy('artwork_id');
+        $pinned = collect($references)->filter(fn ($ref) => isset($ref['evidence_version']) || isset($ref['catalog']))->keyBy('artwork_id');
 
         return $remember ? array_map(fn ($source) => [
             'id' => $source['artwork_id'],
@@ -192,7 +199,7 @@ class AssistantSavedSources
             'ref' => $source['source_ref'],
             ...array_intersect_key($source, ['match_group' => true]),
             ...array_intersect_key($pinned->get($source['artwork_id'], []),
-                ['evidence_version' => true, 'evidence_sha256' => true, 'fact_ref' => true, 'fact_sha256' => true]),
+                ['evidence_version' => true, 'evidence_sha256' => true, 'fact_ref' => true, 'fact_sha256' => true, 'catalog' => true]),
         ], $result['sources']) : [];
     }
 
@@ -215,9 +222,15 @@ class AssistantSavedSources
             || ! array_all(['evidence_sha256', 'full_fact_sha256'], fn ($key) => AssistantCanonicalEvidence::validCompactDigest($ref[$key] ?? null)))) {
             return null;
         }
+        if (isset($ref['catalog']) && (! is_array($ref['catalog'])
+            || ! in_array($ref['catalog']['kind'] ?? null, AssistantCatalogSearch::FIELDS, true)
+            || (! is_string($ref['catalog']['value'] ?? null) && ! is_int($ref['catalog']['value'] ?? null)))) {
+            return null;
+        }
 
         return implode(':', [$ref['artwork_id'], $ref['fact_ref'], $ref['revision_hash'], $ref['fact_sha256'], $ref['snapshot_sha256'] ?? '',
-            $ref['evidence_version'] ?? '', $ref['evidence_sha256'] ?? '', $ref['full_fact_sha256'] ?? '']);
+            $ref['evidence_version'] ?? '', $ref['evidence_sha256'] ?? '', $ref['full_fact_sha256'] ?? '',
+            isset($ref['catalog']) ? json_encode($ref['catalog'], JSON_THROW_ON_ERROR) : '']);
     }
 
     private static function snapshotHash(array $snapshot): string

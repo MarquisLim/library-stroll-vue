@@ -88,8 +88,16 @@ const summary = computed(() => {
         <div class="min-w-0 flex-1 pt-1 sm:pt-2" :lang="language">
             <div v-if="summary" role="status" class="flex items-center gap-2 text-sm font-semibold leading-relaxed sm:text-base">
                 <span v-if="reply.status === 'pending'" class="loading loading-spinner loading-xs shrink-0 text-primary" aria-hidden="true"></span>
-                <p>{{ summary }}</p>
+                <p class="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]" :class="{ 'font-normal': reply.conversationAnswer }">{{ summary }}</p>
             </div>
+            <div v-if="reply.conversationAnswer?.origin === 'model'" class="mt-1 text-xs text-base-content/65">
+                {{ en ? 'General knowledge · model answer' : 'Общие знания · ответ модели' }}
+            </div>
+            <p v-for="source in reply.conversationAnswer?.sources ?? []" :key="source.url" class="mt-1 text-sm">
+                <a :href="source.url" class="link link-primary inline-flex min-h-11 items-center" target="_blank" rel="noopener noreferrer">
+                    {{ source.title }}
+                </a>
+            </p>
             <p v-if="reply.appliedQuery" class="mt-2 text-sm text-base-content/80 [overflow-wrap:anywhere]">
                 {{ en ? 'Searched with the updated conditions' : 'Поиск с уточнёнными условиями' }} · {{ reply.appliedQuery }}
                 <span class="block">{{ en ? 'Start a new chat for an independent search.' : 'Для отдельного поиска начните новый чат.' }}</span>

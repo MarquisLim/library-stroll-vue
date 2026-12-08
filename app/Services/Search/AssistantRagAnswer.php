@@ -35,17 +35,10 @@ class AssistantRagAnswer
         $parseFailure = null;
         $options = $execution?->options ?? new AssistantProfileOptions;
         $adaptivePlan = null;
-        if ($options->openSemantics) {
-            $started = hrtime(true);
-            $adaptivePlan = app(AssistantAdaptiveUnderstanding::class)->plan($query, $options->naturalMode !== 'deterministic');
+        if ($execution?->options->openSemantics) {
+            $adaptivePlan = $this->openPlan($query, $execution);
             $structure = $adaptivePlan['structure'];
             $structureAttempted = true;
-            $execution?->adaptivePlan($adaptivePlan, AssistantSearchDiagnostics::ms($started));
-            $execution?->parsed($structure, $adaptivePlan['method']);
-            AssistantSearchDiagnostics::current()?->queryUnderstanding($query, ['method' => $adaptivePlan['method'],
-                'validation' => $structure === null ? 'rejected' : 'valid', 'structure' => $structure, 'llm_calls' => $adaptivePlan['calls'],
-                'fallback_reason' => $adaptivePlan['issue'], 'attempts' => $adaptivePlan['attempts'],
-                'canonical' => AssistantSearchDiagnostics::publicText($adaptivePlan['canonical'], 160)], $started);
         }
         $fusion = $options->attributeFusion;
         $attribute = $fusion !== null
@@ -95,6 +88,22 @@ class AssistantRagAnswer
             parseFailure: $parseFailure, execution: $execution);
     }
 
+    private function openPlan(string $query, AssistantSearchExplanation $execution): array
+    {
+        $started = hrtime(true);
+        $options = $execution->options;
+        $plan = app(AssistantAdaptiveUnderstanding::class)->plan($query,
+            $options->auto || $options->naturalMode !== 'deterministic', precise: $options->auto);
+        $execution->adaptivePlan($plan, AssistantSearchDiagnostics::ms($started));
+        $execution->parsed($plan['structure'], $plan['method']);
+        AssistantSearchDiagnostics::current()?->queryUnderstanding($query, ['method' => $plan['method'],
+            'validation' => $plan['structure'] === null ? 'rejected' : 'valid', 'structure' => $plan['structure'], 'llm_calls' => $plan['calls'],
+            'fallback_reason' => $plan['issue'], 'attempts' => $plan['attempts'],
+            'canonical' => AssistantSearchDiagnostics::publicText($plan['canonical'], 160)], $started);
+
+        return $plan;
+    }
+
     public function previous(string $query, int $limit, User $user, array $scope): array
     {
         $trace = AssistantSearchDiagnostics::current();
@@ -140,13 +149,15 @@ class AssistantRagAnswer
         return $works->isEmpty() ? null : compact('works', 'visual', 'structure', 'started');
     }
 
-    public function title(array $named, int $limit, User $user, AssistantSearchExplanation $execution): array
+    public function title(array $named, int $limit, User $user, AssistantSearchExplanation $execution, bool $recordBranch = true): array
     {
         ['works' => $works, 'visual' => $visual, 'structure' => $structure, 'started' => $started] = $named;
         $trace = AssistantSearchDiagnostics::current();
-        $execution->branch('exact_title', $started);
-        $execution->candidates($works->count());
-        $trace?->stage('exact_title', $started, $works->count());
+        if ($recordBranch) {
+            $execution->branch('exact_title', $started);
+            $execution->candidates($works->count());
+            $trace?->stage('exact_title', $started, $works->count());
+        }
         if ($visual !== null) {
             $execution->parsed($structure, 'rules');
 
@@ -164,6 +175,68 @@ class AssistantRagAnswer
         }
 
         return $this->result('ok', $answers, $cards, $refs, []) + ['natural_claims' => $claims];
+    }
+
+    public function catalog(array $filter, int $limit, User $user, array $excluded, AssistantSearchExplanation $execution): array
+    {
+        $started = hrtime(true);
+        $candidate = app(AssistantCatalogSearch::class)->candidates($filter, $user, $excluded);
+        $works = $candidate['works'];
+        $execution->branch('catalog', $started, method: $filter['kind']);
+        $execution->candidates($works->count());
+        AssistantSearchDiagnostics::current()?->stage('catalog', $started, $works->count(), ['field' => $filter['kind']]);
+        if ($works->isEmpty()) {
+            return $this->result($candidate['ambiguous'] ? 'clarification_required' : 'no_results',
+                [], collect(), [], [], keepEmptyStatus: true) + ['catalog_ambiguous' => $candidate['ambiguous']];
+        }
+        if ($filter['visual'] === '') {
+            $result = $this->title(['works' => $works, 'visual' => null, 'structure' => null, 'started' => $started],
+                $limit, $user, $execution, recordBranch: false);
+            if ($filter['kind'] !== 'title') {
+                unset($result['natural_claims']); // A title identifies the cited card. It is not the matching predicate.
+            }
+        } else {
+            $parse = $this->openPlan($filter['visual'], $execution);
+            if ($parse['structure'] === null) {
+                $unavailable = in_array($parse['issue'], ['timeout', 'service_unavailable', 'transport_failure'], true);
+
+                return $this->semanticEmpty($unavailable ? 'query_processing_unavailable' : 'query_processing_failed',
+                    'structure_'.$parse['issue']);
+            }
+            $result = $this->compose($filter['visual'], $limit, $user, $works,
+                structure: $parse['structure'], structureAttempted: true, execution: $execution);
+        }
+        $pin = fn (array $ref) => [...$ref, 'catalog' => $candidate['filter']];
+        $result['references'] = array_map($pin, $result['references']);
+        $result['scope'] = array_map($pin, $result['scope']);
+        foreach ($result['natural_claims'] ?? [] as $index => $claim) {
+            $result['natural_claims'][$index]['refs'] = array_map($pin, $claim['refs']);
+        }
+
+        return $this->fitCatalogReferences($result) + ['catalog_identity' => $candidate['filter']['value']];
+    }
+
+    private function fitCatalogReferences(array $result): array
+    {
+        $budget = (int) config('ai.assistant_history.max_reference_bytes');
+        $references = $result['references'];
+        while (strlen(json_encode($references, JSON_THROW_ON_ERROR)) > $budget && $references !== []) {
+            array_pop($references);
+        }
+        if ($references === $result['references']) {
+            return $result;
+        }
+        $ids = array_column($references, 'artwork_id');
+        $sources = array_values(array_filter($result['sources'], fn ($source) => in_array($source['artwork_id'], $ids, true)));
+        $kept = array_column($sources, 'source_ref');
+        AssistantSearchDiagnostics::current()?->stage('catalog_reference_budget', hrtime(true), count($kept));
+
+        return [...$result, 'references' => $references, 'sources' => $sources,
+            'answer' => array_values(array_filter($result['answer'], fn ($answer) => in_array($answer['source_ref'], $kept, true))),
+            'scope' => array_values(array_filter($result['scope'], fn ($ref) => in_array($ref['artwork_id'], $ids, true))),
+            'natural_claims' => array_values(array_filter($result['natural_claims'] ?? [],
+                fn ($claim) => array_diff($claim['sources'], $kept) === [])),
+        ];
     }
 
     public static function payload(array $result): array
@@ -234,7 +307,9 @@ class AssistantRagAnswer
                         $trace?->stage('qualification_window_expansion', $expanding, count($extra));
                     }
                     $trace?->stage('semantic_qualification', $started, count($decisions), ['admitted_count' => count($admitted)]);
-                    if ($adaptive && $execution->options->naturalMode === 'planned' && $version === AssistantCanonicalEvidence::SUMMARY) {
+                    if ($adaptive && ($execution->options->auto || $execution->options->naturalMode === 'planned')
+                        && $version === AssistantCanonicalEvidence::SUMMARY
+                        && (! $execution->options->auto || AssistantHeadwear::kind($query) === null)) {
                         $decisions = app(AssistantAdaptiveEvidence::class)->inspect($query, $structure, $qualificationSnapshots, $decisions, $execution);
                         $admitted = $this->qualification->admitted($decisions, $snapshots);
                     }

@@ -25,7 +25,9 @@ export function assistantPreferencePayload(registry, stored, enabled) {
     if (!enabled) return {}
     return {
         ...Object.fromEntries(Object.entries(resolveAssistantPreferences(registry, stored)).filter(([, id]) => id !== null)),
-        ...(resolveSemanticPolicy(registry, stored?.semantic_policy) ? { semantic_policy: 'open-v1' } : {}),
+        ...(resolveSemanticPolicy(registry, stored?.semantic_policy) ? {
+            semantic_policy: stored?.semantic_policy == null && registry?.auto?.semantic_policy === 'auto-v1' ? 'auto-v1' : 'open-v1',
+        } : {}),
     }
 }
 
@@ -90,7 +92,10 @@ export function useAssistantPreferences(registry, userId, enabled) {
         } else if (field === 'baseline' && registry.value?.server_preset?.id === 'grounded-v1') {
             save({ search_profile: null, answer_mode: null, semantic_policy: 'strict' })
         } else if (field === 'semantic_policy') {
-            if (registry.value?.open_semantics === true && ['open-v1', 'strict'].includes(id)) {
+            if (id === 'auto-v1' && registry.value?.auto?.semantic_policy === id) {
+                const { semantic_policy, ...rest } = stored.value
+                save(rest)
+            } else if (registry.value?.open_semantics === true && ['open-v1', 'strict'].includes(id)) {
                 save({ ...stored.value, semantic_policy: id })
             }
         } else if (Object.hasOwn(fields, field) && (id === null || availableProfiles(registry.value, field).some(entry => entry.id === id))) {

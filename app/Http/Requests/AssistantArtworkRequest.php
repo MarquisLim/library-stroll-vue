@@ -49,7 +49,7 @@ class AssistantArtworkRequest extends FormRequest
                 'payload.search_profile' => ['sometimes', 'bail', 'required', 'string', Rule::in($profiles->availableIds('search'))],
                 'payload.answer_mode' => ['sometimes', 'bail', 'required', 'string', Rule::in($profiles->availableIds('answer'))],
                 'payload.semantic_policy' => ['sometimes', 'bail', 'required', 'string',
-                    Rule::in($profiles->openSemanticsAvailable() ? ['open-v1'] : [])],
+                    Rule::in($profiles->openSemanticsAvailable() ? ['open-v1', 'auto-v1'] : [])],
             ] : []),
         ];
     }

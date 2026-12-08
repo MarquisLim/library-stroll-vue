@@ -20,7 +20,8 @@ const panel = ref(null)
 let opener
 const search = computed(() => availableProfiles(props.registry, 'search_profile'))
 const auto = computed(() => props.explicit?.search_profile !== null
-    && !search.value.some(entry => entry.id === props.explicit?.search_profile))
+    && !search.value.some(entry => entry.id === props.explicit?.search_profile)
+    && (!props.registry?.auto || props.explicit?.semantic_policy == null))
 const answers = computed(() => availableProfiles(props.registry, 'answer_mode'))
 const ordinary = computed(() => search.value.filter(entry => ['hybrid', 'dense', 'lexical'].includes(entry.id)))
 const research = computed(() => search.value.filter(entry => ['intelligent', 'attribute_rrf'].includes(entry.id)))
@@ -141,8 +142,9 @@ function select(field, value) {
                                     </button>
                                     <label v-if="registry?.open_semantics" class="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
                                         {{ en ? 'Query understanding and qualification' : 'Разбор и квалификация' }}
-                                        <select class="select select-sm max-w-full min-h-11" :value="explicit?.semantic_policy ?? 'open-v1'"
+                                        <select class="select select-sm max-w-full min-h-11" :value="explicit?.semantic_policy ?? registry.auto?.semantic_policy ?? 'open-v1'"
                                                 @change="select('semantic_policy', $event.target.value)">
+                                            <option v-if="registry.auto" value="auto-v1">Auto</option>
                                             <option value="open-v1">{{ en ? 'Open understanding' : 'Расширенный разбор' }}</option>
                                             <option value="strict">{{ en ? 'Strict qualification' : 'Строгая квалификация' }}</option>
                                         </select>

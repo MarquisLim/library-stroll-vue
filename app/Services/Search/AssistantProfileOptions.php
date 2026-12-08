@@ -10,13 +10,17 @@ final readonly class AssistantProfileOptions
 
     public ?array $preset;
 
+    public bool $openSemantics;
+
     public function usesGroundedVersion(string $version): bool
     {
         return ($this->preset['id'] ?? null) === 'grounded-v1' && version_compare($this->preset['version'], $version, '>=');
     }
 
-    public function __construct(public ?string $search = null, public ?string $answer = null, public bool $openSemantics = false)
+    public function __construct(public ?string $search = null, public ?string $answer = null, bool $openSemantics = false,
+        public bool $auto = false)
     {
+        $this->openSemantics = $openSemantics || $auto;
         $this->preset = config('ai.assistant_preset');
         $this->attributeFusion = match ($search) {
             'intelligent' => 'reserve',
