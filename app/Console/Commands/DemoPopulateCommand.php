@@ -9,6 +9,7 @@ use App\Services\DemoContent\ContentItem;
 use App\Services\DemoContent\DatasetIntegrity;
 use App\Services\DemoContent\DemoImporter;
 use App\Services\DemoContent\DemoProfiles;
+use App\Services\DemoContent\ExpandedCorpusManifest;
 use App\Services\DemoContent\Manifest;
 use App\Services\DemoContent\SourceHttp;
 use App\Services\DemoContent\SourceRegistry;
@@ -20,7 +21,7 @@ use InvalidArgumentException;
 
 class DemoPopulateCommand extends Command
 {
-    protected $signature = 'demo:populate {--preset=balanced} {--images=600} {--videos=20} {--authors=45} {--source=} {--seed=42} {--batch=25} {--dry-run} {--resume} {--verify} {--recheck-skipped} {--repair-media} {--approved-manifest=} {--approval-sha256=}';
+    protected $signature = 'demo:populate {--preset=balanced} {--images=600} {--videos=20} {--authors=45} {--source=} {--seed=42} {--batch=25} {--dry-run} {--resume} {--verify} {--recheck-skipped} {--repair-media} {--approved-manifest=} {--approval-sha256=} {--start=0} {--take=50} {--extend-approved}';
 
     protected $description = 'Populate a reproducible licensed demo catalog without AI processing';
 
@@ -29,16 +30,28 @@ class DemoPopulateCommand extends Command
         return $record->is_demo && ($record->metadata['dataset_seed'] ?? null) === $seed && ($record->metadata['dataset_preset'] ?? 'balanced') === $this->option('preset');
     }
 
-    private function importVisionPilot(Manifest $manifests, DemoImporter $importer, DemoProfiles $profiles, array $categories): int
+    private function importApproved(Manifest $manifests, DemoImporter $importer, DemoProfiles $profiles, array $categories): int
     {
         $source = (string) $this->option('approved-manifest');
         $sha = strtolower((string) $this->option('approval-sha256'));
+        $preset = (string) $this->option('preset');
+        $expanded = ExpandedCorpusManifest::supports($preset);
         try {
-            $entries = app(VisionPilotManifest::class)->approved($source, $sha);
+            $entries = $expanded ? app(ExpandedCorpusManifest::class)->approved($source, $sha, $preset)
+                : app(VisionPilotManifest::class)->approved($source, $sha);
         } catch (InvalidArgumentException|\JsonException|\TypeError) {
-            $this->error('A complete manifest and its explicitly approved SHA-256 are required.');
+            $this->error('A valid manifest and its explicitly approved SHA-256 are required.');
 
             return self::INVALID;
+        }
+        $receipt = $expanded ? array_map(fn ($entry) => hash('sha256', json_encode($entry, JSON_THROW_ON_ERROR)), $entries) : [];
+        if ($expanded) {
+            $entries = array_slice($entries, (int) $this->option('start'), (int) $this->option('take'), preserve_keys: true);
+            if ($entries === []) {
+                $this->error('The requested batch contains no manifest entries.');
+
+                return self::INVALID;
+            }
         }
 
         $root = config('demo_content.root');
@@ -51,20 +64,33 @@ class DemoPopulateCommand extends Command
         }
 
         try {
-            $seed = VisionPilotManifest::SEED;
+            $seed = $expanded ? ExpandedCorpusManifest::SEED : VisionPilotManifest::SEED;
             $authors = (int) $this->option('authors');
-            $path = $manifests->path($seed, VisionPilotManifest::PRESET);
+            $path = $manifests->path($seed, $preset);
             $state = is_file($path) ? json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR)
-                : ['seed' => $seed, 'preset' => VisionPilotManifest::PRESET, 'approved_sha256' => $sha,
-                    'authors' => $authors, 'entries' => []];
-            if (($state['approved_sha256'] ?? null) !== $sha || ($state['authors'] ?? null) !== $authors) {
-                $this->error('The previous pilot checkpoint requires the same manifest and author count.');
+                : ['seed' => $seed, 'preset' => $preset, 'approved_sha256' => $sha,
+                    'authors' => $authors, 'entries' => [], ...($expanded ? ['approved_entries' => $receipt] : [])];
+            if (($state['authors'] ?? null) !== $authors || ! isset($state['approved_sha256'])) {
+                $this->error('The previous checkpoint requires the same author count and approval.');
 
                 return self::FAILURE;
             }
+            if ($state['approved_sha256'] !== $sha) {
+                $old = $state['approved_entries'] ?? [];
+                if (! $expanded || ! $this->option('extend-approved') || $old === []
+                    || count($receipt) <= count($old) || array_slice($receipt, 0, count($old), preserve_keys: true) !== $old) {
+                    $this->error('A new approval may append candidates while preserving the previous manifest entries and order.');
+
+                    return self::FAILURE;
+                }
+                $state['previous_approvals'][] = $state['approved_sha256'];
+                $state['approved_sha256'] = $sha;
+                $state['approved_entries'] = $receipt;
+            }
             $manifests->save($path, $state);
-            config(['demo_content.active_preset' => VisionPilotManifest::PRESET]);
+            config(['demo_content.active_preset' => $preset]);
             $users = $profiles->prepare($authors, $seed, $categories);
+            $batch = [];
             foreach ($entries as $key => $entry) {
                 $item = new ContentItem(...$entry['item']);
                 $previous = ArtworkImport::query()->where('source', $item->source)->where('external_id', $item->external_id)->first();
@@ -77,18 +103,19 @@ class DemoPopulateCommand extends Command
                 } else {
                     $owner = $users[hexdec(substr(hash('sha256', $key), 0, 7)) % count($users)];
                     try {
-                        $result = $importer->import($item, $owner, $entry['category'], $seed, $entry['sha256']);
+                        $cache = $expanded ? ExpandedCorpusManifest::cached($source, $entry['sha256']) : null;
+                        $result = $importer->import($item, $owner, $entry['category'], $seed, $entry['sha256'], $cache);
                     } catch (\Throwable) {
                         $result = ['status' => 'failed'];
                     }
                 }
-                $state['entries'][$key] = $result;
+                $state['entries'][$key] = $batch[$key] = $result;
                 $manifests->save($path, $state);
             }
-            $counts = array_count_values(array_column($state['entries'], 'status'));
+            $counts = array_count_values(array_column($batch, 'status'));
             $this->line(json_encode($counts, JSON_THROW_ON_ERROR));
 
-            return ($counts['imported'] ?? 0) === 50 ? self::SUCCESS : self::FAILURE;
+            return ($counts['imported'] ?? 0) === count($entries) ? self::SUCCESS : self::FAILURE;
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -108,7 +135,8 @@ class DemoPopulateCommand extends Command
 
             return self::INVALID;
         }
-        foreach (['images' => [0, 5000], 'videos' => [0, 100], 'authors' => [1, 100], 'batch' => [1, 100], 'seed' => [0, 2147483647]] as $key => [$min,$max]) {
+        foreach (['images' => [0, 5000], 'videos' => [0, 100], 'authors' => [1, 100], 'batch' => [1, 100], 'seed' => [0, 2147483647],
+            'start' => [0, 1000], 'take' => [1, 200]] as $key => [$min,$max]) {
             $value = filter_var($this->option($key), FILTER_VALIDATE_INT);
             if ($value === false || $value < $min || $value > $max) {
                 $this->error("Invalid $key");
@@ -133,7 +161,7 @@ class DemoPopulateCommand extends Command
                 return self::INVALID;
             }
             if (! $this->option('dry-run')) {
-                return $this->importVisionPilot($manifests, $importer, $profiles, $categories);
+                return $this->importApproved($manifests, $importer, $profiles, $categories);
             }
             if ($this->option('approved-manifest') || $this->option('approval-sha256')) {
                 try {
@@ -144,6 +172,34 @@ class DemoPopulateCommand extends Command
                     return self::INVALID;
                 }
                 $this->info('Manifest integrity and quota checks passed.');
+            }
+        } elseif (ExpandedCorpusManifest::supports((string) $this->option('preset'))) {
+            $preset = (string) $this->option('preset');
+            $image = $preset === ExpandedCorpusManifest::IMAGE;
+            if ($seed !== ExpandedCorpusManifest::SEED || (int) $this->option('images') !== ($image ? 1000 : 0)
+                || (int) $this->option('videos') !== ($image ? 0 : 20)
+                || $this->option('source') || $this->option('repair-media') || $this->option('recheck-skipped')) {
+                $this->error('Use the expansion seed and the corresponding 1000-image or 20-video target.');
+
+                return self::INVALID;
+            }
+            if (! $this->option('dry-run')) {
+                return $this->importApproved($manifests, $importer, $profiles, $categories);
+            }
+            try {
+                $manifest = (string) $this->option('approved-manifest');
+                $digest = (string) $this->option('approval-sha256');
+                $entries = app(ExpandedCorpusManifest::class)->approved($manifest, strtolower($digest), $preset);
+                $counts = array_count_values(array_column($entries, 'category'));
+                $this->table(['Тема', 'Проверено', 'Квота'], array_map(
+                    fn ($key, $theme) => [$theme['label'], $counts[$key] ?? 0, $theme['quota']], array_keys($categories), $categories));
+                $this->info(count($entries).' manifest entries validated. Dry run.');
+
+                return self::SUCCESS;
+            } catch (InvalidArgumentException|\JsonException|\TypeError) {
+                $this->error('Manifest validation failed.');
+
+                return self::INVALID;
             }
         } elseif ($this->option('approved-manifest') || $this->option('approval-sha256')) {
             $this->error('Manifest approval is supported only for the Vision pilot.');

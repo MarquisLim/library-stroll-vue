@@ -11,9 +11,11 @@ use App\Services\AiService\ArtworkIndexingService;
 use App\Services\DemoContent\ContentItem;
 use App\Services\DemoContent\DemoImporter;
 use App\Services\DemoContent\DemoProfiles;
+use App\Services\DemoContent\ExpandedCorpusManifest;
 use App\Services\DemoContent\Manifest;
 use App\Services\DemoContent\MediaUrlPolicy;
 use App\Services\DemoContent\SourceHttp;
+use App\Services\DemoContent\SourceDescription;
 use App\Services\DemoContent\SourceRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
@@ -80,6 +82,95 @@ class DemoContentTest extends TestCase
         $u->forceFill(['is_demo' => true])->save();
 
         return $u;
+    }
+
+    public function test_expansion_dry_run_checks_hash_and_does_not_import_or_dispatch(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $manifest = config('demo_content.root').'/expansion.json';
+        $item = $this->item();
+        app(Manifest::class)->save($manifest, ['version' => 2, 'preset' => ExpandedCorpusManifest::IMAGE,
+            'seed' => ExpandedCorpusManifest::SEED, 'approval' => 'pending', 'media_type' => 'image',
+            'entries' => ['met:123' => ['item' => (array) $item, 'category' => 'mountains', 'query' => 'mountain landscape',
+                'sha256' => str_repeat('a', 64), 'dhash' => str_repeat('a', 16), 'indexing_permission' => 'pending',
+                'original_available' => true]]]);
+        $options = ['--preset' => ExpandedCorpusManifest::IMAGE, '--seed' => ExpandedCorpusManifest::SEED,
+            '--images' => 1000, '--videos' => 0, '--approved-manifest' => $manifest];
+        $this->artisan('demo:populate', $options + ['--approval-sha256' => str_repeat('f', 64)])->assertExitCode(2);
+        $this->artisan('demo:populate', $options + ['--approval-sha256' => hash_file('sha256', $manifest), '--dry-run' => true])
+            ->assertSuccessful();
+        $this->assertDatabaseCount('artworks', 0);
+        $this->assertDatabaseCount('artwork_imports', 0);
+        Http::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_expansion_reuses_only_hash_verified_bytes_and_checks_text_rights_separately(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $root = config('demo_content.root');
+        File::ensureDirectoryExists($root);
+        $source = $root.'/input.png';
+        file_put_contents($source, $this->image());
+        $sha = hash_file('sha256', $source);
+        app(ExpandedCorpusManifest::class)->cache($root.'/review.json', $sha, $source);
+        $cache = ExpandedCorpusManifest::cached($root.'/review.json', $sha);
+        [$unlicensed, $fact] = SourceDescription::capture('<p>A source note</p>', 'description', 'https://example.test/record', 'en');
+        $this->assertNull($unlicensed);
+        $this->assertTrue($fact['available']);
+        $this->assertSame('unverified', $fact['reuse']);
+        [$text, $fact] = SourceDescription::capture('<p>Mountain study.</p><script>ignored</script>',
+            'description', 'https://example.test/record', 'en', 'CC0');
+        config(['demo_content.active_preset' => ExpandedCorpusManifest::IMAGE]);
+        $item = $this->item(['original_description' => $text, 'original_metadata' => ['description_provenance' => $fact]]);
+        $result = app(DemoImporter::class)->import($item, $this->owner(), 'mountains', ExpandedCorpusManifest::SEED, $sha, $cache);
+        $this->assertSame('imported', $result['status']);
+        $work = Artwork::findOrFail($result['artwork_id']);
+        $this->assertSame('Mountain study.', $work->description);
+        $this->assertFalse($work->indexingEnabled());
+        $this->assertSame($sha, hash_file('sha256', $cache));
+        Http::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_approved_expansion_resumes_and_enqueues_only_the_verified_import(): void
+    {
+        config(['queue.default' => 'redis']);
+        Queue::fake();
+        Http::fake();
+        $old = Artwork::factory()->create(['is_demo' => true, 'ai_indexing_enabled' => false]);
+        $root = config('demo_content.root');
+        File::ensureDirectoryExists($root);
+        $source = $root.'/input.png';
+        file_put_contents($source, $this->image());
+        $sha = hash_file('sha256', $source);
+        $review = $root.'/review.json';
+        app(ExpandedCorpusManifest::class)->cache($review, $sha, $source);
+        app(Manifest::class)->save($review, ['version' => 2, 'preset' => ExpandedCorpusManifest::IMAGE,
+            'seed' => ExpandedCorpusManifest::SEED, 'approval' => 'pending', 'media_type' => 'image',
+            'entries' => ['met:123' => ['item' => (array) $this->item(), 'category' => 'mountains',
+                'query' => 'mountain landscape', 'sha256' => $sha, 'dhash' => str_repeat('a', 16),
+                'indexing_permission' => 'pending', 'original_available' => true]]]);
+        $approval = hash_file('sha256', $review);
+        $populate = ['--preset' => ExpandedCorpusManifest::IMAGE, '--seed' => ExpandedCorpusManifest::SEED,
+            '--images' => 1000, '--videos' => 0, '--authors' => 1,
+            '--approved-manifest' => $review, '--approval-sha256' => $approval];
+        $index = ['manifest' => $review, '--approval-sha256' => $approval];
+        $this->artisan('demo:expanded-index', $index + ['--enqueue' => true])->assertExitCode(2);
+        $this->artisan('demo:populate', $populate)->assertSuccessful();
+        $this->artisan('demo:populate', $populate)->assertSuccessful();
+        $this->assertDatabaseCount('artwork_imports', 1);
+        $added = Artwork::whereKeyNot($old->id)->sole();
+        $this->assertFalse($added->indexingEnabled());
+        $this->artisan('demo:expanded-index', $index)->assertSuccessful();
+        Queue::assertNothingPushed();
+        $this->artisan('demo:expanded-index', $index + ['--enqueue' => true])->assertSuccessful();
+        $this->assertTrue($added->fresh()->indexingEnabled());
+        $this->assertFalse($old->fresh()->indexingEnabled());
+        Queue::assertPushed(AnalyzeAndIndexArtworkJob::class, 1);
+        Http::assertNothingSent();
     }
 
     public function test_import_preserves_creator_tags_media_and_defers_all_ai_paths(): void

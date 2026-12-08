@@ -44,10 +44,18 @@ class SmithsonianAdapter implements ContentSource
                     }
                     $url = ! empty($media['idsId']) ? str_replace('{image_id}', rawurlencode($media['idsId']), config('demo_content.sources.smithsonian.media_url_template')) : ($media['content'] ?? '');
                     $tags = array_merge(array_column($content['freetext']['topic'] ?? [], 'content'), $content['indexedStructured']['topic'] ?? [], $content['indexedStructured']['object_type'] ?? [], $content['indexedStructured']['culture'] ?? []);
-                    yield new ContentItem('smithsonian', (string) $r['id'], 'image', $d['record_link'] ?? '', $url, ContentItem::text($r['title'] ?? ''),
+                    $sourceUrl = $d['record_link'] ?? '';
+                    $notes = array_values(array_filter($content['freetext']['notes'] ?? [], fn ($note) => in_array(
+                        mb_strtolower($note['label'] ?? ''), ['description', 'summary', 'object description', 'physical description'], true)));
+                    [$description, $fact] = SourceDescription::capture($notes[0]['content'] ?? null, 'freetext.notes', $sourceUrl, 'en',
+                        (($d['metadata_usage']['access'] ?? '') === 'CC0') ? 'CC0' : null);
+                    yield new ContentItem('smithsonian', (string) $r['id'], 'image', $sourceUrl, $url, ContentItem::text($r['title'] ?? ''),
                         $creator,
                         ($media['usage']['access'] ?? '') === 'CC0' ? 'CC0' : 'unverified', 'https://creativecommons.org/publicdomain/zero/1.0/',
-                        $tags, original_metadata: ['id' => $r['id'], 'title' => $r['title'] ?? null, 'usage' => $media['usage'] ?? [], 'topics' => $tags]);
+                        $tags, original_description: $description, creation_date: ContentItem::text($content['freetext']['date'][0]['content'] ?? '') ?: null,
+                        medium: ContentItem::text($content['freetext']['physicalDescription'][0]['content'] ?? '') ?: null,
+                        language: $fact['language'], original_metadata: ['id' => $r['id'], 'title' => $r['title'] ?? null,
+                            'usage' => $media['usage'] ?? [], 'topics' => $tags, 'metadata_origin' => 'smithsonian_open_access', 'description_provenance' => $fact]);
                     break;
                 }
             }

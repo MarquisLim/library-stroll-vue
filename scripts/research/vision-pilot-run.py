@@ -56,6 +56,10 @@ async def main():
                     if image["id"] in plan["context_ids"]:
                         variants += [("B", "normalized", "title"), ("B", "normalized", "full"),
                                      ("A", "normalized", "full")]
+                    if "variants" in plan:
+                        variants = [tuple(variant) for variant in plan["variants"]]
+                        if ordinal % 2:
+                            variants.reverse()
                     invalid_image = set()
                     for prompt, input_kind, context_kind in variants:
                         if input_kind not in image["inputs"]:

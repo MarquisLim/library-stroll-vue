@@ -23,9 +23,13 @@ class NasaAdapter implements ContentSource
                 $urls = array_column($assets['collection']['items'] ?? [], 'href');
                 $urls = array_values(array_filter($urls, fn ($url) => preg_match($type === 'video' ? '/\.mp4$/i' : '/\.(jpg|jpeg|png)$/i', $url)));
                 usort($urls, fn ($a, $b) => ((str_contains($a, '~medium') ? 0 : (str_contains($a, '~small') ? 1 : 2)) <=> (str_contains($b, '~medium') ? 0 : (str_contains($b, '~small') ? 1 : 2))) ?: strcmp($a, $b));
-                yield new ContentItem('nasa', $id, $type, 'https://images.nasa.gov/details/'.$id, $urls[0] ?? '', ContentItem::text($d['title'] ?? ''),
+                $url = 'https://images.nasa.gov/details/'.$id;
+                [$descriptionText, $descriptionFact] = SourceDescription::capture($d['description'] ?? null, 'data.description', $url);
+                yield new ContentItem('nasa', $id, $type, $url, $urls[0] ?? '', ContentItem::text($d['title'] ?? ''),
                     $credit ?: null, $safe ? 'NASA Media Usage Guidelines' : 'unverified', config('demo_content.nasa_license_url'),
-                    $d['keywords'] ?? [], creation_date: $d['date_created'] ?? null, attribution_text: $credit ?: null, original_metadata: array_intersect_key($d, array_flip(['nasa_id', 'title', 'keywords', 'center', 'photographer', 'secondary_creator', 'date_created'])));
+                    $d['keywords'] ?? [], original_description: $descriptionText, creation_date: $d['date_created'] ?? null,
+                    attribution_text: $credit ?: null, original_metadata: array_intersect_key($d, array_flip(['nasa_id', 'title', 'keywords', 'center', 'photographer', 'secondary_creator', 'date_created']))
+                        + ['metadata_origin' => 'nasa_image_library', 'description_provenance' => $descriptionFact]);
             }
             if (count($rows) < config('demo_content.sources.nasa.page_size', 25)) {
                 break;

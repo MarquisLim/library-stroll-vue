@@ -16,7 +16,8 @@ class MuseumAdapter implements ContentSource
         foreach (app(MuseumSource::class)->candidates($this->source, $query, 1, config("demo_content.sources.{$this->source}.max_pages"), fn ($id) => isset(app(SourceHttp::class)->known[$this->source.':'.$id])) as $item) {
             yield new ContentItem($item->source, $item->externalId, 'image', $item->sourceUrl, $item->imageUrl, $item->title,
                 $item->artist ?: null, 'Public Domain', 'https://creativecommons.org/publicdomain/zero/1.0/', $item->tags,
-                creation_date: $item->date ?: null, medium: $item->medium ?: null, original_metadata: $item->metadata());
+                original_description: $item->originalDescription, creation_date: $item->date ?: null, medium: $item->medium ?: null,
+                language: $item->enrichment['description_provenance']['language'] ?? null, original_metadata: $item->metadata());
         }
     }
 }

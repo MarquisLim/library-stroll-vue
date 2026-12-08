@@ -1,0 +1,43 @@
+{
+  "schema": "publication-proposal-v1",
+  "method": "editorial_development_draft",
+  "status": "pending_review",
+  "examples": [
+    {
+      "source_id": "commons:48047709",
+      "source_sha256": "401513f0ea7f5eded880415b8b257524f87f4c9157b0572672c13f31eb7609bd",
+      "original_title": "Sparrow Perched on Marsh Grass (8600071859)",
+      "suggested_subtitle": {"ru": "Птица на стебле над травой", "en": "A bird on a grass stem"},
+      "description": {
+        "ru": "Небольшая птица с пёстрым оперением сидит на тонком стебле. Диагональ стебля выделяется на ровном голубом фоне.",
+        "en": "A small bird with mottled plumage perches on a slender stem. The stem cuts diagonally across a smooth blue background."
+      },
+      "tags_ru": ["птица", "трава", "голубой фон"],
+      "tags_en": ["bird", "grass", "blue background"]
+    },
+    {
+      "source_id": "commons:3048174",
+      "source_sha256": "5bc926ca0189cefc18506c2589931fbdc6cc93fa22f3beabc8117adbe7735ece",
+      "original_title": "Female Mallard Duck Rest 3",
+      "suggested_subtitle": {"ru": "Утка и отражение на воде", "en": "A duck and its reflection"},
+      "description": {
+        "ru": "Утка прячет клюв в пёстрых перьях. Её отражение занимает нижнюю часть кадра, а по воде расходятся мелкие круги.",
+        "en": "The duck tucks its bill into mottled feathers. Its reflection fills the lower part of the frame as small ripples spread across the water."
+      },
+      "tags_ru": ["утка", "вода", "отражение"],
+      "tags_en": ["duck", "water", "reflection"]
+    },
+    {
+      "source_id": "met:323947",
+      "source_sha256": "8e5b8d41502fbda4edc209de978635f6406782a13ae0cc03559435907cbce2b2",
+      "original_title": "Tripod bowl",
+      "display_title": {"ru": "Tripod bowl", "en": "Tripod bowl"},
+      "description": {
+        "ru": "Широкая чаша стоит на трёх ножках. На нейтральном фоне хорошо видны её низкий профиль и неровная поверхность.",
+        "en": "A wide bowl stands on three legs. A neutral background brings out its low silhouette and irregular surface."
+      },
+      "tags_ru": ["чаша", "три ножки", "предметная съёмка"],
+      "tags_en": ["bowl", "three legs", "object photography"]
+    }
+  ]
+}

@@ -92,4 +92,6 @@ $config['presets']['vision-quality'] = [
         'synonyms' => ['bowl', 'vase', 'cup', 'bottle', 'vessel', 'teapot', 'ceramic', 'porcelain', 'tableware'], 'sources' => ['met', 'artic', 'commons']],
 ];
 
+$config['presets'] += require __DIR__.'/demo_expanded.php';
+
 return $config;

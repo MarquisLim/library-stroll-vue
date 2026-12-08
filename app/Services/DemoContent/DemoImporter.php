@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class DemoImporter
 {
-    public function import(ContentItem $item, User $owner, string $category, int $seed, ?string $approvedSha256 = null): array
+    public function import(ContentItem $item, User $owner, string $category, int $seed, ?string $approvedSha256 = null,
+        ?string $cachedOriginal = null): array
     {
         if (ArtworkImport::where('source', $item->source)->where('external_id', $item->external_id)->exists()) {
             return ['status' => 'existing'];
@@ -21,11 +22,14 @@ class DemoImporter
         if (! app(SourceRegistry::class)->allowed($item)) {
             return ['status' => 'license'];
         }
+        if ($cachedOriginal !== null && ($approvedSha256 === null || is_link($cachedOriginal) || ! is_file($cachedOriginal))) {
+            return ['status' => 'metadata'];
+        }
         $tags = app(SourceTags::class)->normalize($item->original_tags);
         if (! $owner->is_demo || ! $item->original_title || parse_url($item->source_url, PHP_URL_SCHEME) !== 'https' || parse_url($item->license_url ?? '', PHP_URL_SCHEME) !== 'https' || ! $item->media_url || ! $tags) {
             return ['status' => 'metadata'];
         }
-        $path = app(ArtworkImageDownloader::class)->download($item->media_url, $item->source, $item->media_type);
+        $path = $cachedOriginal ?? app(ArtworkImageDownloader::class)->download($item->media_url, $item->source, $item->media_type);
         $artwork = null;
         try {
             $hash = hash_file('sha256', $path);
@@ -38,7 +42,9 @@ class DemoImporter
 
             return DB::transaction(function () use ($item, $owner, $category, $seed, $tags, $path, $hash, &$artwork) {
                 try {
-                    $artwork = new Artwork(['user_id' => $owner->id, 'title' => mb_substr($item->original_title, 0, 255), 'description' => $item->description(),
+                    $preset = config('demo_content.active_preset', 'balanced');
+                    $description = ExpandedCorpusManifest::supports($preset) ? $item->expansionDescription() : $item->description();
+                    $artwork = new Artwork(['user_id' => $owner->id, 'title' => mb_substr($item->original_title, 0, 255), 'description' => $description,
                         'type' => $item->media_type, 'is_published' => false, 'is_private' => false, 'is_adult' => false, 'has_ai' => false, 'allow_download' => true, 'allow_comments' => true]);
                     $artwork->forceFill(['is_demo' => true, 'ai_indexing_enabled' => false])->save();
                     $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
@@ -57,7 +63,7 @@ class DemoImporter
                         'image_url' => $item->media_url, 'license' => $item->license, 'image_sha256' => $hash, 'media_sha256' => $hash,
                         'creator_name' => app(SourceRegistry::class)->creator($item), 'creator_url' => $item->creator_url, 'license_url' => $item->license_url, 'attribution_text' => $item->attribution_text,
                         'original_description' => $item->original_description, 'original_date' => $item->creation_date, 'original_medium' => $item->medium,
-                        'primary_category' => $category, 'is_demo' => true, 'metadata' => ['original' => $item->original_metadata, 'tags' => $tags, 'language' => $item->language, 'dataset_seed' => $seed, 'dataset_preset' => config('demo_content.active_preset', 'balanced')]]);
+                        'primary_category' => $category, 'is_demo' => true, 'metadata' => ['original' => $item->original_metadata, 'tags' => $tags, 'language' => $item->language, 'dataset_seed' => $seed, 'dataset_preset' => $preset]]);
                     $days = hexdec(substr(hash('sha256', "$seed:{$item->source}:{$item->external_id}"), 0, 6)) % 730;
                     $days %= max(1, (int) $owner->created_at->diffInDays(now()));
                     $publishedAt = now()->subDays($days);
@@ -81,7 +87,9 @@ class DemoImporter
             }
             throw $e;
         } finally {
-            @unlink($path);
+            if ($cachedOriginal === null) {
+                @unlink($path);
+            }
         }
     }
 }

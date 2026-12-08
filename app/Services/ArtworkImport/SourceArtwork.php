@@ -15,6 +15,8 @@ final readonly class SourceArtwork
         public string $imageUrl,
         public array $tags,
         public string $license = 'CC0 / Public Domain',
+        public ?string $originalDescription = null,
+        public array $enrichment = [],
     ) {}
 
     public function description(): string
@@ -37,6 +39,7 @@ final readonly class SourceArtwork
             'medium' => $this->medium,
             'tags' => $this->tags,
             'tags_origin' => 'museum_metadata',
+            ...$this->enrichment,
         ];
     }
 }

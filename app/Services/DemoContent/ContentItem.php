@@ -19,6 +19,16 @@ final readonly class ContentItem
             'Источник: '.$this->source_url, 'Лицензия: '.$this->license, $this->attribution_text]));
     }
 
+    public function expansionDescription(): string
+    {
+        $rights = $this->original_metadata['description_provenance'] ?? [];
+        if (($rights['reuse'] ?? null) === 'allowed' && ($rights['license'] ?? null) === 'CC0' && $this->original_description) {
+            return $this->original_description;
+        }
+
+        return $this->original_title;
+    }
+
     public static function text(mixed $value): string
     {
         return trim(html_entity_decode(strip_tags(is_scalar($value) ? (string) $value : ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));

@@ -25,10 +25,17 @@ class CommonsAdapter implements ContentSource
                 }
                 $attribution = ContentItem::text($m['Attribution']['value'] ?? $creator);
                 $tags = array_map(fn ($c) => preg_replace('/^Category:/', '', $c['title']), $row['categories'] ?? []);
-                yield new ContentItem('commons', (string) $row['pageid'], $type, $i['descriptionurl'] ?? '', $i['url'] ?? '',
+                $description = $m['ImageDescription'] ?? [];
+                $url = $i['descriptionurl'] ?? '';
+                [$descriptionText, $descriptionFact] = SourceDescription::capture($description['value'] ?? null,
+                    'imageinfo.extmetadata.ImageDescription', $url,
+                    is_string($description['lang'] ?? null) ? $description['lang'] : null);
+                yield new ContentItem('commons', (string) $row['pageid'], $type, $url, $i['url'] ?? '',
                     ContentItem::text($m['ObjectName']['value'] ?? $row['title']), $creator ?: null, $license, $licenseUrl, $tags,
                     categories: $tags, attribution_text: $attribution ?: null, creation_date: ContentItem::text($m['DateTimeOriginal']['value'] ?? '') ?: null,
-                    original_metadata: ['extmetadata' => array_intersect_key($m, array_flip(['Artist', 'LicenseShortName', 'LicenseUrl', 'Attribution', 'DateTimeOriginal'])), 'mime' => $i['mime'] ?? null]);
+                    original_description: $descriptionText, language: $descriptionFact['language'],
+                    original_metadata: ['extmetadata' => array_intersect_key($m, array_flip(['ObjectName', 'Artist', 'LicenseShortName', 'LicenseUrl', 'Attribution', 'DateTimeOriginal'])),
+                        'mime' => $i['mime'] ?? null, 'description_provenance' => $descriptionFact, 'metadata_origin' => 'commons_file_api']);
             }
             if (empty($data['continue'])) {
                 break;
