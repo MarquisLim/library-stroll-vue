@@ -12,7 +12,7 @@ $config = [
     'relevance' => ['threshold' => 2, 'weights' => ['title' => 2, 'subject_tags' => 3, 'categories' => 3, 'classification' => 2, 'description' => 1]],
     'small_quota_threshold' => 10, 'metadata_cache_limit' => 256, 'checkpoint_every' => 25,
     'diagnostic_candidates' => 5, 'diagnostic_page_size' => 10, 'diagnostic_max_pages' => 1,
-    'diagnostic_queries' => ['met' => 'landscape', 'artic' => 'landscape', 'commons' => 'landscape', 'nasa' => 'moon', 'openverse' => 'landscape', 'smithsonian' => 'landscape'],
+    'diagnostic_queries' => ['met' => 'landscape', 'artic' => 'landscape', 'commons' => 'landscape', 'nasa' => 'moon', 'openverse' => 'landscape', 'smithsonian' => 'landscape', 'gbif' => '212 2025', 'cleveland' => 'portrait of a woman'],
     'max_creator_share' => .25,
     'max_source_share' => .65,
     'root' => storage_path('app/demo-import'),
@@ -24,11 +24,16 @@ $config = [
     'sources' => [
         'met' => $source('https://collectionapi.metmuseum.org', '/public/collection/v1.1/search', '/public/collection/v1/objects/{id}', ['images.metmuseum.org', 'collectionapi.metmuseum.org']),
         'artic' => $source('https://api.artic.edu/api/v1', '/artworks/search', '/artworks/{id}', ['www.artic.edu'], template: 'https://www.artic.edu/iiif/2/{image_id}/full/843,/0/default.jpg'),
-        'commons' => $source('https://commons.wikimedia.org', '/w/api.php', '/w/api.php', ['upload.wikimedia.org'], ['image', 'video']),
+        'commons' => $source('https://commons.wikimedia.org', '/w/api.php', '/w/api.php', ['upload.wikimedia.org'], ['image', 'video'])
+            + ['expanded_rate_limit' => .25],
         'nasa' => $source('https://images-api.nasa.gov', '/search', '/asset/{id}', ['images-assets.nasa.gov'], ['image', 'video']),
         'openverse' => [...$source('https://api.openverse.org/v1', '/images/', '/images/{id}/', ['live.staticflickr.com', 'images.unsplash.com', 'upload.wikimedia.org', 'images.metmuseum.org', 'www.artic.edu'], enabled: (bool) env('OPENVERSE_ENABLED', false)),
             'client_id' => env('OPENVERSE_CLIENT_ID'), 'client_secret' => env('OPENVERSE_CLIENT_SECRET'), 'token_endpoint' => '/auth_tokens/token/'],
         'smithsonian' => $source('https://api.si.edu/openaccess/api/v1.0', '/search', '/content/{id}', ['ids.si.edu', 'nmaahc.si.edu'], enabled: (bool) env('SMITHSONIAN_ENABLED', false), key: env('SMITHSONIAN_API_KEY')),
+        'gbif' => array_replace($source('https://api.gbif.org/v1', '/occurrence/search', '/occurrence/{id}',
+            ['inaturalist-open-data.s3.amazonaws.com']), ['rate_limit' => .75, 'request_timeout' => 20]),
+        'cleveland' => array_replace($source('https://openaccess-api.clevelandart.org/api', '/artworks', '/artworks/{id}',
+            ['openaccess-cdn.clevelandart.org']), ['request_timeout' => 20]),
     ],
     'presets' => ['balanced' => [
         'nature' => ['label' => 'Природа и пейзажи', 'quota' => 60, 'queries' => ['landscape', 'mountains', 'forest'], 'sources' => ['met', 'artic', 'commons']],

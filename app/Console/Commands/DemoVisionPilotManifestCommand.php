@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class DemoVisionPilotManifestCommand extends Command
 {
-    protected $signature = 'demo:vision-manifest {path} {--preset=vision-quality} {--pilot=} {--seconds=300} {--per-theme=50} {--source=} {--refresh-deferred}';
+    protected $signature = 'demo:vision-manifest {path} {--preset=vision-quality} {--pilot=} {--seconds=300} {--per-theme=50} {--source=} {--category=} {--refresh-deferred}';
 
     protected $description = 'Discover and deduplicate candidates for the Vision pilot without importing them';
 
@@ -24,16 +24,19 @@ class DemoVisionPilotManifestCommand extends Command
             $seconds = filter_var($this->option('seconds'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 3600]]);
             $perTheme = filter_var($this->option('per-theme'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 50]]);
             $sources = $this->option('source') ? explode(',', $this->option('source')) : null;
+            $categories = $this->option('category') ? array_unique(explode(',', $this->option('category'))) : null;
             if (! ExpandedCorpusManifest::supports($preset) || $seconds === false || $perTheme === false
-                || ($sources !== null && array_diff($sources, array_keys(config('demo_content.sources'))))) {
+                || ($sources !== null && array_diff($sources, array_keys(config('demo_content.sources'))))
+                || ($categories !== null && array_diff($categories, array_keys(config("demo_content.presets.$preset"))))) {
                 $this->error('Invalid discovery preset, source or budget.');
 
                 return self::INVALID;
             }
             $state = app(ExpandedCorpusManifest::class)->discover($path, $preset, $this->option('pilot'), $seconds, $perTheme,
-                $sources, $this->option('refresh-deferred'));
+                $sources, $this->option('refresh-deferred'), $categories);
             $this->line(json_encode(['counts' => $state['counts'], 'shortfall' => $state['shortfall'],
                 'sources' => $state['source_counts'], 'stopped_sources' => $state['last_run']['stopped_sources'],
+                'retry_after' => $state['source_pauses'], 'http_metrics' => $state['last_run']['http_metrics'],
                 'sha256' => hash_file('sha256', $path)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
             return self::SUCCESS;

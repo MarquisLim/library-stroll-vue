@@ -4,6 +4,7 @@ namespace App\Services\ArtworkImport;
 
 use App\Services\DemoContent\MediaUrlPolicy;
 use App\Services\DemoContent\SourceHttp;
+use App\Services\DemoContent\SourceRateLimited;
 use FFMpeg\FFProbe;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -50,7 +51,13 @@ class ArtworkImageDownloader
                     }
 
                     return (int) ($seconds * 1000);
-                }, fn ($exception) => $exception instanceof ConnectionException || ($exception instanceof RequestException && in_array($exception->response->status(), [429, 500, 502, 503, 504])), throw: false)
+                }, function ($exception) use ($source) {
+                    if ($source && $exception instanceof RequestException) {
+                        SourceRateLimited::enforce($exception->response, 'media');
+                    }
+
+                    return $exception instanceof ConnectionException || ($exception instanceof RequestException && in_array($exception->response->status(), [429, 500, 502, 503, 504]));
+                }, throw: false)
                 ->connectTimeout(config("demo_content.sources.$source.connect_timeout", 10))->timeout(config("demo_content.sources.$source.request_timeout", 60))->sink($path)
                 ->withOptions([...$options,
                     'progress' => function ($total, $downloaded) use ($maxBytes): void {
@@ -58,7 +65,11 @@ class ArtworkImageDownloader
                             throw new RuntimeException('Изображение превышает лимит 15 MiB.');
                         }
                     },
-                ])->get($url)->throw();
+                ])->get($url);
+            if ($source) {
+                SourceRateLimited::enforce($response, 'media');
+            }
+            $response->throw();
 
             clearstatcache(true, $path);
             if ($response->status() !== 200 || filesize($path) > $maxBytes) {

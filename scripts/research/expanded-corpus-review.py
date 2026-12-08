@@ -20,9 +20,14 @@ def url(value):
     return html.escape(value, quote=True) if parsed.scheme == "https" and parsed.hostname else "#"
 
 
-def review(manifest, held, previous):
+def review(manifest, held, previous, output=None, receipt=None):
     state = json.loads(manifest.read_bytes())
-    output = manifest.parent / ("video-review.json" if state["media_type"] == "video" else "image-review.json")
+    if output is None:
+        output = manifest.parent / ("video-review.json" if state["media_type"] == "video" else "image-review.json")
+    if output.parent.resolve() != manifest.parent.resolve():
+        raise ValueError("Keep the review alongside the discovery manifest and its media cache")
+    if previous and previous.resolve() == output.resolve():
+        raise ValueError("Write the extended review to a different file")
     ready = {}
     holds = {}
     for key, entry in (state["entries"] or {}).items():
@@ -47,6 +52,19 @@ def review(manifest, held, previous):
                "discovery_sha256": sha_file(manifest)}
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     digest = sha_file(output)
+    if receipt:
+        keys = list(ready)
+        batches = []
+        unchanged = len(past["entries"]) if previous else 0
+        groups = [(0, unchanged)] if unchanged else []
+        groups.extend((start, min(50, len(keys) - start)) for start in range(unchanged, len(keys), 50))
+        for start, take in groups:
+            batch = keys[start:start + take]
+            batches.append({"start": start, "take": take, "source_ids": batch,
+                            "sources": dict(Counter(ready[key]["item"]["source"] for key in batch))})
+        receipt.write_text(json.dumps({"review": output.name, "approval_sha256": digest,
+                                       "status": "pending", "batches": batches}, ensure_ascii=False, indent=2),
+                           encoding="utf-8")
     totals = "<table><thead><tr><th>Тема</th><th>Проверено</th><th>Квота</th></tr></thead><tbody>"
     totals += "".join(f"<tr><td>{html.escape(theme)}</td><td>{counts[theme]}</td><td>{quota}</td></tr>"
                       for theme, quota in state["targets"].items())
@@ -93,6 +111,8 @@ if __name__ == "__main__":
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--pilot-inputs", type=Path)
     parser.add_argument("--previous-review", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--batch-receipt", type=Path)
     args = parser.parse_args()
     held = json.loads(args.pilot_inputs.read_bytes())["skipped"] if args.pilot_inputs else {}
-    review(args.manifest, held, args.previous_review)
+    review(args.manifest, held, args.previous_review, args.output, args.batch_receipt)

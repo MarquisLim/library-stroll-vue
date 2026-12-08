@@ -35,7 +35,9 @@ class SourceHttp
 
     public function throttle(string $source): void
     {
-        $delay = max(0, 1 / max(.01, config("demo_content.sources.$source.rate_limit")) - (microtime(true) - ($this->last[$source] ?? 0)));
+        $settings = config("demo_content.sources.$source");
+        $rate = config('demo_content.expanded_capture') ? ($settings['expanded_rate_limit'] ?? $settings['rate_limit']) : $settings['rate_limit'];
+        $delay = max(0, 1 / max(.01, $rate) - (microtime(true) - ($this->last[$source] ?? 0)));
         if ($delay > 0) {
             usleep((int) ($delay * 1000000));
         }
@@ -56,8 +58,14 @@ class SourceHttp
             throw new RuntimeException('API must use HTTPS');
         }
         if ($source === 'openverse' && $c['client_id'] && $c['client_secret'] && (! $this->openverseToken || microtime(true) >= $this->openverseTokenExpiresAt)) {
-            $token = Http::asForm()->timeout($c['request_timeout'])->connectTimeout($c['connect_timeout'])->withOptions(['allow_redirects' => false])
-                ->post(rtrim($c['base_url'], '/').$c['token_endpoint'], ['grant_type' => 'client_credentials', 'client_id' => $c['client_id'], 'client_secret' => $c['client_secret']])->throw()->json();
+            $this->throttle($source);
+            $this->record($source, 'token_requests');
+            $response = Http::asForm()->withUserAgent(config('demo_content.user_agent'))->timeout($c['request_timeout'])
+                ->connectTimeout($c['connect_timeout'])->withOptions(['allow_redirects' => false])
+                ->post(rtrim($c['base_url'], '/').$c['token_endpoint'], ['grant_type' => 'client_credentials',
+                    'client_id' => $c['client_id'], 'client_secret' => $c['client_secret']]);
+            SourceRateLimited::enforce($response, 'api');
+            $token = $response->throw()->json();
             $this->openverseToken = $token['access_token'] ?? throw new RuntimeException('Missing Openverse token');
             $this->openverseTokenExpiresAt = microtime(true) + max(0, ($token['expires_in'] ?? 900) - 30);
         }
@@ -74,6 +82,7 @@ class SourceHttp
                     $request->withToken($this->openverseToken);
                 }
                 $r = $request->get($url, $params);
+                SourceRateLimited::enforce($r, 'api');
                 if ($r->successful()) {
                     $data = $r->json() ?? [];
                     if (isset($data['error'])) {
@@ -82,7 +91,7 @@ class SourceHttp
                     }
                     if ($endpoint === $c['search_endpoint']) {
                         $rows = match ($source) {
-                            'met' => $data['objectIDs'] ?? [],'artic' => $data['data'] ?? [],'commons' => $data['query']['pages'] ?? [],'nasa' => $data['collection']['items'] ?? [],'openverse' => $data['results'] ?? [],'smithsonian' => $data['response']['rows'] ?? []
+                            'met' => $data['objectIDs'] ?? [],'artic', 'cleveland' => $data['data'] ?? [],'commons' => $data['query']['pages'] ?? [],'nasa' => $data['collection']['items'] ?? [],'openverse', 'gbif' => $data['results'] ?? [],'smithsonian' => $data['response']['rows'] ?? []
                         };
                         $this->record($source, 'api_candidates', count($rows));
                     }

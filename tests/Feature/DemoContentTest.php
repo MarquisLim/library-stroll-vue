@@ -106,6 +106,60 @@ class DemoContentTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_expansion_respects_an_api_retry_after_across_runs_and_deferred_refresh(): void
+    {
+        Http::fake(['commons.wikimedia.org/*' => Http::response([], 429, ['Retry-After' => '900'])]);
+        $path = config('demo_content.root').'/review.json';
+        $corpus = app(ExpandedCorpusManifest::class);
+        $first = $corpus->discover($path, ExpandedCorpusManifest::IMAGE, null, 1, 1, ['commons'], false, ['women']);
+        $pause = $first['source_pauses']['commons'];
+        $this->assertSame(429, $pause['status']);
+        $this->assertSame('api', $pause['channel']);
+        $this->assertGreaterThan(time() + 895, $pause['retry_at']);
+
+        $second = $corpus->discover($path, ExpandedCorpusManifest::IMAGE, null, 1, 1, ['commons'], true, ['women']);
+        $this->assertSame($pause, $second['source_pauses']['commons']);
+        $this->assertSame('api_http_429', $second['last_run']['stopped_sources']['commons']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_open_biodiversity_and_museum_records_keep_independent_photo_and_text_rights(): void
+    {
+        $media = ['type' => 'StillImage', 'creator' => 'Photo contributor', 'license' => 'http://creativecommons.org/licenses/by/4.0/',
+            'identifier' => 'https://inaturalist-open-data.s3.amazonaws.com/photos/19/original.jpeg',
+            'references' => 'https://www.inaturalist.org/photos/19'];
+        $occurrence = ['key' => 100, 'datasetKey' => '50c9509d-22c7-4a22-a47d-8c48425ef4a7', 'class' => 'Aves',
+            'species' => 'Turdus merula', 'year' => 2025, 'recordedBy' => 'Observer', 'occurrenceRemarks' => 'Seen at dawn.',
+            'license' => 'https://creativecommons.org/licenses/by-nc/4.0/', 'occurrenceID' => 'https://www.inaturalist.org/observations/3'];
+        $museum = ['id' => 64, 'title' => 'Family group', 'type' => 'Photography', 'share_license_status' => 'CC0',
+            'url' => 'https://clevelandart.org/art/1.1', 'images' => ['web' => ['url' => 'https://openaccess-cdn.clevelandart.org/1.1/1.1_web.jpg']],
+            'description' => '<p>A family is seated together.</p>'];
+        Http::fake([
+            'api.gbif.org/*' => Http::response(['endOfRecords' => true, 'results' => [
+                $occurrence + ['media' => [$media]],
+                array_replace($occurrence, ['key' => 101, 'license' => 'https://creativecommons.org/publicdomain/zero/1.0/',
+                    'media' => [array_replace($media, ['license' => 'http://creativecommons.org/licenses/by-nc/4.0/'])]]),
+            ]]),
+            'openaccess-api.clevelandart.org/*' => Http::response(['data' => [
+                $museum, array_replace($museum, ['id' => 65, 'share_license_status' => 'Copyrighted']),
+            ]]),
+        ]);
+        $registry = app(SourceRegistry::class);
+        [$bird] = $birds = iterator_to_array($registry->get('gbif')->candidates('212 2025', 'image'));
+        $this->assertCount(1, $birds);
+        $this->assertSame('19', $bird->external_id);
+        $this->assertSame('CC BY 4.0', $bird->license);
+        $this->assertNull($bird->original_description);
+        $this->assertTrue($bird->original_metadata['description_provenance']['available']);
+        $this->assertTrue($registry->allowed($bird));
+
+        [$portrait] = $portraits = iterator_to_array($registry->get('cleveland')->candidates('family', 'image'));
+        $this->assertCount(1, $portraits);
+        $this->assertSame('A family is seated together.', $portrait->original_description);
+        $this->assertSame('CC0', $portrait->original_metadata['description_provenance']['license']);
+        Http::assertSentCount(2);
+    }
+
     public function test_expansion_reuses_only_hash_verified_bytes_and_checks_text_rights_separately(): void
     {
         Queue::fake();

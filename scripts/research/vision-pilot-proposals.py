@@ -37,21 +37,29 @@ PROMPT = (
 )
 
 
-def output_valid(copy):
+def validation_issues(copy):
+    issues = []
     for language, alphabet in [("ru", r"[А-Яа-яЁё]"), ("en", r"[A-Za-z]")]:
         title = getattr(copy, "title_" + language)
         description = getattr(copy, "description_" + language)
         tags = getattr(copy, "tags_" + language)
         if len(re.split(r"[.!?]+\s+(?=\S)", description)) > 2:
-            return False
+            issues.append({"field": "description_" + language, "reason": "sentence_count"})
         if len({tag.strip().casefold() for tag in tags}) != len(tags):
-            return False
-        if any(not re.search(alphabet, value) or re.search(r"https?://|\n", value)
-               for value in [title, description, *tags]):
-            return False
+            issues.append({"field": "tags_" + language, "reason": "duplicate_tags"})
+        fields = {"title": [title], "description": [description], "tags": tags}
+        for field, values in fields.items():
+            if any(not re.search(alphabet, value) for value in values):
+                issues.append({"field": field + "_" + language, "reason": "missing_expected_script"})
+            if any(re.search(r"https?://|\n", value) for value in values):
+                issues.append({"field": field + "_" + language, "reason": "url_or_line_break"})
         if any(len(tag) > 50 for tag in tags):
-            return False
-    return True
+            issues.append({"field": "tags_" + language, "reason": "tag_length"})
+    return issues
+
+
+def output_valid(copy):
+    return not validation_issues(copy)
 
 
 async def main():

@@ -7,7 +7,8 @@ class SourceRegistry
     public function get(string $source): ContentSource
     {
         return match ($source) {
-            'met','artic' => new MuseumAdapter($source),'commons' => new CommonsAdapter,'nasa' => new NasaAdapter,'openverse' => new OpenverseAdapter,'smithsonian' => new SmithsonianAdapter
+            'met','artic' => new MuseumAdapter($source),'commons' => new CommonsAdapter,'nasa' => new NasaAdapter,'openverse' => new OpenverseAdapter,'smithsonian' => new SmithsonianAdapter,
+            'gbif' => new GbifAdapter,'cleveland' => new ClevelandAdapter,
         };
     }
 

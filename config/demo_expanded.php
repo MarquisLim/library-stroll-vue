@@ -7,7 +7,7 @@ $theme = static fn (string $label, array $queries, array $terms, array $sources,
     'sources' => $sources, 'max_per_query' => $quota === 50 ? 18 : 2,
 ];
 
-return [
+$profiles = [
     'expanded-multimodal-v1' => [
         'birds' => $theme('Птицы', ['bird perched branch', 'waterfowl lake', 'bird flight', 'raptor nest', 'bird illustration'], ['bird', 'birds', 'waterfowl', 'duck', 'sparrow', 'kingfisher', 'hawk', 'owl', 'eagle', 'parrot'], $art),
         'wildlife' => $theme('Дикие животные', ['wild mammals forest deer', 'savanna zebra elephant herd', 'fox in snow', 'wildlife illustration'], ['wildlife', 'mammal', 'deer', 'zebra', 'elephant', 'fox', 'wolf', 'bear', 'giraffe', 'wild animal'], $art),
@@ -39,3 +39,41 @@ return [
         'science' => $theme('Космос и наука', ['moon orbit animation', 'earth rotation', 'science experiment'], ['moon', 'orbit', 'earth', 'space', 'experiment', 'laboratory'], ['nasa', 'commons'], 4),
     ],
 ];
+
+// GBIF indexes the iNaturalist open dataset. Photo rights are checked independently of the occurrence record.
+foreach (['birds' => 212, 'wildlife' => 359, 'insects' => 216, 'plants' => 6] as $category => $taxon) {
+    $profiles['expanded-multimodal-v1'][$category]['sources'][] = 'gbif';
+    $profiles['expanded-multimodal-v1'][$category]['queries_by_source']['gbif'] = [
+        "$taxon 2025", "$taxon 2024", "$taxon 2023",
+    ];
+}
+
+foreach ([
+    'men' => ['portrait of a man', 'portrait of a gentleman'],
+    'women' => ['portrait of a woman', 'portrait of a lady'],
+    'everyday' => ['family group', 'market scene', 'domestic scene'],
+    'vehicles' => ['locomotive', 'railway photograph', 'ships in harbor'],
+    'sports' => ['baseball', 'wrestling', 'fencing', 'athlete'],
+    'history' => ['historical photograph', 'traditional costume', 'ceremony', 'archaeology'],
+    'ornament' => ['geometric pattern', 'abstract composition', 'textile ornament'],
+] as $category => $queries) {
+    $profiles['expanded-multimodal-v1'][$category]['sources'][] = 'cleveland';
+    $profiles['expanded-multimodal-v1'][$category]['queries_by_source']['cleveland'] = $queries;
+}
+
+foreach ([
+    'men' => ['portrait of a man', 'male portrait photograph'],
+    'women' => ['portrait of a woman', 'female portrait photograph'],
+    'everyday' => ['people cooking', 'family photography', 'daily life market'],
+    'vehicles' => ['train at station', 'bicycle on street', 'airplane at airport'],
+    'sports' => ['basketball player', 'football match', 'tennis player', 'long jump'],
+] as $category => $queries) {
+    $theme = &$profiles['expanded-multimodal-v1'][$category];
+    $theme['queries_by_source']['commons'] = [
+        ...array_map(fn (string $query) => 'incategory:"CC-BY-4.0" '.$query, $queries),
+        ...$theme['queries'],
+    ];
+    unset($theme);
+}
+
+return $profiles;

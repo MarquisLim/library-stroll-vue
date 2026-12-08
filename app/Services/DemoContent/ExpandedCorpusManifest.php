@@ -38,7 +38,7 @@ final class ExpandedCorpusManifest
     }
 
     public function discover(string $path, string $preset, ?string $pilot, int $seconds, int $addPerCategory,
-        ?array $sources = null, bool $refreshDeferred = false): array
+        ?array $sources = null, bool $refreshDeferred = false, ?array $categories = null): array
     {
         File::ensureDirectoryExists(dirname($path));
         $lock = fopen($path.'.lock', 'c');
@@ -46,7 +46,7 @@ final class ExpandedCorpusManifest
             throw new InvalidArgumentException('Discovery manifest is in use.');
         }
         try {
-            return $this->capture($path, $preset, $pilot, $seconds, $addPerCategory, $sources, $refreshDeferred);
+            return $this->capture($path, $preset, $pilot, $seconds, $addPerCategory, $sources, $refreshDeferred, $categories);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -54,7 +54,7 @@ final class ExpandedCorpusManifest
     }
 
     private function capture(string $path, string $preset, ?string $pilot, int $seconds, int $addPerCategory,
-        ?array $sources, bool $refreshDeferred): array
+        ?array $sources, bool $refreshDeferred, ?array $categories): array
     {
         if (! self::supports($preset) || ($pilot !== null && $preset !== self::IMAGE)) {
             throw new InvalidArgumentException('Unknown expansion preset or pilot for this media type.');
@@ -99,7 +99,11 @@ final class ExpandedCorpusManifest
         $this->manifests->save($path, $state);
         $deadline = microtime(true) + $seconds;
         $stoppedSources = [];
-        $order = array_keys($themes);
+        $state['source_pauses'] = array_filter($state['source_pauses'] ?? [], fn ($pause) => $pause['retry_at'] > time());
+        foreach ($state['source_pauses'] as $source => $pause) {
+            $stoppedSources[$source] = $pause['channel'].'_http_'.$pause['status'];
+        }
+        $order = $categories ?? array_keys($themes);
         usort($order, fn ($left, $right) => $counts[$left] <=> $counts[$right]);
         foreach ($order as $category) {
             $theme = $themes[$category];
@@ -121,12 +125,13 @@ final class ExpandedCorpusManifest
                             $exhausted = false;
                             break;
                         }
-                        if (++$seen > 75) {
-                            break;
-                        }
                         $key = $item->source.':'.$item->external_id;
                         if (isset($this->http->known[$key]) || isset($state['deferred'][$key]) || isset($state['rejected'][$category.':'.$key])) {
                             continue;
+                        }
+                        if (++$seen > 75) {
+                            $exhausted = false;
+                            break;
                         }
                         if (($sourceCounts[$category][$source] ?? 0) >= (int) ceil($theme['quota'] * .65)) {
                             $exhausted = false;
@@ -145,6 +150,10 @@ final class ExpandedCorpusManifest
                         }
                         try {
                             $entry = $this->checkMedia($path, $item, $category, $query, $match, $hashes, $fingerprints);
+                        } catch (SourceRateLimited $error) {
+                            $this->pause($state, $stoppedSources, $source, $error);
+                            $exhausted = false;
+                            break;
                         } catch (Throwable $error) {
                             $paused = $error->getMessage() === 'Media source paused for Retry-After';
                             $reason = $error instanceof RequestException ? 'http_'.$error->response->status()
@@ -171,6 +180,9 @@ final class ExpandedCorpusManifest
                         $this->count($entry, $counts, $sourceCounts, $creatorCounts, $queryCounts);
                         $this->manifests->save($path, $state);
                     }
+                } catch (SourceRateLimited $error) {
+                    $this->pause($state, $stoppedSources, $source, $error);
+                    $exhausted = false;
                 } catch (Throwable $error) {
                     $stoppedSources[$source] = $error instanceof RequestException ? 'api_http_'.$error->response->status() : 'api_unavailable';
                     $exhausted = false;
@@ -192,19 +204,26 @@ final class ExpandedCorpusManifest
         return $state;
     }
 
+    private function pause(array &$state, array &$stopped, string $source, SourceRateLimited $error): void
+    {
+        $state['source_pauses'][$source] = ['retry_at' => $error->retryAt, 'status' => $error->status, 'channel' => $error->channel];
+        $stopped[$source] = $error->channel.'_http_'.$error->status;
+    }
+
     private function queries(array $theme, string $category, array $state, ?array $sources): array
     {
         $jobs = [];
-        foreach ($theme['queries'] as $query) {
-            foreach ($theme['sources'] as $source) {
-                if (($sources === null || in_array($source, $sources, true)) && config("demo_content.sources.$source.enabled")
-                    && in_array($state['media_type'], config("demo_content.sources.$source.supported_media_types"), true)) {
-                    $jobs[] = [$source, $query, "$category:$source:$query"];
+        foreach ($theme['sources'] as $source) {
+            if (($sources === null || in_array($source, $sources, true)) && config("demo_content.sources.$source.enabled")
+                && in_array($state['media_type'], config("demo_content.sources.$source.supported_media_types"), true)) {
+                foreach ($theme['queries_by_source'][$source] ?? $theme['queries'] as $position => $query) {
+                    $jobs[$position][] = [$source, $query, "$category:$source:$query"];
                 }
             }
         }
+        ksort($jobs);
 
-        return $jobs;
+        return array_merge(...$jobs);
     }
 
     private function catalogFingerprints(string $type): array
