@@ -160,6 +160,56 @@ class DemoContentTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_noaa_ocean_ingest_requires_agency_credit_and_underwater_photo_evidence(): void
+    {
+        $media = ['id' => 14, 'mime_type' => 'image/jpeg', 'alt_text' => 'Hydroid on the rocky seafloor',
+            'source_url' => 'https://oceanexplorer.noaa.gov/wp-content/uploads/hydroid.jpg'];
+        $row = ['id' => 27, 'featured_media' => 14, 'link' => 'https://oceanexplorer.noaa.gov/multimedia/hydroid/',
+            'title' => ['rendered' => 'Hydroid'], 'excerpt' => ['rendered' => '<p>Observed during Dive 04.</p>'],
+            'acf' => ['credit' => 'NOAA Ocean Exploration, 2026 ROV Shakedown', 'type' => 'image'],
+            '_embedded' => ['wp:featuredmedia' => [$media]]];
+        Http::fake(['oceanexplorer.noaa.gov/*' => Http::response([
+            $row,
+            array_replace($row, ['id' => 28, 'acf' => ['type' => 'image', 'credit' => 'NOAA Ocean Exploration / another contributor']]),
+            array_replace($row, ['id' => 29, 'content' => ['rendered' => 'Shown here with permission from the photographer.']]),
+            array_replace($row, ['id' => 30, 'title' => ['rendered' => 'Hydroid identification chart']]),
+        ])]);
+
+        [$item] = $items = iterator_to_array(app(SourceRegistry::class)->get('noaa-ocean')->candidates('hydroid', 'image'));
+        $this->assertCount(1, $items);
+        $this->assertSame('27', $item->external_id);
+        $this->assertSame('Public Domain', $item->license);
+        $this->assertSame($row['acf']['credit'], $item->attribution_text);
+        $this->assertNull($item->original_description);
+        $this->assertTrue($item->original_metadata['description_provenance']['available']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_nasa_uses_https_assets_and_skips_missing_records_without_changing_rights(): void
+    {
+        $record = ['title' => 'Apollo lunar module on the Moon', 'center' => 'JSC', 'keywords' => ['Moon']];
+        Http::fake([
+            'images-api.nasa.gov/search*' => Http::response(['collection' => ['items' => [
+                ['data' => [$record + ['nasa_id' => 'missing']]],
+                ['data' => [$record + ['nasa_id' => 'public']]],
+                ['data' => [$record + ['nasa_id' => 'third-party', 'photographer' => 'NASA Reuters']]],
+            ]]]),
+            'images-api.nasa.gov/asset/missing' => Http::response([], 404),
+            'images-api.nasa.gov/asset/public' => Http::response(['collection' => ['items' => [
+                ['href' => 'http://images-assets.nasa.gov/image/public/public~medium.jpg'],
+            ]]]),
+        ]);
+
+        $source = app(SourceRegistry::class)->get('nasa');
+        $items = iterator_to_array($source->candidates('Apollo', 'image'));
+        $this->assertSame(['public', 'third-party'], array_column($items, 'external_id'));
+        $this->assertSame('https://images-assets.nasa.gov/image/public/public~medium.jpg', $items[0]->media_url);
+        $this->assertSame('NASA Media Usage Guidelines', $items[0]->license);
+        $this->assertSame('unverified', $items[1]->license);
+        $this->assertSame('', $items[1]->media_url);
+        Http::assertSentCount(3);
+    }
+
     public function test_expansion_reuses_only_hash_verified_bytes_and_checks_text_rights_separately(): void
     {
         Queue::fake();
@@ -225,6 +275,45 @@ class DemoContentTest extends TestCase
         $this->assertFalse($old->fresh()->indexingEnabled());
         Queue::assertPushed(AnalyzeAndIndexArtworkJob::class, 1);
         Http::assertNothingSent();
+    }
+
+    public function test_partially_failed_expansion_batch_resumes_without_replacing_successful_import(): void
+    {
+        Queue::fake();
+        Http::fake(['images.metmuseum.org/*' => Http::response('', 403)]);
+        $root = config('demo_content.root');
+        File::ensureDirectoryExists($root);
+        $review = $root.'/review.json';
+        $entries = [];
+        $paths = [];
+        $corpus = app(ExpandedCorpusManifest::class);
+        foreach ([123 => 'a', 124 => '5'] as $id => $fingerprint) {
+            $paths[$id] = $root.'/'.$id.'.png';
+            $image = imagecreatetruecolor(20, 20);
+            imagefill($image, 0, 0, imagecolorallocate($image, $id, 0, 0));
+            imagepng($image, $paths[$id]);
+            imagedestroy($image);
+            $sha = hash_file('sha256', $paths[$id]);
+            $entries['met:'.$id] = ['item' => (array) $this->item(['external_id' => (string) $id]),
+                'category' => 'mountains', 'query' => 'mountain landscape', 'sha256' => $sha,
+                'dhash' => str_repeat($fingerprint, 16), 'indexing_permission' => 'pending', 'original_available' => true];
+        }
+        $corpus->cache($review, $entries['met:123']['sha256'], $paths[123]);
+        app(Manifest::class)->save($review, ['version' => 2, 'preset' => ExpandedCorpusManifest::IMAGE,
+            'seed' => ExpandedCorpusManifest::SEED, 'approval' => 'pending', 'media_type' => 'image', 'entries' => $entries]);
+        $args = ['--preset' => ExpandedCorpusManifest::IMAGE, '--seed' => ExpandedCorpusManifest::SEED,
+            '--images' => 1000, '--videos' => 0, '--authors' => 1, '--take' => 2,
+            '--approved-manifest' => $review, '--approval-sha256' => hash_file('sha256', $review)];
+        $this->artisan('demo:populate', $args)->assertFailed();
+        $first = Artwork::sole();
+        $this->assertDatabaseCount('artwork_imports', 1);
+
+        $corpus->cache($review, $entries['met:124']['sha256'], $paths[124]);
+        $this->artisan('demo:populate', $args)->assertSuccessful();
+        $this->assertDatabaseCount('artwork_imports', 2);
+        $this->assertDatabaseHas('artwork_imports', ['source' => 'met', 'external_id' => '123', 'artwork_id' => $first->id]);
+        Http::assertSentCount(1);
+        Queue::assertNothingPushed();
     }
 
     public function test_import_preserves_creator_tags_media_and_defers_all_ai_paths(): void

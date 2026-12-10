@@ -20,7 +20,7 @@ def url(value):
     return html.escape(value, quote=True) if parsed.scheme == "https" and parsed.hostname else "#"
 
 
-def review(manifest, held, previous, output=None, receipt=None):
+def review(manifest, held, previous, output=None, receipt=None, previous_batches=None):
     state = json.loads(manifest.read_bytes())
     if output is None:
         output = manifest.parent / ("video-review.json" if state["media_type"] == "video" else "image-review.json")
@@ -28,6 +28,8 @@ def review(manifest, held, previous, output=None, receipt=None):
         raise ValueError("Keep the review alongside the discovery manifest and its media cache")
     if previous and previous.resolve() == output.resolve():
         raise ValueError("Write the extended review to a different file")
+    if previous_batches and receipt and previous_batches.resolve() == receipt.resolve():
+        raise ValueError("Write the extended batch receipt to a different file")
     ready = {}
     holds = {}
     for key, entry in (state["entries"] or {}).items():
@@ -50,13 +52,28 @@ def review(manifest, held, previous, output=None, receipt=None):
                "shortfall": {theme: quota - counts[theme] for theme, quota in state["targets"].items()},
                "source_counts": source_counts, "license_counts": license_counts, "held": holds,
                "discovery_sha256": sha_file(manifest)}
-    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    digest = sha_file(output)
+    document = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    digest = hashlib.sha256(document).hexdigest()
     if receipt:
         keys = list(ready)
         batches = []
         unchanged = len(past["entries"]) if previous else 0
-        groups = [(0, unchanged)] if unchanged else []
+        groups = []
+        if previous_batches:
+            original = json.loads(previous_batches.read_bytes())
+            if not previous or original["approval_sha256"] != sha_file(previous):
+                raise ValueError("The earlier batch receipt does not match its reviewed manifest")
+            cursor = 0
+            for batch in original["batches"]:
+                start, take = batch["start"], batch["take"]
+                if start != cursor or not 1 <= take <= 200 or batch["source_ids"] != keys[start:start + take]:
+                    raise ValueError("The earlier batch boundaries or source IDs do not match")
+                groups.append((start, take))
+                cursor += take
+            if cursor != unchanged:
+                raise ValueError("The earlier receipt does not cover its reviewed manifest")
+        elif unchanged:
+            groups = [(start, min(200, unchanged - start)) for start in range(0, unchanged, 200)]
         groups.extend((start, min(50, len(keys) - start)) for start in range(unchanged, len(keys), 50))
         for start, take in groups:
             batch = keys[start:start + take]
@@ -65,6 +82,7 @@ def review(manifest, held, previous, output=None, receipt=None):
         receipt.write_text(json.dumps({"review": output.name, "approval_sha256": digest,
                                        "status": "pending", "batches": batches}, ensure_ascii=False, indent=2),
                            encoding="utf-8")
+    output.write_bytes(document)
     totals = "<table><thead><tr><th>Тема</th><th>Проверено</th><th>Квота</th></tr></thead><tbody>"
     totals += "".join(f"<tr><td>{html.escape(theme)}</td><td>{counts[theme]}</td><td>{quota}</td></tr>"
                       for theme, quota in state["targets"].items())
@@ -111,8 +129,9 @@ if __name__ == "__main__":
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--pilot-inputs", type=Path)
     parser.add_argument("--previous-review", type=Path)
+    parser.add_argument("--previous-batches", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--batch-receipt", type=Path)
     args = parser.parse_args()
     held = json.loads(args.pilot_inputs.read_bytes())["skipped"] if args.pilot_inputs else {}
-    review(args.manifest, held, args.previous_review, args.output, args.batch_receipt)
+    review(args.manifest, held, args.previous_review, args.output, args.batch_receipt, args.previous_batches)

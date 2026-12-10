@@ -2,6 +2,8 @@
 
 namespace App\Services\DemoContent;
 
+use Illuminate\Http\Client\RequestException;
+
 class NasaAdapter implements ContentSource
 {
     public function candidates(string $query, string $type): iterable
@@ -19,9 +21,17 @@ class NasaAdapter implements ContentSource
                 // Only explicit NASA credits, no blanket CC0 assignment or third-party credits.
                 $safe = preg_match('/^(NASA|JSC|JPL|GSFC|KSC|MSFC|GRC|ARC|AFRC|LaRC)(\s|$)/i', $credit)
                     && ! preg_match('/copyright|©|ESA|Getty|Reuters|SpaceX|STScI|Caltech/i', json_encode($d));
-                $assets = $id && $safe && ! isset(app(SourceHttp::class)->known['nasa:'.$id]) ? app(SourceHttp::class)->get('nasa', str_replace('{id}', rawurlencode($id), config('demo_content.sources.nasa.detail_endpoint'))) : [];
+                try {
+                    $assets = $id && $safe && ! isset(app(SourceHttp::class)->known['nasa:'.$id]) ? app(SourceHttp::class)->get('nasa', str_replace('{id}', rawurlencode($id), config('demo_content.sources.nasa.detail_endpoint'))) : [];
+                } catch (RequestException $error) {
+                    if ($error->response->status() !== 404) {
+                        throw $error;
+                    }
+                    continue;
+                }
                 $urls = array_column($assets['collection']['items'] ?? [], 'href');
                 $urls = array_values(array_filter($urls, fn ($url) => preg_match($type === 'video' ? '/\.mp4$/i' : '/\.(jpg|jpeg|png)$/i', $url)));
+                $urls = array_map(fn ($url) => preg_replace('~\Ahttp://images-assets\.nasa\.gov/~i', 'https://images-assets.nasa.gov/', $url), $urls);
                 usort($urls, fn ($a, $b) => ((str_contains($a, '~medium') ? 0 : (str_contains($a, '~small') ? 1 : 2)) <=> (str_contains($b, '~medium') ? 0 : (str_contains($b, '~small') ? 1 : 2))) ?: strcmp($a, $b));
                 $url = 'https://images.nasa.gov/details/'.$id;
                 [$descriptionText, $descriptionFact] = SourceDescription::capture($d['description'] ?? null, 'data.description', $url);

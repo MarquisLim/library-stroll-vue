@@ -26,7 +26,7 @@ $profiles = [
         'vehicles' => $theme('Транспорт', ['railway train locomotive', 'cars street transport', 'aircraft airport side', 'bicycle street', 'ship harbor transport'], ['train', 'railway', 'car', 'automobile', 'aircraft', 'airplane', 'bicycle', 'transport', 'vehicle', 'ship'], $art),
         'sports' => $theme('Спорт', ['football match athlete', 'tennis player court', 'gymnastics competition', 'baseball pitching', 'wrestling fencing'], ['sport', 'athletics', 'athlete', 'football', 'tennis', 'basketball', 'wrestling', 'baseball', 'fencing', 'gymnastics'], $art),
         'objects' => $theme('Еда и предметная съёмка', ['food plate cuisine photograph', 'fruit still life', 'ceramic bowl isolated object', 'vase teapot bottle studio'], ['food', 'fruit', 'still life', 'ceramic', 'vase', 'teapot', 'bottle', 'bowl', 'cup', 'porcelain', 'vessel'], $art),
-        'science' => $theme('Космос и наука', ['moon crater photograph', 'nebula telescope', 'laboratory microscope science', 'spacecraft orbit'], ['moon', 'nebula', 'telescope', 'spacecraft', 'laboratory', 'microscope', 'planet', 'galaxy', 'astronomy'], ['nasa', ...$nature]),
+        'science' => $theme('Космос и наука', ['moon crater photograph', 'nebula telescope', 'laboratory microscope science', 'spacecraft orbit'], ['moon', 'lunar surface', 'lunar module', 'nebula', 'telescope', 'spacecraft', 'laboratory', 'microscope', 'planet', 'galaxy', 'astronomy'], ['nasa', ...$nature]),
         'history' => $theme('История и культура', ['historical ceremony archival photograph', 'traditional costume festival', 'ancient artifact archaeology', 'historic illustration'], ['historical', 'festival', 'costume', 'ancient', 'artifact', 'archaeology', 'culture', 'ceremony', 'archive'], $art),
         'ornament' => $theme('Абстракция и орнаменты', ['geometric ornament textile', 'abstract painting composition', 'digital abstract pattern', 'decorative repeat pattern'], ['abstract', 'ornament', 'pattern', 'geometric', 'textile', 'arabesque', 'decorative'], $art),
     ],
@@ -49,6 +49,10 @@ foreach (['birds' => 212, 'wildlife' => 359, 'insects' => 216, 'plants' => 6] as
 }
 
 foreach ([
+    'architecture' => ['skyscraper', 'bridge architecture', 'building facade'],
+    'streets' => ['street photograph', 'city street', 'cityscape'],
+    'mountains' => ['mountain landscape', 'mountain photograph', 'snowy mountain'],
+    'objects' => ['still life', 'teapot', 'ceramic bowl'],
     'men' => ['portrait of a man', 'portrait of a gentleman'],
     'women' => ['portrait of a woman', 'portrait of a lady'],
     'everyday' => ['family group', 'market scene', 'domestic scene'],
@@ -60,6 +64,15 @@ foreach ([
     $profiles['expanded-multimodal-v1'][$category]['sources'][] = 'cleveland';
     $profiles['expanded-multimodal-v1'][$category]['queries_by_source']['cleveland'] = $queries;
 }
+
+$profiles['expanded-multimodal-v1']['science']['queries_by_source']['nasa'] = [
+    'Apollo 11 lunar surface', 'Apollo lunar rover', 'Apollo 17 lunar surface', 'moon crater',
+    'Saturn rings', 'Mars rover', 'Hubble nebula', 'Earth from orbit',
+];
+$profiles['expanded-multimodal-v1']['underwater']['sources'][] = 'noaa-ocean';
+$profiles['expanded-multimodal-v1']['underwater']['queries_by_source']['noaa-ocean'] = [
+    'coral', 'jellyfish', 'octopus', 'deep-sea fish', 'sponge', 'crab',
+];
 
 foreach ([
     'men' => ['portrait of a man', 'male portrait photograph'],

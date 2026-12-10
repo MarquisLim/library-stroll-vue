@@ -12,7 +12,7 @@ $config = [
     'relevance' => ['threshold' => 2, 'weights' => ['title' => 2, 'subject_tags' => 3, 'categories' => 3, 'classification' => 2, 'description' => 1]],
     'small_quota_threshold' => 10, 'metadata_cache_limit' => 256, 'checkpoint_every' => 25,
     'diagnostic_candidates' => 5, 'diagnostic_page_size' => 10, 'diagnostic_max_pages' => 1,
-    'diagnostic_queries' => ['met' => 'landscape', 'artic' => 'landscape', 'commons' => 'landscape', 'nasa' => 'moon', 'openverse' => 'landscape', 'smithsonian' => 'landscape', 'gbif' => '212 2025', 'cleveland' => 'portrait of a woman'],
+    'diagnostic_queries' => ['met' => 'landscape', 'artic' => 'landscape', 'commons' => 'landscape', 'nasa' => 'moon', 'openverse' => 'landscape', 'smithsonian' => 'landscape', 'gbif' => '212 2025', 'cleveland' => 'portrait of a woman', 'noaa-ocean' => 'coral'],
     'max_creator_share' => .25,
     'max_source_share' => .65,
     'root' => storage_path('app/demo-import'),
@@ -34,6 +34,8 @@ $config = [
             ['inaturalist-open-data.s3.amazonaws.com']), ['rate_limit' => .75, 'request_timeout' => 20]),
         'cleveland' => array_replace($source('https://openaccess-api.clevelandart.org/api', '/artworks', '/artworks/{id}',
             ['openaccess-cdn.clevelandart.org']), ['request_timeout' => 20]),
+        'noaa-ocean' => array_replace($source('https://oceanexplorer.noaa.gov/wp-json/wp/v2', '/multimedia', '/media/{id}',
+            ['oceanexplorer.noaa.gov']), ['rate_limit' => .75, 'request_timeout' => 20]),
     ],
     'presets' => ['balanced' => [
         'nature' => ['label' => 'Природа и пейзажи', 'quota' => 60, 'queries' => ['landscape', 'mountains', 'forest'], 'sources' => ['met', 'artic', 'commons']],

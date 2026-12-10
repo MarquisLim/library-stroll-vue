@@ -70,7 +70,8 @@ final class ExpandedCorpusManifest
             throw new InvalidArgumentException('Discovery checkpoint does not match the corpus definition.');
         }
         if ($refreshDeferred) {
-            $state['deferred'] = [];
+            $state['deferred'] = $sources === null ? [] : array_filter($state['deferred'],
+                fn ($entry) => ! in_array($entry['source'] ?? null, $sources, true));
         }
         $this->http->reset();
         config(['demo_content.expanded_capture' => true]);

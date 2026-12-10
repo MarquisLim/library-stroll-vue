@@ -91,7 +91,7 @@ class SourceHttp
                     }
                     if ($endpoint === $c['search_endpoint']) {
                         $rows = match ($source) {
-                            'met' => $data['objectIDs'] ?? [],'artic', 'cleveland' => $data['data'] ?? [],'commons' => $data['query']['pages'] ?? [],'nasa' => $data['collection']['items'] ?? [],'openverse', 'gbif' => $data['results'] ?? [],'smithsonian' => $data['response']['rows'] ?? []
+                            'met' => $data['objectIDs'] ?? [],'artic', 'cleveland' => $data['data'] ?? [],'commons' => $data['query']['pages'] ?? [],'nasa' => $data['collection']['items'] ?? [],'openverse', 'gbif' => $data['results'] ?? [],'smithsonian' => $data['response']['rows'] ?? [],'noaa-ocean' => $data,
                         };
                         $this->record($source, 'api_candidates', count($rows));
                     }
