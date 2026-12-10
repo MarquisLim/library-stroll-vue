@@ -123,6 +123,34 @@ class DemoContentTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_discovery_frees_a_quota_slot_only_for_a_reviewed_hold_without_cached_bytes(): void
+    {
+        Http::fake();
+        $root = config('demo_content.root');
+        File::ensureDirectoryExists($root);
+        $path = $root.'/discovery.json';
+        $file = $root.'/image.png';
+        file_put_contents($file, $this->image());
+        $digest = hash_file('sha256', $file);
+        $corpus = app(ExpandedCorpusManifest::class);
+        $corpus->cache($path, $digest, $file);
+        $entry = ['category' => 'mountains', 'query' => 'mountain', 'dhash' => str_repeat('a', 16),
+            'item' => (array) $this->item()];
+        $entries = ['met:123' => $entry + ['sha256' => $digest], 'met:124' => $entry + ['sha256' => str_repeat('b', 64)]];
+        $targets = array_map(fn ($theme) => $theme['quota'], config('demo_content.presets.'.ExpandedCorpusManifest::IMAGE));
+        app(Manifest::class)->save($path, ['version' => 2, 'preset' => ExpandedCorpusManifest::IMAGE,
+            'seed' => ExpandedCorpusManifest::SEED, 'approval' => 'pending', 'media_type' => 'image',
+            'targets' => $targets, 'entries' => $entries, 'deferred' => [], 'completed_searches' => [], 'rejected' => []]);
+        $holds = ['met:123' => ['sha256' => $digest, 'reason' => 'old_hold'],
+            'met:124' => ['sha256' => str_repeat('b', 64), 'reason' => 'original_unavailable']];
+        $state = $corpus->discover($path, ExpandedCorpusManifest::IMAGE, null, 0, 1, holds: $holds);
+        $this->assertSame(['met:123'], array_keys($state['entries']));
+        $this->assertSame($entries['met:124'], $state['held_entries']['met:124']['entry']);
+        $this->assertSame('original_unavailable', $state['held_entries']['met:124']['reason']);
+        $this->assertSame(1, $state['counts']['mountains']);
+        Http::assertNothingSent();
+    }
+
     public function test_open_biodiversity_and_museum_records_keep_independent_photo_and_text_rights(): void
     {
         $media = ['type' => 'StillImage', 'creator' => 'Photo contributor', 'license' => 'http://creativecommons.org/licenses/by/4.0/',
@@ -208,6 +236,29 @@ class DemoContentTest extends TestCase
         $this->assertSame('unverified', $items[1]->license);
         $this->assertSame('', $items[1]->media_url);
         Http::assertSentCount(3);
+    }
+
+    public function test_wordpress_photo_directory_requires_a_published_record_matching_its_tag_and_original(): void
+    {
+        $item = ['id' => 10, 'type' => 'photo', 'status' => 'publish', 'featured_media' => 14,
+            'link' => 'https://wordpress.org/photos/photo/abc710/', 'title' => ['rendered' => 'A cat sleeping'],
+            'photo-tags' => [156], '_embedded' => ['author' => [['name' => 'Photographer']],
+                'wp:featuredmedia' => [['id' => 14, 'source_url' => 'https://pd.w.org/2026/11/abc.jpeg']]]];
+        Http::fake([
+            'wordpress.org/photos/wp-json/wp/v2/photo-tags*' => Http::response([['id' => 156, 'slug' => 'cat', 'name' => 'cat']]),
+            'wordpress.org/photos/wp-json/wp/v2/photos*' => Http::response([
+                $item, array_replace($item, ['id' => 11, 'status' => 'draft']),
+                array_replace($item, ['id' => 12, 'photo-tags' => [174]]),
+                array_replace($item, ['id' => 13, 'featured_media' => 999]),
+            ]),
+        ]);
+        [$photo] = $results = iterator_to_array(app(SourceRegistry::class)->get('wp-photo')->candidates('cat', 'image'));
+        $this->assertCount(1, $results);
+        $this->assertSame('CC0', $photo->license);
+        $this->assertSame('10', $photo->external_id);
+        $this->assertSame(['cat'], $photo->original_tags);
+        $this->assertSame('https://pd.w.org/2026/11/abc.jpeg', $photo->media_url);
+        Http::assertSentCount(2);
     }
 
     public function test_expansion_reuses_only_hash_verified_bytes_and_checks_text_rights_separately(): void

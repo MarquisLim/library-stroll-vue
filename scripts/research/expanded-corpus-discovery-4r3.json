@@ -1,0 +1,26 @@
+[
+  {
+    "sources": "wp-photo,openverse",
+    "categories": "birds,wildlife,pets,insects,underwater,plants,woods_fields,mountains,water,men,women,everyday,architecture,streets,vehicles,sports,objects,science,history,ornament",
+    "seconds": 840,
+    "per_theme": 33
+  },
+  {
+    "sources": "cleveland,met,smithsonian",
+    "categories": "woods_fields,mountains,water,men,women,everyday,architecture,streets,vehicles,sports,objects,history,ornament",
+    "seconds": 460,
+    "per_theme": 26
+  },
+  {
+    "sources": "commons,nasa,gbif,noaa-ocean,smithsonian",
+    "categories": "birds,wildlife,pets,insects,underwater,plants,woods_fields,mountains,water,science",
+    "seconds": 360,
+    "per_theme": 20
+  },
+  {
+    "sources": "openverse,commons,wp-photo",
+    "categories": "men,women,everyday,architecture,streets,vehicles,sports,objects,history,ornament",
+    "seconds": 480,
+    "per_theme": 30
+  }
+]

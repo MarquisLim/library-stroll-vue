@@ -53,7 +53,9 @@ foreach ($batch as $key => $entry) {
     $meta = $record->artwork->aiMetadata;
     $rows[$id] = ['source_id' => $key, 'artwork_id' => $id,
         'status' => $meta?->status ?? 'not_queued', 'indexing_enabled' => $record->artwork->indexingEnabled(),
-        'source_media_current' => $meta === null ? null : $meta->source_media_uuid === $original->uuid];
+        'source_media_current' => $meta === null ? null : $meta->source_media_uuid === $original->uuid,
+        'qdrant_point_id' => $meta?->qdrant_point_id, 'schema_version' => $meta?->metadata_schema_version,
+        'prompt_version' => $meta?->prompt_version];
     $bytes += filesize($original->getPath());
 }
 
@@ -61,12 +63,20 @@ $runs = AiProcessingRun::query()->whereIn('artwork_id', array_keys($rows))
     ->where('operation', 'analyze_and_index')->orderByDesc('id')->get();
 $latestSuccess = $runs->where('status', 'success')->unique('artwork_id');
 $elapsed = $latestSuccess->pluck('latency_ms')->filter(fn ($value) => $value !== null)->sort()->values();
+foreach ($latestSuccess as $run) {
+    $rows[$run->artwork_id]['job_latency_ms'] = $run->latency_ms;
+    $rows[$run->artwork_id]['analysis_source'] = $run->parameters['analysis_source'] ?? 'unknown';
+    $rows[$run->artwork_id]['vision_attempts'] = array_map(
+        fn (array $attempt): array => array_intersect_key($attempt, array_flip(['outcome', 'elapsed_ms', 'retry_reason'])),
+        $run->parameters['vision_attempts'] ?? [],
+    );
+}
 $percentile = fn (float $p) => $elapsed->isEmpty() ? null : $elapsed[(int) ceil($p * $elapsed->count()) - 1];
 $queue = config('ai.queue', 'ai');
 echo json_encode([
     'manifest_sha256' => $argv[2], 'start' => $start, 'take' => $take,
     'captured_at' => now()->toIso8601String(), 'imported_and_verified' => count($rows), 'other_import_statuses' => $statuses,
-    'metadata_statuses' => array_count_values(array_column($rows, 'status')), 'original_bytes' => $bytes,
+    'metadata_statuses' => (object) array_count_values(array_column($rows, 'status')), 'original_bytes' => $bytes,
     'journal_statuses' => $runs->countBy('status'), 'successful_job_sample' => $elapsed->count(),
     'successful_job_p50_ms' => $percentile(.5), 'successful_job_p95_ms' => $percentile(.95),
     'analysis_sources' => $latestSuccess->countBy(fn (AiProcessingRun $run) => $run->parameters['analysis_source'] ?? 'unknown'),

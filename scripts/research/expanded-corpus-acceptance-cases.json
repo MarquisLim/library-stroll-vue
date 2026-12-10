@@ -1,0 +1,6 @@
+[
+  ["exact-title", "Покажи работу с названием «Mountain Lake Scene»", "intelligent", "deterministic", 1, "auto-v1", "met:10381"],
+  ["catalog-author", "Покажи работы автора John William Casilear", "intelligent", "deterministic", 2, "auto-v1", "met:10381"],
+  ["subject", "Найди фотографию утки на воде", "intelligent", "deterministic", 3, "auto-v1", "commons:3048174"],
+  ["visual-conditions", "Find a sparrow perched on a dry grass stem against a clear blue background", "intelligent", "deterministic", 4, "auto-v1", "commons:48047709"]
+]

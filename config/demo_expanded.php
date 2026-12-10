@@ -89,4 +89,76 @@ foreach ([
     unset($theme);
 }
 
+foreach ([
+    'birds' => ['bird', 'duck', 'sparrow'],
+    'wildlife' => ['wildlife', 'deer', 'squirrel'],
+    'pets' => ['cat', 'dog', 'rabbit', 'kitten', 'puppy'],
+    'insects' => ['butterfly', 'bee', 'beetle'],
+    'underwater' => ['underwater', 'coral', 'jellyfish'],
+    'plants' => ['flower', 'orchid', 'cactus'],
+    'woods_fields' => ['forest', 'meadow', 'field', 'woodland'],
+    'mountains' => ['mountain', 'mountains', 'valley', 'cliff'],
+    'water' => ['river', 'lake', 'waterfall', 'ocean'],
+    'everyday' => ['cooking', 'market', 'family'],
+    'architecture' => ['architecture', 'building', 'bridge', 'facade'],
+    'streets' => ['street', 'city', 'cityscape', 'urban'],
+    'vehicles' => ['train', 'car', 'airplane', 'bicycle', 'ship'],
+    'sports' => ['sport', 'sports', 'basketball', 'football', 'tennis'],
+    'objects' => ['food', 'fruit', 'vase', 'bowl', 'cup'],
+    'science' => ['moon', 'astronomy', 'telescope'],
+    'history' => ['festival', 'costume', 'ceremony', 'archaeology'],
+    'ornament' => ['pattern', 'abstract', 'ornament', 'textile'],
+] as $category => $queries) {
+    $profiles['expanded-multimodal-v1'][$category]['sources'][] = 'wp-photo';
+    $profiles['expanded-multimodal-v1'][$category]['queries_by_source']['wp-photo'] = $queries;
+}
+
+foreach ([
+    'birds' => ['bird perched branch', 'waterfowl lake', 'bird in flight', 'owl closeup', 'parrot in tree', 'duck swimming'],
+    'wildlife' => ['wildlife deer forest', 'fox in snow', 'elephant herd', 'wild bear', 'giraffe safari'],
+    'underwater' => ['coral reef scuba', 'underwater jellyfish', 'sea turtle underwater', 'deep sea fish'],
+    'pets' => ['cat at home', 'dog running', 'domestic rabbit', 'pet portrait', 'kitten indoors', 'puppy on grass'],
+    'insects' => ['butterfly on flower', 'beetle macro', 'bee pollination', 'dragonfly on plant', 'moth closeup'],
+    'plants' => ['flower macro', 'potted cactus', 'orchid flower', 'fern leaf', 'tulip garden'],
+    'mountains' => ['mountain lake reflection', 'mountain snow ridge', 'hiking landscape cliffs', 'mountain landscape watercolor', 'rocky mountain valley', 'snowy mountain panorama'],
+    'water' => ['sea coast waves', 'river meander aerial', 'lake reflection dusk', 'seascape painting', 'waterfall in forest', 'rocky ocean shore'],
+    'men' => ['male portrait', 'portrait of a man', 'man headshot', 'male portrait outdoors', 'studio portrait of a man', 'portrait of a man painting'],
+    'women' => ['female portrait', 'portrait of a woman', 'woman headshot', 'female portrait outdoors', 'studio portrait of a woman', 'portrait of a woman painting'],
+    'everyday' => ['people cooking at home', 'family group portrait', 'outdoor market', 'daily life', 'household activity'],
+    'architecture' => ['modern library architecture interior', 'stone arch bridge', 'skyscraper facade', 'architecture drawing', 'brick building facade', 'contemporary architecture'],
+    'streets' => ['street scene rainy city', 'night street market', 'city square pedestrians', 'street scene painting', 'pedestrian street photograph', 'modern urban street'],
+    'vehicles' => ['railway train station', 'locomotive railway', 'airplane runway', 'bicycle on street', 'ship in harbor', 'city bus', 'parked car'],
+    'sports' => ['football match', 'tennis player', 'gymnastics competition', 'basketball game', 'baseball pitcher', 'athlete long jump', 'sports cycling race', 'fencing competition'],
+    'objects' => ['food plate cuisine photograph', 'fruit still life', 'ceramic bowl isolated object', 'vase teapot bottle studio', 'food overhead', 'porcelain cup', 'teapot still life'],
+    'science' => ['telescope observation', 'moon crater', 'nebula telescope', 'astronomy galaxy', 'spacecraft', 'laboratory microscope', 'planet telescope photograph'],
+    'woods_fields' => ['forest path', 'green meadow', 'sunlit woodland', 'grassy field'],
+    'history' => ['historical ceremony archival photograph', 'traditional costume festival', 'ancient artifact archaeology', 'historic illustration', 'historical street archive', 'cultural festival costume'],
+    'ornament' => ['geometric ornament textile', 'abstract painting composition', 'digital abstract pattern', 'decorative repeat pattern', 'decorative textile pattern'],
+] as $category => $queries) {
+    $profiles['expanded-multimodal-v1'][$category]['queries_by_source']['openverse'] = $queries;
+}
+
+$profiles['expanded-video-v1']['nature']['queries_by_source']['commons'] = [
+    'incategory:"Videos of birds" bird feeding', 'incategory:"Videos of rivers" waterfall', 'wildlife in motion',
+    'incategory:"Videos of animals" bird wildlife', 'close-up waterfall flowing',
+];
+$profiles['expanded-video-v1']['city']['queries_by_source']['commons'] = [
+    'tram passing street', 'train arriving platform', 'bicycle city street',
+    'incategory:"Videos of trams" street', 'city street traffic intersection',
+];
+$profiles['expanded-video-v1']['sport']['queries_by_source']['commons'] = [
+    'incategory:"CC-BY-4.0" tennis serve', 'incategory:"CC-BY-4.0" swimming sport',
+    'incategory:"CC-BY-4.0" football match', 'incategory:"CC-BY-4.0" sport fencing',
+    'incategory:"Videos of sports" skiing', 'tennis serve', 'football match play', 'skiing downhill',
+];
+$profiles['expanded-video-v1']['people']['queries_by_source']['commons'] = [
+    'incategory:"CC-BY-4.0" pottery workshop', 'incategory:"CC-BY-4.0" cooking demonstration',
+    'incategory:"CC-BY-4.0" people market', 'incategory:"CC-BY-4.0" workshop demonstration',
+    'food cooking demonstration', 'outdoor market people', 'pottery workshop', 'people walking daily life',
+];
+$profiles['expanded-video-v1']['science']['queries_by_source']['nasa'] = [
+    'Apollo Moon rover', 'lunar surface footage', 'Earth orbit timelapse', 'Space Station orbit', 'Mars animation',
+    'Gateway polar orbit', 'Earth from orbit timelapse', 'astronaut view earth rotating',
+];
+
 return $profiles;

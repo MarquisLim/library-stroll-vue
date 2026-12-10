@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class DemoVisionPilotManifestCommand extends Command
 {
-    protected $signature = 'demo:vision-manifest {path} {--preset=vision-quality} {--pilot=} {--seconds=300} {--per-theme=50} {--source=} {--category=} {--refresh-deferred}';
+    protected $signature = 'demo:vision-manifest {path} {--preset=vision-quality} {--pilot=} {--seconds=300} {--per-theme=50} {--source=} {--category=} {--refresh-deferred} {--held-review=} {--held-review-sha256=}';
 
     protected $description = 'Discover and deduplicate candidates for the Vision pilot without importing them';
 
@@ -32,11 +32,27 @@ class DemoVisionPilotManifestCommand extends Command
 
                 return self::INVALID;
             }
-            $state = app(ExpandedCorpusManifest::class)->discover($path, $preset, $this->option('pilot'), $seconds, $perTheme,
-                $sources, $this->option('refresh-deferred'), $categories);
+            $corpus = app(ExpandedCorpusManifest::class);
+            $holds = [];
+            if ($this->option('held-review') || $this->option('held-review-sha256')) {
+                $review = (string) $this->option('held-review');
+                $digest = (string) $this->option('held-review-sha256');
+                $bytes = is_file($review) ? file_get_contents($review) : false;
+                if ($bytes === false || ! hash_equals($digest, hash('sha256', $bytes))) {
+                    $this->error('The reviewed hold receipt has changed.');
+
+                    return self::INVALID;
+                }
+                $verified = $corpus->approved($review, $digest, $preset);
+                $reviewContents = json_decode($bytes, true, flags: JSON_THROW_ON_ERROR);
+                $holds = array_diff_key($reviewContents['held'] ?? [], $verified);
+            }
+            $state = $corpus->discover($path, $preset, $this->option('pilot'), $seconds, $perTheme,
+                $sources, $this->option('refresh-deferred'), $categories, $holds);
             $this->line(json_encode(['counts' => $state['counts'], 'shortfall' => $state['shortfall'],
                 'sources' => $state['source_counts'], 'stopped_sources' => $state['last_run']['stopped_sources'],
                 'retry_after' => $state['source_pauses'], 'http_metrics' => $state['last_run']['http_metrics'],
+                'archived_holds' => count($state['held_entries'] ?? []),
                 'sha256' => hash_file('sha256', $path)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
             return self::SUCCESS;

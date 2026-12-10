@@ -38,7 +38,7 @@ final class ExpandedCorpusManifest
     }
 
     public function discover(string $path, string $preset, ?string $pilot, int $seconds, int $addPerCategory,
-        ?array $sources = null, bool $refreshDeferred = false, ?array $categories = null): array
+        ?array $sources = null, bool $refreshDeferred = false, ?array $categories = null, array $holds = []): array
     {
         File::ensureDirectoryExists(dirname($path));
         $lock = fopen($path.'.lock', 'c');
@@ -46,7 +46,7 @@ final class ExpandedCorpusManifest
             throw new InvalidArgumentException('Discovery manifest is in use.');
         }
         try {
-            return $this->capture($path, $preset, $pilot, $seconds, $addPerCategory, $sources, $refreshDeferred, $categories);
+            return $this->capture($path, $preset, $pilot, $seconds, $addPerCategory, $sources, $refreshDeferred, $categories, $holds);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -54,7 +54,7 @@ final class ExpandedCorpusManifest
     }
 
     private function capture(string $path, string $preset, ?string $pilot, int $seconds, int $addPerCategory,
-        ?array $sources, bool $refreshDeferred, ?array $categories): array
+        ?array $sources, bool $refreshDeferred, ?array $categories, array $holds): array
     {
         if (! self::supports($preset) || ($pilot !== null && $preset !== self::IMAGE)) {
             throw new InvalidArgumentException('Unknown expansion preset or pilot for this media type.');
@@ -82,6 +82,16 @@ final class ExpandedCorpusManifest
         $sourceCounts = $creatorCounts = $queryCounts = [];
         if ($pilot !== null) {
             $this->loadPilot($state, $pilot, $themes);
+        }
+        foreach ($holds as $key => $hold) {
+            $entry = $state['entries'][$key] ?? null;
+            if ($entry && $entry['sha256'] === ($hold['sha256'] ?? null) && self::cached($path, $entry['sha256']) === null) {
+                $state['held_entries'][$key] = ['entry' => $entry, 'reason' => $hold['reason'] ?? 'original_not_verified'];
+                unset($state['entries'][$key]);
+            }
+        }
+        foreach (array_keys($state['held_entries'] ?? []) as $key) {
+            $this->http->known[$key] = true;
         }
         foreach ($state['entries'] as $key => $entry) {
             if ($type === 'video' && ! $this->evaluator->evaluate(new ContentItem(...$entry['item']), $entry['category'], $themes[$entry['category']])['accepted']) {
@@ -114,7 +124,9 @@ final class ExpandedCorpusManifest
                 if (microtime(true) >= $deadline || $counts[$category] >= $ceiling) {
                     break;
                 }
-                if (isset($stoppedSources[$source]) || isset($state['completed_searches'][$job])) {
+                if (isset($stoppedSources[$source]) || isset($state['completed_searches'][$job])
+                    || ($sourceCounts[$category][$source] ?? 0) >= (int) ceil($theme['quota'] * .65)
+                    || ($queryCounts[$category][$query] ?? 0) >= $theme['max_per_query']) {
                     continue;
                 }
                 $seen = 0;

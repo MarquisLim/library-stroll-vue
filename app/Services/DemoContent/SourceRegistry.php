@@ -9,6 +9,7 @@ class SourceRegistry
         return match ($source) {
             'met','artic' => new MuseumAdapter($source),'commons' => new CommonsAdapter,'nasa' => new NasaAdapter,'openverse' => new OpenverseAdapter,'smithsonian' => new SmithsonianAdapter,
             'gbif' => new GbifAdapter,'cleveland' => new ClevelandAdapter,'noaa-ocean' => new NoaaOceanAdapter,
+            'wp-photo' => new WordPressPhotoAdapter,
         };
     }
 

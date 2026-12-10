@@ -14,9 +14,13 @@ if (! $app->environment('local') || ! isset($argv[1], $argv[2])) {
 }
 $entries = app(ExpandedCorpusManifest::class)->approved($argv[1], hash_file('sha256', $argv[1]), ExpandedCorpusManifest::VIDEO);
 $root = $argv[2];
+$limit = filter_var($argv[3] ?? 2, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 20]]);
+if ($limit === false) {
+    throw new InvalidArgumentException('Frame pilot size must be from 1 to 20.');
+}
 File::ensureDirectoryExists($root);
 $plan = [];
-foreach (array_slice($entries, 0, 2, preserve_keys: true) as $key => $entry) {
+foreach (array_slice($entries, 0, $limit, preserve_keys: true) as $key => $entry) {
     $file = ExpandedCorpusManifest::cached($argv[1], $entry['sha256']);
     if ($file === null) {
         continue;

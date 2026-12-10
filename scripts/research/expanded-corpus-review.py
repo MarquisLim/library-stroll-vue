@@ -21,7 +21,8 @@ def url(value):
 
 
 def review(manifest, held, previous, output=None, receipt=None, previous_batches=None):
-    state = json.loads(manifest.read_bytes())
+    discovery_bytes = manifest.read_bytes()
+    state = json.loads(discovery_bytes)
     if output is None:
         output = manifest.parent / ("video-review.json" if state["media_type"] == "video" else "image-review.json")
     if output.parent.resolve() != manifest.parent.resolve():
@@ -31,7 +32,10 @@ def review(manifest, held, previous, output=None, receipt=None, previous_batches
     if previous_batches and receipt and previous_batches.resolve() == receipt.resolve():
         raise ValueError("Write the extended batch receipt to a different file")
     ready = {}
-    holds = {}
+    holds = {
+        key: {"category": row["entry"]["category"], "sha256": row["entry"]["sha256"], "reason": row["reason"]}
+        for key, row in (state.get("held_entries") or {}).items()
+    }
     for key, entry in (state["entries"] or {}).items():
         digest = entry["sha256"]
         path = manifest.parent / "media" / digest
@@ -51,7 +55,7 @@ def review(manifest, held, previous, output=None, receipt=None, previous_batches
     payload = {**state, "entries": ready, "counts": {theme: counts[theme] for theme in state["targets"]},
                "shortfall": {theme: quota - counts[theme] for theme, quota in state["targets"].items()},
                "source_counts": source_counts, "license_counts": license_counts, "held": holds,
-               "discovery_sha256": sha_file(manifest)}
+               "discovery_sha256": hashlib.sha256(discovery_bytes).hexdigest()}
     document = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
     digest = hashlib.sha256(document).hexdigest()
     if receipt:
@@ -120,6 +124,7 @@ def review(manifest, held, previous, output=None, receipt=None, previous_batches
 <p>SHA-256 · <code>{digest}</code></p>{totals}<h2>Работы с проверенными байтами</h2><section>{''.join(cards)}</section></main></html>"""
     output.with_suffix(".html").write_text(page, encoding="utf-8")
     print(json.dumps({"manifest": str(output), "verified": len(ready), "held": len(holds), "counts": counts,
+                      "discovery_sha256": payload["discovery_sha256"],
                       "sources": source_counts, "licenses": license_counts, "rejected": Counter((state["rejected"] or {}).values()),
                       "sha256": digest}, ensure_ascii=False))
 
