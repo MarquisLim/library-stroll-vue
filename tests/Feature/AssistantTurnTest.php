@@ -167,6 +167,26 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_full_snapshot_and_chat_reject_a_person_in_a_separate_field(): void
+    {
+        $query = 'Mountain lake without people';
+        $rules = app(\App\Services\Search\AssistantConstraintEvidence::class);
+        $conditions = $rules->conditions(['objects' => [], 'conditions' => [
+            ['kind' => 'presence', 'text' => 'people', 'mode' => 'excluded'],
+        ]], true);
+        $criteria = \App\Services\Search\CollectionCriteria::parse(['topic' => $query]);
+        foreach (['swimmers', 'девушка', 'дети', 'cyclist'] as $subject) {
+            $snap = ['vision' => true, 'revision' => 'revision', 'facts' => [
+                'f3' => ['origin' => 'ai_analysis', 'kind' => 'summary', 'units' => ['mountain lake', 'no people and no cars']],
+                'f5' => ['origin' => 'ai_analysis', 'kind' => 'objects', 'units' => [$subject]],
+            ]];
+            $this->assertSame('contradicted', $rules->evaluateFacts($snap, $conditions)['condition:1']['state']);
+            $this->assertSame('contradicted', \App\Services\Search\CollectionCriteria::check($criteria, $snap)['state']);
+            unset($snap['facts']['f5']);
+            $this->assertSame('confirmed', $rules->evaluateFacts($snap, $conditions)['condition:1']['state']);
+        }
+    }
+
     public function test_refining_media_preserves_object_count_exclusion_and_binding(): void
     {
         $plan = \App\Services\AiService\AssistantAdaptiveUnderstanding::local('Два человека без очков, фотографии', true);

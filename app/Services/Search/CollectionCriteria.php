@@ -51,7 +51,7 @@ final class CollectionCriteria
         return AssistantConstraintTerms::forms('object', $term) ?: [$term];
     }
 
-    public const RULES = 3;
+    public const RULES = 4;
 
     public static function check(array $criteria, array $snapshot): array
     {

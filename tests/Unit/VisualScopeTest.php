@@ -12,11 +12,16 @@ class VisualScopeTest extends TestCase
     public static function examples(): iterable
     {
         foreach ([
-            'confirmed' => ['Горное озеро. Людей нет.', 'Горное озеро. Без людей.', 'A mountain lake. No people.',
+            'confirmed' => [
+                'Горное озеро. В кадре ни одного человека.', 'Горное озеро. В кадре нет людей и машин.',
+                'Mountain lake. No people and no cars.', 'Горное озеро. Нет людей и детей.', 'Озеро в горах. Во всём кадре нет людей.',
+                'Mountain lake. No people. No swimmers.', 'Горное озеро. Людей нет. На берегу нет детей.','Горное озеро. Людей нет.', 'Горное озеро. Без людей.', 'A mountain lake. No people.',
                 'A mountain lake. No people. No hikers.', 'A lake surrounded by mountains. No people.',
                 'Озеро среди гор. В кадре нет людей.', 'Alpine lake without any people.',
                 'A lake nestled between mountains. Nobody is visible.', 'Озеро в горах. Люди отсутствуют.'],
-            'unknown' => ['Mountain lake. At the pier there are no people.', 'Mountain lake. A boat without people.',
+            'unknown' => [
+                'Горное озеро. На переднем плане нет людей.', 'Горное озеро. На берегу нет детей.',
+                'Mountain lake. No people and no cars on the shore.', 'Горное озеро. На пляже ни одного человека.','Mountain lake. At the pier there are no people.', 'Mountain lake. A boat without people.',
                 'Горное озеро. В лодке людей нет.', 'Mountain lake. There is no evidence of people.',
                 'A mountain lake.', 'A mountain lake. No people in the foreground.',
                 'No people. A lake and a distant range of mountains.', 'Mountains. A lake. No people.',
@@ -25,7 +30,10 @@ class VisualScopeTest extends TestCase
                 'Mountain lake. No hikers.', 'Mountain lake. No people wearing glasses.',
                 'Горное озеро. Не без людей.', 'No people. Possibly a mountain lake.',
                 'Mountain lake. No people visible on shore.', 'Горное озеро. Людей нет на переднем плане.'],
-            'contradicted' => ['Горное озеро. Люди на берегу.', 'Mountain lake. No people. A hiker.',
+            'contradicted' => [
+                'Горное озеро. Людей нет. На берегу двое детей.', 'Горное озеро. Нет людей. На пляже девушка с собакой.',
+                'Mountain lake. No people. Two swimmers are visible.', 'Озеро в горах. Без людей. У воды рыбак.',
+                'Mountain lake. No people. A cyclist on the path.', 'Горное озеро. Нет людей. Двое детей на берегу.','Горное озеро. Люди на берегу.', 'Mountain lake. No people. A hiker.',
                 'A mountain lake. No people in the foreground but a woman in the distance.',
                 'Горное озеро. Людей нет. Дети в лодке.', 'A mountain lake. Two people without hats.'],
         ] as $state => $phrases) {

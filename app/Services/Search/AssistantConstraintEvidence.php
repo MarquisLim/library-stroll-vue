@@ -240,7 +240,8 @@ class AssistantConstraintEvidence
         };
         foreach ($usable as $field) {
             foreach ($fields[$field] ?? [] as [$normalized, $fragment]) {
-                if (in_array($normalized, $forms, true)) {
+                if (in_array($normalized, $forms, true) || ($kind === 'presence' && VisualScope::people($forms)
+                    && VisualScope::presence($normalized, $term, true)[0])) {
                     $positive[$field] = ['field' => $field, 'fragment' => $fragment];
                     break;
                 }
@@ -256,6 +257,11 @@ class AssistantConstraintEvidence
                 : self::decision('irrelevant', 'different_depicted_subject', [$alternative]);
         }
         if ($positive !== [] && $negative !== []) {
+            // Legacy reranking treats a list-only conflict as uncertain. Direct statements always veto absence.
+            if (($semantic || isset($positive['summary'])) && $kind === 'presence'
+                && str_contains($mode, 'excluded') && VisualScope::people($forms)) {
+                return self::decision('contradicted', 'conflicting_metadata', [reset($positive), reset($negative)]);
+            }
             return self::decision(self::UNKNOWN, 'conflicting_metadata', [reset($positive), reset($negative)]);
         }
         if ($positive === [] && $negative === []) {
