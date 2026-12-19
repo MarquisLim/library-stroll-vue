@@ -3,7 +3,7 @@
 namespace App\Actions\Artwork;
 
 use App\Models\Artwork;
-use App\Models\Collection;
+use App\Services\CollectionMembership;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\AiService\ArtworkIndexVisibility;
@@ -46,9 +46,7 @@ class UpdateArtwork
             }
 
             if (array_key_exists('collections', $data)) {
-                $ownedCollectionIds = Collection::where('user_id', $actor->id)->pluck('id');
-                $artwork->collections()->detach($ownedCollectionIds);
-                $artwork->collections()->syncWithoutDetaching($data['collections']);
+                CollectionMembership::sync($artwork, $actor, $data['collections']);
             }
 
             $artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', $actor->id)]);

@@ -193,11 +193,7 @@ class ArtworkController extends Controller
             $artwork = Artwork::lockForUpdate()->findOrFail($id);
             $this->authorize('view', $artwork);
 
-            // Replace only the viewer's selection. Preserve unchanged pivot rows.
-            $owned = Collection::where('user_id', $request->user()->id)->lockForUpdate()->pluck('id');
-            abort_if(array_diff($selectedIds, $owned->all()), 422);
-            $artwork->collections()->detach($owned->diff($selectedIds));
-            $artwork->collections()->syncWithoutDetaching($selectedIds);
+            \App\Services\CollectionMembership::sync($artwork, $request->user(), $selectedIds);
 
             return $artwork;
         });

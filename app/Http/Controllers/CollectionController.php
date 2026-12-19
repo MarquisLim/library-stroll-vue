@@ -29,6 +29,8 @@ class CollectionController extends Controller
             'collection' => [
                 'id'              => $collection->id,
                 'name'            => $collection->name,
+                'description'     => $collection->description,
+                'tags'            => $collection->tags ?? [],
                 'created_at'      => $collection->created_at,
                 'artworks_count'  => $collection->artworks->count(),
             ],

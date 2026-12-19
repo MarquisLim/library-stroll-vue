@@ -7,6 +7,7 @@ use App\Services\Search\CollectionCriteria;
 use App\Services\Search\ProposalService;
 use Illuminate\Http\Request;
 use App\Services\Search\ProposalCopy;
+use App\Services\CollectionConfirmation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Arr;
 
@@ -49,6 +50,7 @@ class CollectionProposalController extends Controller
         ]);
         $proposal = DB::transaction(function () use ($request, $id, $data) {
             $proposal = CollectionProposal::owned($request->user(), $id, true);
+            abort_if(isset($proposal->editor['saved_id']), 409);
             abort_if($proposal->version !== (int) $data['version'], 409);
             $available = collect($this->service->current($proposal, $request->user()))->where('state', 'confirmed')->keys()->all();
             $ids = array_map('intval', $data['selection']);
@@ -81,6 +83,28 @@ class CollectionProposalController extends Controller
 
         return response()->json($copy->suggest($proposal->criteria, array_intersect_key($cards, array_flip($proposal->selection)),
             $request->boolean('model')));
+    }
+
+    public function checkout(Request $request, string $id, CollectionConfirmation $confirmation)
+    {
+        $commit = $request->routeIs('assistant.collections.confirm');
+        $input = $request->validate([
+            'target' => 'nullable|integer|min:1', 'private' => 'required|boolean',
+            'fields' => 'present|list|max:4', 'fields.*' => 'in:name,description,tags,is_private|distinct',
+            'version' => 'required|integer',
+            ...($commit ? ['key' => 'required|uuid', 'token' => 'required|string|size:64'] : []),
+        ]);
+        if ($commit) {
+            $result = $confirmation->confirm($request->user(), $id, $input);
+
+            return response()->json($result, isset($result['conflict']) ? 409 : 200);
+        }
+        $proposal = CollectionProposal::owned($request->user(), $id);
+        abort_if($proposal->version !== (int) $input['version'], 409);
+
+        return response()->json($confirmation->preview($proposal, $request->user(), $input) + [
+            'key' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
     }
 
     public function show(Request $request, string $id)

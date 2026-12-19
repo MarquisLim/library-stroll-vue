@@ -29,13 +29,17 @@
                     />
 
                     <!-- Collection Info -->
-                    <div class="md:ml-8 flex-1 text-center md:text-left">
+                    <div class="min-w-0 md:ml-8 flex-1 text-center md:text-left">
             <span class="uppercase tracking-widest text-primary text-xs">
               Коллекция
             </span>
                         <h1 class="text-3xl sm:text-4xl font-bold leading-tight mt-1">
                             {{ collection.name }}
                         </h1>
+                        <p v-if="collection.description" class="mt-3 max-w-prose whitespace-pre-line break-words">{{ collection.description }}</p>
+                        <div v-if="collection.tags?.length" class="mt-3 flex flex-wrap gap-2">
+                            <span v-for="tag in collection.tags" :key="tag" class="badge h-auto max-w-full break-all py-1">{{ tag }}</span>
+                        </div>
                         <p class="text-sm text-base-content/70 mt-2">
                             {{ collection.artworks_count }} работ &middot;
                             создано {{ formattedCreatedAt }}

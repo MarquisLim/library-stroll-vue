@@ -132,4 +132,88 @@ class CollectionProposalTest extends TestCase
         $this->assertSame('Горное озеро', $copy['name']);
         \Illuminate\Support\Facades\Http::assertSentCount(2);
     }
+
+    private function preview(string $url, ?int $target = null): array
+    {
+        $input = ['version' => 1, 'private' => true, 'fields' => [], 'target' => $target];
+        $token = $this->postJson($url.'/preview', $input)->assertOk()->json('token');
+
+        return $input + ['token' => $token, 'key' => (string) \Illuminate\Support\Str::uuid()];
+    }
+
+    public function test_atomic_confirm_replay_and_stable_gallery_and_studio_links(): void
+    {
+        $url = $this->proposal();
+        $draft = CollectionProposal::first();
+        $ids = $draft->selection;
+        $input = $this->preview($url);
+        $id = $this->postJson($url.'/confirm', $input)->assertOk()->json('collection_id');
+        $this->postJson($url.'/confirm', $input)->assertOk()->assertJsonPath('collection_id', $id);
+        $this->postJson($url.'/confirm', ['private' => false] + $input)->assertConflict();
+        $this->assertDatabaseCount('collections', 1);
+        $this->assertDatabaseCount('artwork_collection', 10);
+        $collection = Collection::findOrFail($id);
+        $this->assertTrue($collection->is_private);
+        $this->assertSame($ids, $collection->artworks->modelKeys());
+        $other = Collection::factory()->for($this->owner)->create();
+        $other->artworks()->attach($ids[5], ['position' => 17]);
+        $foreign = Collection::factory()->create(['is_private' => true]);
+        $foreign->artworks()->attach($ids[5], ['position' => 29]);
+        $both = ['collections' => [$id, $other->id]];
+        $this->patchJson("/studio/artworks/$ids[5]", ['title' => 'Changed'] + $both)->assertOk();
+        $this->postJson("/artworks/$ids[5]/add-to-collection", $both)->assertOk();
+        foreach ([$id => 6, $other->id => 17, $foreign->id => 29] as $key => $position) {
+            $this->assertDatabaseHas('artwork_collection', ['artwork_id' => $ids[5], 'collection_id' => $key, 'position' => $position]);
+        }
+        $this->get("/collections/$id")->assertInertia(fn ($page) => $page->where('artworks', fn ($rows) => $rows->pluck('id')->all() === $ids));
+    }
+
+    public function test_append_preserves_existing_order_and_rejects_a_changed_destination(): void
+    {
+        $url = $this->proposal();
+        $ids = CollectionProposal::first()->selection;
+        $old = $this->image();
+        $target = Collection::factory()->for($this->owner)->create(['name' => 'Private', 'is_private' => true, 'tags' => ['original']]);
+        $target->artworks()->attach([$ids[7] => ['position' => 1], $old->id => ['position' => 2]]);
+        $input = $this->preview($url, $target->id);
+        $this->postJson($url.'/preview', ['target' => Collection::factory()->create()->id] + $input)->assertNotFound();
+        $target->update(['name' => 'Revised']);
+        $this->postJson($url.'/confirm', $input)->assertConflict()->assertJsonCount(9, 'preview.new')->assertJsonCount(1, 'preview.existing');
+        $this->assertCount(2, $target->artworks);
+        $this->postJson($url.'/confirm', $this->preview($url, $target->id))->assertOk();
+        $this->assertSame([$ids[7], $old->id, ...array_diff($ids, [$ids[7]])], $target->fresh()->artworks->modelKeys());
+        $this->assertSame(['original'], $target->fresh()->tags);
+        $this->assertSame('Revised', $target->fresh()->name);
+        $this->assertTrue($target->fresh()->is_private);
+    }
+
+    public function test_revocation_deletion_and_changed_evidence_invalidate_preview_without_leaking_titles(): void
+    {
+        $url = $this->proposal();
+        $ids = CollectionProposal::first()->selection;
+        $input = $this->preview($url);
+        Artwork::whereKey($ids[0])->update(['is_private' => true, 'title' => 'HIDDEN_TITLE']);
+        Artwork::whereKey($ids[1])->delete();
+        Artwork::find($ids[2])->aiMetadata()->update(['summary' => 'Mountain lake. People.']);
+        $this->postJson($url.'/confirm', $input)->assertConflict()->assertJsonCount(3, 'preview.unavailable')
+            ->assertDontSee('HIDDEN_TITLE')->assertJsonPath('proposal.selected.0', null);
+        $this->assertDatabaseCount('artwork_collection', 0);
+        $this->assertDatabaseCount('collections', 0);
+        $this->patchJson($url, ['version' => 1, 'selection' => array_slice($ids, 3), 'tags' => [], 'name' => 'Reviewed'])->assertOk();
+        $new = ['version' => 2, 'private' => true, 'fields' => []];
+        $token = $this->postJson($url.'/preview', $new)->assertOk()->json('token');
+        $this->postJson($url.'/confirm', $new + ['key' => $input['key'], 'token' => $token])->assertOk();
+        $this->assertDatabaseCount('artwork_collection', 7);
+    }
+
+    public function test_exception_after_pivot_insert_rolls_everything_back(): void
+    {
+        $url = $this->proposal();
+        $input = $this->preview($url);
+        CollectionProposal::updating(fn () => throw new \RuntimeException('simulated failure'));
+        $this->postJson($url.'/confirm', $input)->assertServerError();
+        $this->assertDatabaseCount('collections', 0);
+        $this->assertDatabaseCount('collection_confirmations', 0);
+        $this->assertDatabaseCount('artwork_collection', 0);
+    }
 }

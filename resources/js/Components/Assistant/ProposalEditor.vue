@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import ProposalCheckout from './ProposalCheckout.vue'
 import axios from 'axios'
 
 const props = defineProps({ proposal: Object })
@@ -140,5 +141,7 @@ function apply() {
                 <button class="btn btn-primary" @click="apply">{{ t('Применить к черновику','Apply to draft') }}</button>
             </div>
         </fieldset>
+        <ProposalCheckout v-if="ids.length" :key="proposal.version" :proposal="proposal" :disabled="dirty || busy"
+                          @conflict="row => emit('updated', row)" />
     </div>
 </template>

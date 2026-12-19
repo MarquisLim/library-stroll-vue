@@ -103,7 +103,10 @@ onMounted(() => {
                 </p>
                 <p v-if="proposal.metrics.limited" role="status" class="rounded-xl bg-warning/15 p-3">{{ t('Векторный поиск недоступен. Проверены текстовые совпадения.', 'Vector search unavailable. Only text matches checked.') }}</p>
                 <p v-if="count < proposal.criteria.size" class="text-sm">{{ t('Подтверждены не все условия или не хватило доступных работ. Уточните запрос выше.', 'Not enough verified works. Adjust the conditions above.') }}</p>
-                <ProposalEditor v-if="proposal.metrics.confirmed" :proposal="proposal" @updated="proposal = $event" />
+                <a v-if="proposal.editor?.saved_id" class="btn btn-primary" :href="'/collections/' + proposal.editor.saved_id">
+                    {{ t('Открыть сохранённую коллекцию', 'Open saved collection') }}
+                </a>
+                <ProposalEditor v-else-if="proposal.metrics.confirmed" :key="proposal.version" :proposal="proposal" @updated="proposal = $event" />
                 <details v-if="proposal.possible.length" class="rounded-2xl bg-base-100 p-5">
                     <summary class="cursor-pointer font-semibold">{{ t('Возможные совпадения вне подборки', 'Unverified works outside selection') }} · {{ proposal.possible.length }}</summary>
                     <p v-for="item in proposal.possible" :key="item.artwork_id" class="mt-3 text-sm">

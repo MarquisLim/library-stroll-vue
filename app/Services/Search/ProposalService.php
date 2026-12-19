@@ -23,15 +23,16 @@ final class ProposalService
         }
         $pool = [];
         $selected = [];
+        $rankable = [];
         foreach ($result['candidates'] as $row) {
             $decision = CollectionCriteria::check($criteria, $row['facts']);
+            $rankable[] = $row + $decision;
             $pool[] = Arr::except($row, ['image', 'title', 'url', 'facts', 'summary']) + $decision;
             if ($decision['state'] === 'confirmed') {
                 $selected[] = $row['artwork_id'];
             }
         }
-        $ranking = ProposalRanking::compare($result['candidates'] ? array_map(fn ($row, $i) => $row + $pool[$i],
-            $result['candidates'], array_keys($pool)) : [], $size);
+        $ranking = ProposalRanking::compare($rankable, $size);
         $chosen = $ranking[$criteria['diverse'] ? 'mmr' : 'first'];
         $metrics = Arr::except($result, ['candidates']) + [
             'diversity' => $ranking['diversity'], 'replacements' => 0,
@@ -76,6 +77,7 @@ final class ProposalService
         $unused = collect($cards)->except($proposal->selection);
 
         return $proposal->only(['id', 'version', 'criteria', 'metrics', 'expires_at', 'editor']) + [
+            'collections' => \App\Models\Collection::choices(),
             'orders' => ProposalRanking::compare($cards, $proposal->criteria['size']),
             'selected' => $selected,
             'possible' => $unused->where('state', 'unknown')->map($public)->values(),
