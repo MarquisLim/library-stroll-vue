@@ -142,6 +142,24 @@ class CollectionProposalTest extends TestCase
         $this->assertSame('unknown', $result['state']);
     }
 
+    public function test_copy_constrains_model_output_and_accepts_a_valid_repair(): void
+    {
+        config(['ai.enabled' => true, 'ai.collection_url' => 'http://ai.test']);
+        $message = ['name' => 'Mountain lake', 'description' => 'Shared subject — mountain lake.',
+            'tags' => ['mountain lake'], 'references' => [1, 2]];
+        \Illuminate\Support\Facades\Http::fake(['ai.test/*' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['message' => ['content' => json_encode([...$message, 'references' => [1, 99]])]])
+            ->push(['message' => ['content' => json_encode($message)]])]);
+        $copy = app(\App\Services\Search\ProposalCopy::class)->suggest(['locale' => 'en', 'must' => ['горных озер']],
+            [['summary' => 'private source'], ['summary' => 'other source']], true);
+        $this->assertSame('model', $copy['method']);
+        $this->assertSame([1, 2], $copy['references']);
+        \Illuminate\Support\Facades\Http::assertSentCount(2);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) =>
+            in_array($message['description'], $r['format']['properties']['description']['enum'], true)
+            && ! str_contains($r->body(), 'private source'));
+    }
+
     public function test_bad_language_or_invented_links_fall_back_after_one_repair(): void
     {
         config(['ai.enabled' => true, 'ai.collection_url' => 'http://ai.test']);
