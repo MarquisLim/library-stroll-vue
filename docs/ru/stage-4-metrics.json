@@ -1,0 +1,1993 @@
+{
+  "schema": 1,
+  "baseline": "d2a216e",
+  "branch": "docker",
+  "catalog": {
+    "images": 1511,
+    "read_only": true,
+    "expert_labels": false,
+    "held_out_used": false,
+    "query_profile": "intelligent + deterministic, auto",
+    "mode": "MySQL READ ONLY, локальные сервисы, без записи хода"
+  },
+  "collections": {
+    "query": "Собери 10 разных горных озёр без людей",
+    "order": "горное озеро / без людей",
+    "diagnostics": "Счётчики словесных сигналов эвристические. Нуль подтверждений не означает отсутствия подходящих изображений.",
+    "before": [
+      {
+        "target": 10,
+        "budget": 20,
+        "ranked": 20,
+        "visible": 20,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 19,
+          "confirmed/unknown": 1
+        },
+        "lake": {
+          "unresolved": 1,
+          "no_signal": 18,
+          "confirmed": 1
+        },
+        "no_people": {
+          "no_signal": 18,
+          "unresolved": 2
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "e54f2dead668c323a3fdbdc76ac46b3bfdd8d5b8d839417f401e8667330732f5"
+      },
+      {
+        "target": 20,
+        "budget": 40,
+        "ranked": 40,
+        "visible": 40,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 37,
+          "confirmed/unknown": 2,
+          "unknown/contradicted": 1
+        },
+        "lake": {
+          "unresolved": 4,
+          "no_signal": 34,
+          "confirmed": 2
+        },
+        "no_people": {
+          "no_signal": 37,
+          "unresolved": 2,
+          "contradicted": 1
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "aa69b39561e13b8dfe5ac31a67cbdb11869b26e28c1477ca5feffc6634349d80"
+      },
+      {
+        "target": 50,
+        "budget": 100,
+        "ranked": 100,
+        "visible": 100,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 90,
+          "confirmed/unknown": 7,
+          "unknown/contradicted": 3
+        },
+        "lake": {
+          "unresolved": 14,
+          "no_signal": 79,
+          "confirmed": 7
+        },
+        "no_people": {
+          "no_signal": 91,
+          "unresolved": 6,
+          "contradicted": 3
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "82eb9737e71b7e67f35500d39b67c83ca844eccc32793afaea285af225048545"
+      }
+    ],
+    "after": [
+      {
+        "target": 10,
+        "budget": 20,
+        "ranked": 20,
+        "visible": 20,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 17,
+          "unknown/contradicted": 2,
+          "confirmed/unknown": 1
+        },
+        "lake": {
+          "unresolved": 1,
+          "no_signal": 18,
+          "confirmed": 1
+        },
+        "no_people": {
+          "no_signal": 18,
+          "contradicted": 2
+        },
+        "short_vs_expanded": {
+          "changed_check": 0,
+          "omitted": 0,
+          "clipped": 20,
+          "lost_confirmation": 0
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "e54f2dead668c323a3fdbdc76ac46b3bfdd8d5b8d839417f401e8667330732f5"
+      },
+      {
+        "target": 20,
+        "budget": 40,
+        "ranked": 40,
+        "visible": 40,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 34,
+          "unknown/contradicted": 4,
+          "confirmed/unknown": 2
+        },
+        "lake": {
+          "unresolved": 4,
+          "no_signal": 34,
+          "confirmed": 2
+        },
+        "no_people": {
+          "no_signal": 36,
+          "contradicted": 4
+        },
+        "short_vs_expanded": {
+          "changed_check": 1,
+          "omitted": 0,
+          "clipped": 40,
+          "lost_confirmation": 0
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "aa69b39561e13b8dfe5ac31a67cbdb11869b26e28c1477ca5feffc6634349d80"
+      },
+      {
+        "target": 50,
+        "budget": 100,
+        "ranked": 100,
+        "visible": 100,
+        "stale_or_unavailable": 0,
+        "duplicates": 0,
+        "limited": false,
+        "joint": {
+          "unknown/unknown": 83,
+          "unknown/contradicted": 10,
+          "confirmed/unknown": 7
+        },
+        "lake": {
+          "unresolved": 14,
+          "no_signal": 79,
+          "confirmed": 7
+        },
+        "no_people": {
+          "no_signal": 90,
+          "contradicted": 10
+        },
+        "short_vs_expanded": {
+          "changed_check": 1,
+          "omitted": 0,
+          "clipped": 100,
+          "lost_confirmation": 0
+        },
+        "confirmed_both": 0,
+        "ordered_ids_sha256": "82eb9737e71b7e67f35500d39b67c83ca844eccc32793afaea285af225048545"
+      }
+    ]
+  },
+  "attribute": {
+    "cases": [
+      "Yellow background",
+      "Воробей на сухом стебле на чистом синем фоне",
+      "Найди мужчин в кепках",
+      "Нет, нужны именно кепки, а не шляпы → Найди мужчин в кепках"
+    ],
+    "budget_ms": 600,
+    "repeats": 30,
+    "quantile_order": [
+      "min",
+      "p50",
+      "p95",
+      "max"
+    ],
+    "peak_unit": "bytes",
+    "timing_unit": "ms",
+    "note": "SQL входит в загрузку и повторную проверку. Нормализация входит в проверку. first указан отдельно. n — размер выдачи ветки. results — префикс SHA-256 упорядоченных ID и частота.",
+    "historical_yellow": {
+      "complete": 27,
+      "p50": 545.96,
+      "p95": 602.32,
+      "peak_mib": 38
+    },
+    "unpaired_yellow": {
+      "complete": 25,
+      "p50": 525.63,
+      "p95": 607.54
+    },
+    "pilot_p50_ms": {
+      "projection": [
+        263.17,
+        611.58,
+        490.2,
+        486.05
+      ],
+      "plus_dictionary": [
+        242.59,
+        298.94,
+        268.83,
+        264.15
+      ]
+    },
+    "before": [
+      {
+        "case": 0,
+        "first": {
+          "ms": 567.04,
+          "peak": 42467328,
+          "sql": 121.74,
+          "checked": 1511,
+          "fallback": null,
+          "n": 3,
+          "result": "de864cf14f32",
+          "load_ms": 209.46,
+          "visibility_ms": 23.24,
+          "snapshot_ms": 255.953,
+          "normalize_ms": 22.145,
+          "verify_ms": 63.324,
+          "sort_ms": 0.004
+        },
+        "timeouts": 1,
+        "complete": 29,
+        "results": {
+          "de864cf14f32": 29,
+          "4f53cda18c2b": 1
+        },
+        "ms": [
+          505.99,
+          533.72,
+          586.36,
+          603.91
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          42467328,
+          42467328,
+          42467328,
+          42467328
+        ],
+        "sql": [
+          107.09,
+          112.4,
+          121.86,
+          131.18
+        ],
+        "load_ms": [
+          189.76,
+          202.35,
+          218.17,
+          230.84
+        ],
+        "snapshot_ms": [
+          245.68,
+          259.49,
+          279.59,
+          301.4
+        ],
+        "normalize_ms": [
+          21.24,
+          22.08,
+          24.24,
+          25.87
+        ],
+        "verify_ms": [
+          60.6,
+          63.31,
+          69.11,
+          72.73
+        ],
+        "sort_ms": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "visibility_ms": [
+          6.39,
+          7.03,
+          7.75,
+          11.69
+        ],
+        "n": [
+          0,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "case": 1,
+        "first": {
+          "ms": 615.79,
+          "peak": 42467328,
+          "sql": 68.04,
+          "checked": 960,
+          "fallback": "time_budget",
+          "n": 0,
+          "result": "4f53cda18c2b",
+          "load_ms": 129.618,
+          "visibility_ms": null,
+          "snapshot_ms": 174.071,
+          "normalize_ms": 18.103,
+          "verify_ms": 309.13
+        },
+        "timeouts": 30,
+        "complete": 0,
+        "results": {
+          "4f53cda18c2b": 30
+        },
+        "ms": [
+          601.11,
+          608.39,
+          615.46,
+          616.2
+        ],
+        "checked": [
+          864,
+          992,
+          1024,
+          1024
+        ],
+        "peak": [
+          42467328,
+          42467328,
+          42467328,
+          42467328
+        ],
+        "sql": [
+          63.22,
+          67.16,
+          71.32,
+          73.26
+        ],
+        "load_ms": [
+          123.86,
+          128.68,
+          138.83,
+          139.66
+        ],
+        "snapshot_ms": [
+          166.41,
+          175.4,
+          179.97,
+          181.41
+        ],
+        "normalize_ms": [
+          17.21,
+          17.57,
+          18.03,
+          18.11
+        ],
+        "verify_ms": [
+          294.9,
+          300.41,
+          306.22,
+          306.71
+        ],
+        "n": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "case": 2,
+        "first": {
+          "ms": 609.78,
+          "peak": 42467328,
+          "sql": 86.66,
+          "checked": 1216,
+          "fallback": "time_budget",
+          "n": 0,
+          "result": "4f53cda18c2b",
+          "load_ms": 165.947,
+          "visibility_ms": null,
+          "snapshot_ms": 214.371,
+          "normalize_ms": 21.118,
+          "verify_ms": 226.124
+        },
+        "timeouts": 30,
+        "complete": 0,
+        "results": {
+          "4f53cda18c2b": 30
+        },
+        "ms": [
+          600.73,
+          606.89,
+          614.3,
+          618.78
+        ],
+        "checked": [
+          864,
+          1152,
+          1280,
+          1280
+        ],
+        "peak": [
+          42467328,
+          42467328,
+          42467328,
+          42467328
+        ],
+        "sql": [
+          73.81,
+          86.69,
+          99.19,
+          99.35
+        ],
+        "load_ms": [
+          150.03,
+          164.68,
+          178.33,
+          180.83
+        ],
+        "snapshot_ms": [
+          208.49,
+          215,
+          220.55,
+          225.75
+        ],
+        "normalize_ms": [
+          20,
+          20.83,
+          21.67,
+          22.64
+        ],
+        "verify_ms": [
+          215.47,
+          223.02,
+          233.24,
+          235.78
+        ],
+        "n": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "case": 3,
+        "first": {
+          "ms": 610.94,
+          "peak": 42467328,
+          "sql": 77.34,
+          "checked": 1024,
+          "fallback": "time_budget",
+          "n": 0,
+          "result": "4f53cda18c2b",
+          "load_ms": 148.164,
+          "visibility_ms": null,
+          "snapshot_ms": 225.241,
+          "normalize_ms": 22.651,
+          "verify_ms": 233.007
+        },
+        "timeouts": 30,
+        "complete": 0,
+        "results": {
+          "4f53cda18c2b": 30
+        },
+        "ms": [
+          601.12,
+          608.59,
+          621.03,
+          621.79
+        ],
+        "checked": [
+          992,
+          1152,
+          1280,
+          1280
+        ],
+        "peak": [
+          42467328,
+          42467328,
+          42467328,
+          42467328
+        ],
+        "sql": [
+          78.47,
+          89.13,
+          99.03,
+          101.19
+        ],
+        "load_ms": [
+          155.04,
+          168.4,
+          181.47,
+          182.96
+        ],
+        "snapshot_ms": [
+          206.68,
+          214.15,
+          221.25,
+          223.05
+        ],
+        "normalize_ms": [
+          19.69,
+          20.58,
+          21.66,
+          22.56
+        ],
+        "verify_ms": [
+          214.64,
+          222.69,
+          228.89,
+          232.09
+        ],
+        "n": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "after": [
+      {
+        "case": 0,
+        "first": {
+          "ms": 269.64,
+          "peak": 42467328,
+          "sql": 106.86,
+          "checked": 1511,
+          "fallback": null,
+          "n": 3,
+          "result": "de864cf14f32",
+          "load_ms": 114.334,
+          "visibility_ms": 22.943,
+          "snapshot_ms": 75.605,
+          "normalize_ms": 22.068,
+          "verify_ms": 45.086,
+          "sort_ms": 0.004
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "de864cf14f32": 30
+        },
+        "ms": [
+          226.95,
+          245.75,
+          306.01,
+          308.14
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          42467328,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          96.6,
+          104.13,
+          117.29,
+          123.22
+        ],
+        "load_ms": [
+          102.86,
+          112.86,
+          127.95,
+          133.22
+        ],
+        "snapshot_ms": [
+          72.84,
+          78.39,
+          102.54,
+          104.84
+        ],
+        "normalize_ms": [
+          20.93,
+          22.02,
+          29.5,
+          30.84
+        ],
+        "verify_ms": [
+          42.68,
+          45.42,
+          61.75,
+          63.26
+        ],
+        "sort_ms": [
+          0,
+          0,
+          0,
+          0.01
+        ],
+        "visibility_ms": [
+          6.42,
+          7.32,
+          10.26,
+          14.9
+        ],
+        "n": [
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "case": 1,
+        "first": {
+          "ms": 279.29,
+          "peak": 44564480,
+          "sql": 97.59,
+          "checked": 1511,
+          "fallback": null,
+          "n": 0,
+          "result": "4f53cda18c2b",
+          "load_ms": 107.953,
+          "visibility_ms": null,
+          "snapshot_ms": 74.326,
+          "normalize_ms": 22.589,
+          "verify_ms": 95.14
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "4f53cda18c2b": 30
+        },
+        "ms": [
+          270.21,
+          291.83,
+          335.52,
+          348.95
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          95.1,
+          101.11,
+          117.4,
+          119.1
+        ],
+        "load_ms": [
+          104.29,
+          112.48,
+          129.38,
+          131.91
+        ],
+        "snapshot_ms": [
+          73.18,
+          79.45,
+          90.15,
+          101.74
+        ],
+        "normalize_ms": [
+          21.78,
+          23.34,
+          28.78,
+          29.78
+        ],
+        "verify_ms": [
+          90.44,
+          97.57,
+          111.6,
+          123.36
+        ],
+        "n": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "case": 2,
+        "first": {
+          "ms": 242.25,
+          "peak": 44564480,
+          "sql": 98,
+          "checked": 1511,
+          "fallback": null,
+          "n": 4,
+          "result": "8ce218d24e52",
+          "load_ms": 105.204,
+          "visibility_ms": 5.761,
+          "snapshot_ms": 73.081,
+          "normalize_ms": 21.466,
+          "verify_ms": 56.048,
+          "sort_ms": 0.004
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "8ce218d24e52": 30
+        },
+        "ms": [
+          241.27,
+          262.24,
+          303.52,
+          337.52
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          94.9,
+          102.66,
+          119.28,
+          138.5
+        ],
+        "load_ms": [
+          102.46,
+          112.04,
+          131.71,
+          150.95
+        ],
+        "snapshot_ms": [
+          73.59,
+          80.32,
+          92.28,
+          97.89
+        ],
+        "normalize_ms": [
+          21.09,
+          23.11,
+          26.59,
+          30.12
+        ],
+        "verify_ms": [
+          54.66,
+          60.43,
+          69.42,
+          79.23
+        ],
+        "sort_ms": [
+          0,
+          0,
+          0,
+          0.07
+        ],
+        "visibility_ms": [
+          5.66,
+          6.31,
+          6.86,
+          7.03
+        ],
+        "n": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "case": 3,
+        "first": {
+          "ms": 265.15,
+          "peak": 44564480,
+          "sql": 103.79,
+          "checked": 1511,
+          "fallback": null,
+          "n": 4,
+          "result": "8ce218d24e52",
+          "load_ms": 113.672,
+          "visibility_ms": 6.537,
+          "snapshot_ms": 81.549,
+          "normalize_ms": 22.818,
+          "verify_ms": 60.719,
+          "sort_ms": 0.004
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "8ce218d24e52": 30
+        },
+        "ms": [
+          254.83,
+          264,
+          290.89,
+          292.16
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          101.99,
+          105.41,
+          114.85,
+          116.21
+        ],
+        "load_ms": [
+          110.65,
+          114.62,
+          125.65,
+          126.6
+        ],
+        "snapshot_ms": [
+          75.61,
+          80.18,
+          89.49,
+          91.29
+        ],
+        "normalize_ms": [
+          21.66,
+          22.93,
+          26.09,
+          27.4
+        ],
+        "verify_ms": [
+          55.88,
+          59.77,
+          69.37,
+          70.48
+        ],
+        "sort_ms": [
+          0,
+          0,
+          0.01,
+          0.02
+        ],
+        "visibility_ms": [
+          6,
+          6.29,
+          7.34,
+          8.59
+        ],
+        "n": [
+          4,
+          4,
+          4,
+          4
+        ]
+      }
+    ],
+    "exhaustive": [
+      {
+        "index": 0,
+        "checked": 1511,
+        "states": {
+          "unknown": 1477,
+          "contradicted": 31,
+          "supported": 3
+        },
+        "n": 3,
+        "digest": "de864cf14f32",
+        "ms": 686
+      },
+      {
+        "index": 1,
+        "checked": 1511,
+        "states": {
+          "unknown": 1431,
+          "irrelevant": 74,
+          "partial": 6
+        },
+        "n": 0,
+        "digest": "4f53cda18c2b",
+        "ms": 1187
+      },
+      {
+        "index": 2,
+        "checked": 1511,
+        "states": {
+          "partial": 160,
+          "unknown": 1344,
+          "contradicted": 3,
+          "supported": 4
+        },
+        "n": 4,
+        "digest": "8ce218d24e52",
+        "ms": 898
+      },
+      {
+        "index": 3,
+        "checked": 1511,
+        "states": {
+          "partial": 160,
+          "unknown": 1344,
+          "contradicted": 3,
+          "supported": 4
+        },
+        "n": 4,
+        "digest": "8ce218d24e52",
+        "ms": 982
+      }
+    ],
+    "edges": [
+      {
+        "scope": 999,
+        "documents": 999,
+        "current_vision": 999,
+        "fallback": null,
+        "n": 2
+      },
+      {
+        "scope": 1000,
+        "documents": 1000,
+        "current_vision": 1000,
+        "fallback": null,
+        "n": 2
+      },
+      {
+        "scope": 1001,
+        "documents": 1001,
+        "current_vision": 1001,
+        "fallback": null,
+        "n": 2
+      },
+      {
+        "scope": 1511,
+        "documents": 1511,
+        "current_vision": 1511,
+        "fallback": null,
+        "n": 3
+      }
+    ],
+    "final_check": [
+      {
+        "case": 0,
+        "first": {
+          "ms": 261.47,
+          "peak": 42467328,
+          "sql": 111.39,
+          "checked": 1511,
+          "fallback": null,
+          "n": 3,
+          "result": "de864cf14f32",
+          "load_ms": 118.23,
+          "score_ms": 119.175,
+          "visibility_ms": 21.085
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "de864cf14f32": 30
+        },
+        "ms": [
+          226.13,
+          246.42,
+          276.88,
+          304.61
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          96.2,
+          104.54,
+          119.48,
+          124.38
+        ],
+        "load_ms": [
+          102.45,
+          112.08,
+          128.65,
+          135.46
+        ],
+        "score_ms": [
+          116.52,
+          126.9,
+          140.01,
+          160.56
+        ],
+        "visibility_ms": [
+          6.52,
+          7.1,
+          8.26,
+          8.42
+        ],
+        "n": [
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "case": 1,
+        "first": {
+          "ms": 289.63,
+          "peak": 44564480,
+          "sql": 99,
+          "checked": 1511,
+          "fallback": null,
+          "n": 0,
+          "result": "4f53cda18c2b",
+          "load_ms": 110.354,
+          "score_ms": 178.521,
+          "visibility_ms": null
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "4f53cda18c2b": 30
+        },
+        "ms": [
+          274.7,
+          285.37,
+          297.3,
+          302.21
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          94.96,
+          99.45,
+          104.16,
+          119.45
+        ],
+        "load_ms": [
+          105.15,
+          109.85,
+          114.08,
+          129.75
+        ],
+        "score_ms": [
+          167.64,
+          175.46,
+          183.37,
+          184.57
+        ],
+        "n": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "case": 2,
+        "first": {
+          "ms": 265.07,
+          "peak": 44564480,
+          "sql": 103.18,
+          "checked": 1511,
+          "fallback": null,
+          "n": 4,
+          "result": "8ce218d24e52",
+          "load_ms": 113.432,
+          "score_ms": 144.471,
+          "visibility_ms": 6.347
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "8ce218d24e52": 30
+        },
+        "ms": [
+          240.15,
+          261.37,
+          311.04,
+          342.64
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          96.82,
+          102.87,
+          121.52,
+          131.48
+        ],
+        "load_ms": [
+          102.93,
+          110.98,
+          132.67,
+          144.16
+        ],
+        "score_ms": [
+          131.19,
+          141.32,
+          171.37,
+          191.64
+        ],
+        "visibility_ms": [
+          5.39,
+          6.12,
+          6.92,
+          7.68
+        ],
+        "n": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "case": 3,
+        "first": {
+          "ms": 270.55,
+          "peak": 44564480,
+          "sql": 111.03,
+          "checked": 1511,
+          "fallback": null,
+          "n": 4,
+          "result": "8ce218d24e52",
+          "load_ms": 120.258,
+          "score_ms": 143.333,
+          "visibility_ms": 6.245
+        },
+        "timeouts": 0,
+        "complete": 30,
+        "results": {
+          "8ce218d24e52": 30
+        },
+        "ms": [
+          242.89,
+          270.93,
+          304.11,
+          304.18
+        ],
+        "checked": [
+          1511,
+          1511,
+          1511,
+          1511
+        ],
+        "peak": [
+          44564480,
+          44564480,
+          44564480,
+          44564480
+        ],
+        "sql": [
+          97.13,
+          104.44,
+          114.66,
+          119.76
+        ],
+        "load_ms": [
+          104.32,
+          113.69,
+          125,
+          130.33
+        ],
+        "score_ms": [
+          131.72,
+          150.08,
+          168.01,
+          171.34
+        ],
+        "visibility_ms": [
+          5.68,
+          6.14,
+          8.27,
+          10.33
+        ],
+        "n": [
+          4,
+          4,
+          4,
+          4
+        ]
+      }
+    ]
+  },
+  "search": {
+    "note": "Одиночные вызовы сервиса, ms до результата RAG с разбором. matches считает ссылки, ids только публичные номера работ. До и после исправлений 4.4.",
+    "before": [
+      {
+        "i": 0,
+        "q": "Покажи работы John William Casilear",
+        "status": "insufficient_evidence",
+        "ids": [],
+        "matches": [],
+        "ms": 5703,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 1,
+        "q": "Работы автора John William Casilear",
+        "status": "ok",
+        "ids": [
+          561,
+          562
+        ],
+        "matches": {
+          "supported": 2
+        },
+        "ms": 64,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 2,
+        "q": "Работы куратора John William Casilear",
+        "status": "no_results",
+        "ids": [],
+        "matches": [],
+        "ms": 8,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 3,
+        "q": "Птица",
+        "status": "ok",
+        "ids": [
+          678,
+          298,
+          691,
+          675,
+          290
+        ],
+        "matches": {
+          "supported": 5
+        },
+        "ms": 414,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 4,
+        "q": "bird",
+        "status": "ok",
+        "ids": [
+          285,
+          290,
+          288,
+          298,
+          286
+        ],
+        "matches": {
+          "supported": 5
+        },
+        "ms": 440,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 5,
+        "q": "Водоплавающая птица на пруду",
+        "status": "search_fallback",
+        "ids": [
+          693,
+          696,
+          689
+        ],
+        "matches": [],
+        "ms": 2505,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 6,
+        "q": "Птица на жёлтом фоне",
+        "status": "ok",
+        "ids": [
+          292
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 439,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 7,
+        "q": "Фотография человека в шляпе",
+        "status": "ok",
+        "ids": [
+          1298,
+          1299,
+          1288,
+          322,
+          1234
+        ],
+        "matches": {
+          "partial": 5
+        },
+        "ms": 516,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 8,
+        "q": "Человек с кольцом на руке",
+        "status": "ok",
+        "ids": [
+          1272,
+          981,
+          1230,
+          1511,
+          988
+        ],
+        "matches": {
+          "partial": 5
+        },
+        "ms": 2713,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 9,
+        "q": "Два человека без очков",
+        "status": "insufficient_evidence",
+        "ids": [],
+        "matches": [],
+        "ms": 437,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 10,
+        "q": "Два человека без очков, фотографии",
+        "status": "query_processing_failed",
+        "ids": [],
+        "matches": [],
+        "ms": 4290,
+        "fallback": null,
+        "overlap": 0
+      },
+      {
+        "i": 11,
+        "q": "Mountain Lake Scene",
+        "status": "ok",
+        "ids": [
+          561
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 12,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 12,
+        "q": "Покажи работу с названием „Mountain Lake Scene“",
+        "status": "ok",
+        "ids": [
+          561
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 10,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 13,
+        "q": "Воробей на сухом стебле на чистом синем фоне",
+        "status": "ok",
+        "ids": [
+          513
+        ],
+        "matches": {
+          "partial": 1
+        },
+        "ms": 451,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 14,
+        "q": "Найди мужчин в кепках",
+        "status": "ok",
+        "ids": [
+          324,
+          322,
+          323,
+          326
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 453,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 15,
+        "q": "Найди мужчин в кепках",
+        "status": "ok",
+        "ids": [
+          324,
+          322,
+          323,
+          326
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 434,
+        "fallback": null,
+        "overlap": null
+      }
+    ],
+    "after": [
+      {
+        "i": 0,
+        "q": "Покажи работы John William Casilear",
+        "status": "ok",
+        "ids": [
+          561,
+          562
+        ],
+        "matches": {
+          "supported": 2
+        },
+        "ms": 97,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 1,
+        "q": "Работы автора John William Casilear",
+        "status": "ok",
+        "ids": [
+          561,
+          562
+        ],
+        "matches": {
+          "supported": 2
+        },
+        "ms": 37,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 2,
+        "q": "Работы куратора John William Casilear",
+        "status": "no_results",
+        "ids": [],
+        "matches": [],
+        "ms": 7,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 3,
+        "q": "Птица",
+        "status": "ok",
+        "ids": [
+          678,
+          298,
+          691,
+          675,
+          290
+        ],
+        "matches": {
+          "supported": 5
+        },
+        "ms": 462,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 4,
+        "q": "bird",
+        "status": "ok",
+        "ids": [
+          285,
+          290,
+          288,
+          298,
+          286
+        ],
+        "matches": {
+          "supported": 5
+        },
+        "ms": 483,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 5,
+        "q": "Водоплавающая птица на пруду",
+        "status": "ok",
+        "ids": [
+          693,
+          696,
+          689,
+          289,
+          514
+        ],
+        "matches": {
+          "partial": 5
+        },
+        "ms": 416,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 6,
+        "q": "Птица на жёлтом фоне",
+        "status": "ok",
+        "ids": [
+          292
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 426,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 7,
+        "q": "Фотография человека в шляпе",
+        "status": "ok",
+        "ids": [
+          1298,
+          1299,
+          1288,
+          322,
+          1234
+        ],
+        "matches": {
+          "partial": 5
+        },
+        "ms": 472,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 8,
+        "q": "Человек с кольцом на руке",
+        "status": "ok",
+        "ids": [
+          1272,
+          981,
+          1230,
+          1511,
+          988
+        ],
+        "matches": {
+          "partial": 5
+        },
+        "ms": 2420,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 9,
+        "q": "Два человека без очков",
+        "status": "insufficient_evidence",
+        "ids": [],
+        "matches": [],
+        "ms": 410,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 10,
+        "q": "Два человека без очков, фотографии",
+        "status": "insufficient_evidence",
+        "ids": [],
+        "matches": [],
+        "ms": 475,
+        "fallback": null,
+        "overlap": 0
+      },
+      {
+        "i": 11,
+        "q": "Mountain Lake Scene",
+        "status": "ok",
+        "ids": [
+          561
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 11,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 12,
+        "q": "Покажи работу с названием „Mountain Lake Scene“",
+        "status": "ok",
+        "ids": [
+          561
+        ],
+        "matches": {
+          "supported": 1
+        },
+        "ms": 11,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 13,
+        "q": "Воробей на сухом стебле на чистом синем фоне",
+        "status": "ok",
+        "ids": [
+          513
+        ],
+        "matches": {
+          "partial": 1
+        },
+        "ms": 429,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 14,
+        "q": "Найди мужчин в кепках",
+        "status": "ok",
+        "ids": [
+          324,
+          322,
+          323,
+          326
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 422,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 15,
+        "q": "Найди мужчин в кепках",
+        "status": "ok",
+        "ids": [
+          324,
+          322,
+          323,
+          326
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 447,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 16,
+        "q": "Птица",
+        "status": "ok",
+        "ids": [
+          678,
+          298,
+          691,
+          675,
+          290
+        ],
+        "matches": {
+          "supported": 5
+        },
+        "ms": 403,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 17,
+        "q": "Птица, фотографии",
+        "status": "ok",
+        "ids": [
+          282,
+          288
+        ],
+        "matches": {
+          "supported": 2
+        },
+        "ms": 425,
+        "fallback": null,
+        "overlap": 0
+      }
+    ],
+    "controls": [
+      {
+        "id": 313,
+        "q": "Баскетбольное кольцо на фоне здания",
+        "states": {
+          "object:1": "confirmed",
+          "object:2": "confirmed",
+          "condition:1": "confirmed"
+        }
+      },
+      {
+        "id": 313,
+        "q": "Фотография баскетбольного кольца на фоне здания",
+        "states": {
+          "object:1": "confirmed",
+          "object:2": "confirmed",
+          "condition:1": "insufficient_evidence",
+          "condition:2": "confirmed"
+        }
+      },
+      {
+        "id": 313,
+        "q": "Здание на фоне баскетбольного кольца",
+        "states": {
+          "object:1": "confirmed",
+          "object:2": "confirmed",
+          "condition:1": "contradicted"
+        }
+      },
+      {
+        "id": 322,
+        "q": "Найди мужчин в кепках",
+        "states": {
+          "object:1": "confirmed",
+          "condition:1": "confirmed"
+        }
+      },
+      {
+        "id": 322,
+        "q": "Фотография человека в шляпе",
+        "states": {
+          "object:1": "confirmed",
+          "condition:1": "insufficient_evidence",
+          "condition:2": "insufficient_evidence"
+        }
+      },
+      {
+        "id": 323,
+        "q": "Найди мужчин в кепках",
+        "states": {
+          "object:1": "confirmed",
+          "condition:1": "confirmed"
+        }
+      },
+      {
+        "id": 323,
+        "q": "Фотография человека в шляпе",
+        "states": {
+          "object:1": "confirmed",
+          "condition:1": "insufficient_evidence",
+          "condition:2": "insufficient_evidence"
+        }
+      },
+      {
+        "curator": "ok",
+        "count": 5
+      }
+    ],
+    "headwear_edit": [
+      {
+        "i": 0,
+        "q": "Найди мужчин в шляпах",
+        "status": "ok",
+        "ids": [
+          135,
+          152,
+          191,
+          529
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 665,
+        "fallback": null,
+        "overlap": null
+      },
+      {
+        "i": 1,
+        "q": "Найди мужчин в кепках",
+        "status": "ok",
+        "ids": [
+          324,
+          322,
+          323,
+          326
+        ],
+        "matches": {
+          "supported": 4
+        },
+        "ms": 441,
+        "fallback": null,
+        "overlap": null
+      }
+    ],
+    "contrasts": {
+      "389,399": {
+        "colors": {
+          "shared": 0,
+          "left": 3,
+          "right": 3
+        },
+        "objects": {
+          "shared": 1,
+          "left": 5,
+          "right": 4
+        },
+        "styles": {
+          "shared": 0,
+          "left": 3,
+          "right": 1
+        },
+        "medium": {
+          "shared": 0,
+          "left": 0,
+          "right": 1
+        },
+        "composition": {
+          "shared": 0,
+          "left": 1,
+          "right": 0
+        }
+      },
+      "322,323": {
+        "colors": {
+          "shared": 0,
+          "left": 4,
+          "right": 3
+        },
+        "objects": {
+          "shared": 2,
+          "left": 5,
+          "right": 2
+        },
+        "styles": {
+          "shared": 1,
+          "left": 0,
+          "right": 1
+        },
+        "medium": {
+          "shared": 0,
+          "left": 0,
+          "right": 0
+        },
+        "composition": {
+          "shared": 0,
+          "left": 1,
+          "right": 1
+        }
+      }
+    },
+    "yellow": {
+      "q": "Yellow background",
+      "ids": [
+        292,
+        344,
+        1386
+      ],
+      "status": "ok",
+      "matches": {
+        "supported": 3
+      },
+      "ms": 482
+    }
+  },
+  "controlled": {
+    "guide": {
+      "sections": 7,
+      "before": 77,
+      "after": 80,
+      "demos": 8
+    },
+    "browser": {
+      "engine": "Edge / Playwright",
+      "locales": [
+        "ru",
+        "en"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "widths": [
+        360,
+        768,
+        1440
+      ],
+      "keyboard_viewport": [
+        360,
+        464
+      ],
+      "physical": false,
+      "collection": {
+        "requested": 10,
+        "confirmed": 10
+      }
+    },
+    "scope": {
+      "initial_failed": 15,
+      "initial_cases": 28,
+      "additional_failed": 3,
+      "additional_cases": 4,
+      "final_passed": 32
+    }
+  },
+  "code": "e6256d974bc5e7265b09e757ff4c6e390ebb86a5",
+  "tests": {
+    "phpunit": {
+      "total": 887,
+      "passed": 879,
+      "assertions": 6377,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 163.841,
+      "peak_mib": 125
+    },
+    "node": {
+      "passed": 52,
+      "failed": 0
+    },
+    "build": "ok",
+    "python": "Сервис не менялся, не запускались"
+  }
+}
