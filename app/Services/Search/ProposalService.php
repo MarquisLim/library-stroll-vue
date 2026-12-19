@@ -30,7 +30,11 @@ final class ProposalService
                 $selected[] = $row['artwork_id'];
             }
         }
+        $ranking = ProposalRanking::compare($result['candidates'] ? array_map(fn ($row, $i) => $row + $pool[$i],
+            $result['candidates'], array_keys($pool)) : [], $size);
+        $chosen = $ranking[$criteria['diverse'] ? 'mmr' : 'first'];
         $metrics = Arr::except($result, ['candidates']) + [
+            'diversity' => $ranking['diversity'], 'replacements' => 0,
             'confirmed' => count($selected), 'shortfall' => max(0, $size - count($selected)),
             'unknown' => count(array_filter($pool, fn ($item) => $item['state'] === 'unknown')),
             'contradicted' => count(array_filter($pool, fn ($item) => $item['state'] === 'contradicted')),
@@ -40,7 +44,8 @@ final class ProposalService
 
         return CollectionProposal::create([
             'user_id' => $owner->id, 'criteria' => $criteria, 'pool' => $pool,
-            'selection' => array_slice($selected, 0, $size), 'metrics' => $metrics,
+            'selection' => $chosen, 'metrics' => $metrics,
+            'editor' => $chosen ? app(ProposalCopy::class)->suggest($criteria, $chosen, false) : null,
             'version' => 1, 'expires_at' => now()->addDay(),
         ]);
     }
@@ -71,6 +76,7 @@ final class ProposalService
         $unused = collect($cards)->except($proposal->selection);
 
         return $proposal->only(['id', 'version', 'criteria', 'metrics', 'expires_at', 'editor']) + [
+            'orders' => ProposalRanking::compare($cards, $proposal->criteria['size']),
             'selected' => $selected,
             'possible' => $unused->where('state', 'unknown')->map($public)->values(),
             'reserve' => $unused->where('state', 'confirmed')->map($public)->values(),

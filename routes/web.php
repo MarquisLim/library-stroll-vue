@@ -64,6 +64,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'auth:web',
         Route::prefix('assistant/collections')->name('assistant.collections.')->group(function () {
             Route::get('/{id?}', [CollectionProposalController::class, 'form'])->whereUuid('id')->name('form');
             Route::post('/', [CollectionProposalController::class, 'store'])->name('store');
+            Route::patch('/{id}', [CollectionProposalController::class, 'update'])->whereUuid('id')->name('update');
+            Route::post('/{id}/suggestion', [CollectionProposalController::class, 'suggestion'])->whereUuid('id')->middleware('throttle:10,1')->name('suggestion');
             Route::get('/{id}/data', [CollectionProposalController::class, 'show'])->whereUuid('id')->name('data');
         });
         Route::get('/assistant', fn () => Inertia::render('Assistant/Index', [

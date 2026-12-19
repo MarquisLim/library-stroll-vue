@@ -4,6 +4,8 @@ use App\Services\Search\AssistantPreset;
 use Illuminate\Support\Env;
 
 $settings = [
+    'collection_url' => env('OLLAMA_BASE_URL'),
+    'collection_model' => env('OLLAMA_CHAT_MODEL', 'qwen3:8b'),
     'enabled' => (bool) env('AI_SERVICE_ENABLED', false),
     'assistant_enabled' => (bool) env('AI_ASSISTANT_ENABLED', false),
     'assistant_llm_enabled' => (bool) env('AI_ASSISTANT_LLM_ENABLED', false),

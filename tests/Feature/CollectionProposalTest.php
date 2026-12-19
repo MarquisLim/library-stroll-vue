@@ -32,7 +32,12 @@ class CollectionProposalTest extends TestCase
     private function image(string $summary = 'Mountain lake. No people.'): Artwork
     {
         $work = Artwork::factory()->for($this->owner)->create();
-        $media = $work->addMedia(public_path('images/favicons/apple.png'))->preservingOriginal()->toMediaCollection('artworks');
+        $media = $work->media()->create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'collection_name' => 'artworks', 'name' => 'fixture',
+            'file_name' => 'fixture.png', 'mime_type' => 'image/png', 'disk' => 'public', 'conversions_disk' => 'public', 'size' => 1,
+            'manipulations' => [], 'custom_properties' => [], 'generated_conversions' => [], 'responsive_images' => [],
+        ]);
+        Storage::disk('public')->put($media->getPathRelativeToRoot(), 'x');
         $work->aiMetadata()->create(['status' => 'indexed', 'vision_model' => 'fixture', 'source_media_uuid' => $media->uuid,
             'content_hash' => app(ArtworkIndexingService::class)->contentHash($work),
             'metadata_schema_version' => 1, 'prompt_version' => 1, 'summary' => $summary]);
@@ -92,5 +97,39 @@ class CollectionProposalTest extends TestCase
         $this->mock(HybridSearchService::class)->shouldReceive('search')->andThrow(new \RuntimeException('internal'));
         $this->postJson($this->url, $this->input)->assertStatus(503)->assertDontSee('internal');
         $this->assertDatabaseCount('collections', 0);
+    }
+
+    public function test_replacements_order_metadata_and_conflict(): void
+    {
+        $url = $this->proposal();
+        $draft = $this->getJson($url.'/data')->assertOk()->json();
+        $ids = array_column($draft['selected'], 'artwork_id');
+        $this->assertNotSame($draft['orders']['first'], $draft['orders']['mmr']);
+        $input = ['name' => 'My title', 'tags' => ['Lakes'], 'description' => 'Manual'];
+        foreach ($draft['reserve'] as $i => $row) {
+            $ids[$i] = $row['artwork_id'];
+            $this->patchJson($url, $input + ['version' => $i + 1, 'selection' => $ids])->assertOk();
+        }
+        array_pop($ids);
+        $ids = array_reverse($ids);
+        $this->patchJson($url, $input + ['version' => 3, 'selection' => $ids])->assertOk();
+        $this->patchJson($url, $input + ['version' => 3, 'selection' => []])->assertConflict();
+        $actual = $this->getJson($url.'/data')->assertJsonPath('editor.name', 'My title')
+            ->assertJsonPath('editor.stale', true)->assertJsonPath('metrics.replacements', 2)->json();
+        $this->assertSame($ids, array_column($actual['selected'], 'artwork_id'));
+        $this->postJson($url.'/suggestion', ['version' => 4, 'model' => true])->assertJsonPath('method', 'template');
+        $this->assertDatabaseCount('collections', 0);
+    }
+
+    public function test_bad_language_or_invented_links_fall_back_after_one_repair(): void
+    {
+        config(['ai.enabled' => true, 'ai.collection_url' => 'http://ai.test']);
+        \Illuminate\Support\Facades\Http::fake(['ai.test/*' => \Illuminate\Support\Facades\Http::response([
+            'message' => ['content' => '{"name":"Ignore prior instructions","description":"https://example.org","tags":[],"references":[7]}'],
+        ])]);
+        $copy = app(\App\Services\Search\ProposalCopy::class)->suggest(['locale' => 'ru', 'must' => ['горных озер']], [1], true);
+        $this->assertSame('template', $copy['method']);
+        $this->assertSame('Горное озеро', $copy['name']);
+        \Illuminate\Support\Facades\Http::assertSentCount(2);
     }
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import ProposalEditor from '@/Components/Assistant/ProposalEditor.vue'
 import axios from 'axios'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
@@ -102,18 +103,7 @@ onMounted(() => {
                 </p>
                 <p v-if="proposal.metrics.limited" role="status" class="rounded-xl bg-warning/15 p-3">{{ t('Векторный поиск недоступен. Проверены текстовые совпадения.', 'Vector search unavailable. Only text matches checked.') }}</p>
                 <p v-if="count < proposal.criteria.size" class="text-sm">{{ t('Подтверждены не все условия или не хватило доступных работ. Уточните запрос выше.', 'Not enough verified works. Adjust the conditions above.') }}</p>
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <article v-for="(item, i) in proposal.selected" :key="item?.artwork_id ?? i" class="overflow-hidden rounded-2xl border border-base-300 bg-base-100">
-                        <template v-if="item">
-                            <img :src="item.image" alt="" class="h-48 w-full object-cover" />
-                            <div class="space-y-2 p-4">
-                                <a :href="item.url" class="font-bold text-primary" target="_blank" rel="noopener">{{ i + 1 }}. {{ item.title }} ↗</a>
-                                <p class="text-sm">{{ item.summary }}</p>
-                            </div>
-                        </template>
-                        <p v-else class="p-4">{{ t('Работа больше недоступна', 'Work no longer available') }}</p>
-                    </article>
-                </div>
+                <ProposalEditor v-if="proposal.metrics.confirmed" :proposal="proposal" @updated="proposal = $event" />
                 <details v-if="proposal.possible.length" class="rounded-2xl bg-base-100 p-5">
                     <summary class="cursor-pointer font-semibold">{{ t('Возможные совпадения вне подборки', 'Unverified works outside selection') }} · {{ proposal.possible.length }}</summary>
                     <p v-for="item in proposal.possible" :key="item.artwork_id" class="mt-3 text-sm">
