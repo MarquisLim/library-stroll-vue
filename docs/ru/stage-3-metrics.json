@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "expert_labels": false,
+  "held_out_used": false,
+  "conditions": {
+    "required": 1,
+    "excluded": 1
+  },
+  "synthetic_http": [
+    {
+      "target": 10,
+      "budget": 20,
+      "ranked": 17,
+      "duplicates": 0,
+      "confirmed": 15,
+      "unknown": 1,
+      "contradicted": 1,
+      "initial": 10,
+      "shortfall": 0,
+      "replacements": 2,
+      "removed": 1,
+      "saved": 9,
+      "diversity": {
+        "first": 0.1737,
+        "mmr": 0.1737
+      },
+      "elapsed_ms": 34.42
+    },
+    {
+      "target": 10,
+      "budget": 20,
+      "ranked": 9,
+      "duplicates": 0,
+      "confirmed": 7,
+      "unknown": 1,
+      "contradicted": 1,
+      "initial": 7,
+      "shortfall": 3,
+      "replacements": 0,
+      "removed": 1,
+      "access_revoked": 1,
+      "saved": 6,
+      "diversity": {
+        "first": 0.1753,
+        "mmr": 0.1753
+      },
+      "elapsed_ms": 29.24
+    },
+    {
+      "target": 10,
+      "budget": 20,
+      "ranked": 2,
+      "duplicates": 0,
+      "confirmed": 0,
+      "unknown": 1,
+      "contradicted": 1,
+      "initial": 0,
+      "shortfall": 10,
+      "replacements": 0,
+      "removed": 0,
+      "saved": null,
+      "diversity": {
+        "first": null,
+        "mmr": null
+      },
+      "elapsed_ms": 22.56
+    }
+  ],
+  "synthetic_duplicate_test": {
+    "target": 10,
+    "ranked": 11,
+    "duplicates": 1,
+    "confirmed": 7,
+    "unknown": 1,
+    "contradicted": 2,
+    "initial": 7,
+    "shortfall": 3
+  },
+  "catalog_read_only": [
+    {
+      "target": 10,
+      "budget": 20,
+      "ranked": 20,
+      "visible": 20,
+      "duplicates": 0,
+      "confirmed": 0,
+      "unknown": 20,
+      "contradicted": 0,
+      "shortfall": 10,
+      "pool_check_ms": 122
+    },
+    {
+      "target": 20,
+      "budget": 40,
+      "ranked": 40,
+      "visible": 40,
+      "duplicates": 0,
+      "confirmed": 0,
+      "unknown": 39,
+      "contradicted": 1,
+      "shortfall": 20,
+      "pool_check_ms": 156
+    },
+    {
+      "target": 50,
+      "budget": 100,
+      "ranked": 100,
+      "visible": 100,
+      "duplicates": 0,
+      "confirmed": 0,
+      "unknown": 97,
+      "contradicted": 3,
+      "shortfall": 50,
+      "pool_check_ms": 246
+    }
+  ],
+  "synthetic_copy_local": [
+    {
+      "lang": "ru",
+      "size": 9,
+      "method": "model",
+      "ms": 817
+    },
+    {
+      "lang": "en",
+      "size": 9,
+      "method": "model",
+      "ms": 660
+    },
+    {
+      "lang": "ru",
+      "size": 50,
+      "method": "model",
+      "ms": 2546
+    },
+    {
+      "lang": "en",
+      "size": 50,
+      "method": "model",
+      "ms": 2401
+    }
+  ],
+  "attribute_retrieval": {
+    "budget_ms": 600,
+    "images": 1511,
+    "measured_runs": 30,
+    "complete": 27,
+    "time_budget": 3,
+    "p50_ms": 545.96,
+    "p95_ms": 602.32,
+    "peak_bytes": 39845888,
+    "warmup": {
+      "elapsed_ms": 606.09,
+      "fallback": "time_budget"
+    }
+  },
+  "visual_regression": {
+    "runs": 3,
+    "time_budget": 3,
+    "current_vision": [
+      800,
+      1280,
+      1280
+    ]
+  }
+}
