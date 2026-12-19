@@ -89,6 +89,15 @@ class AssistantConstraintEvidence
                 $result[$key]['forms'] = $headwear;
             }
         }
+        // Compile query-dependent patterns once per plan instead of once per work.
+        foreach ($result as &$binding) {
+            $binding['patterns'] = array_map(AssistantConstraintTerms::pattern(...),
+                [$binding['forms'], $binding['target'], $binding['other']]);
+            if ($semantic && $binding['kind'] === 'object' && $binding['weight'] === 'primary') {
+                $binding['alternatives'] = AssistantConstraintTerms::alternativeSubjects($binding['forms']);
+            }
+        }
+        unset($binding);
         $seen = [];
 
         return array_filter($result, function (array $item) use (&$seen) {
@@ -175,9 +184,7 @@ class AssistantConstraintEvidence
             || ($kind === 'relation' && $other === [])) {
             return self::decision(self::UNKNOWN, 'unsupported_binding');
         }
-        $term = AssistantConstraintTerms::pattern($forms);
-        $subject = AssistantConstraintTerms::pattern($target);
-        $second = AssistantConstraintTerms::pattern($other);
+        [$term, $subject, $second] = $item['patterns'] ?? array_map(AssistantConstraintTerms::pattern(...), [$forms, $target, $other]);
         $positive = [];
         $negative = [];
         $alternative = null;
@@ -186,7 +193,7 @@ class AssistantConstraintEvidence
             && ! str_contains($mode, 'excluded') && array_any($summary,
                 fn ($fragment) => AssistantVisionV1Matching::incidentalClothingInPortrait($fragment[0], $forms));
         $alternateForms = $semantic && $kind === 'object' && $item['weight'] === 'primary'
-            ? AssistantConstraintTerms::alternativeSubjects($forms) : [];
+            ? ($item['alternatives'] ?? AssistantConstraintTerms::alternativeSubjects($forms)) : [];
         foreach ($summary as [$sentence, $fragment]) {
             if ($sentence === '' || $this->contains($sentence, 'perhaps|possibly|maybe|unclear|возможно|предположительно')) {
                 continue;
@@ -274,7 +281,8 @@ class AssistantConstraintEvidence
 
     private function withoutAccessoryUse(string $sentence, array $forms): string
     {
-        $clothing = AssistantConstraintTerms::semanticObjects('costume');
+        static $clothing;
+        $clothing ??= AssistantConstraintTerms::semanticObjects('costume');
         if (array_intersect($forms, $clothing) === []) {
             return $sentence;
         }

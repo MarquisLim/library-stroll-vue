@@ -8,6 +8,7 @@ use App\Services\AiService\AssistantQueryCoverage;
 use App\Services\AiService\AssistantQueryStructure;
 use App\Services\AiService\AssistantRagContext;
 use Closure;
+use Illuminate\Support\Facades\DB;
 
 final class AssistantAttributeRetrieval
 {
@@ -47,7 +48,8 @@ final class AssistantAttributeRetrieval
         $stats['score_ms'] = 0.0;
         $supported = [];
         $excluded = array_fill_keys($excludedIds, true);
-        foreach ($this->metadata->batches($scope) as $works) {
+        $batches = $fullSummary ? $this->metadata->batches($scope) : $this->projections($scope);
+        foreach ($batches as $works) {
             $stats['load_ms'] += AssistantSearchDiagnostics::ms($loading);
             $stats['documents'] += $works->count();
             $scoring = hrtime(true);
@@ -55,7 +57,8 @@ final class AssistantAttributeRetrieval
                 if (hrtime(true) >= $deadline) {
                     return [[], [...$stats, 'fallback' => 'time_budget', 'score_ms' => $stats['score_ms'] + AssistantSearchDiagnostics::ms($scoring)]];
                 }
-                $snapshots = $batch->mapWithKeys(fn (Artwork $work) => [$work->id => $this->snapshot($work, $fullSummary)])
+                $snapshots = $batch->mapWithKeys(fn ($work) => [$work->id => $fullSummary
+                    ? $this->snapshot($work, true) : $this->context->projectedVision($work)])
                     ->filter(fn ($snapshot) => $snapshot['vision'])->all();
                 $stats['current_vision'] += count($snapshots);
                 foreach ($snapshots as $snapshot) {
@@ -106,6 +109,42 @@ final class AssistantAttributeRetrieval
         $stats['visibility_ms'] = AssistantSearchDiagnostics::ms($verify);
 
         return hrtime(true) >= $deadline ? [[], [...$stats, 'fallback' => 'time_budget']] : [$ids, $stats];
+    }
+
+    /** Use the same scopes and revision input as the final Eloquent check.
+     * Keep list fields as JSON until the revision has passed. */
+    private function projections(\Illuminate\Database\Eloquent\Builder $scope): \Generator
+    {
+        $query = $scope->where('ai_indexing_enabled', true)->select(['id', 'title', 'description', 'is_published',
+            'is_private', 'is_blocked', 'has_ai'])->toBase();
+        $last = 0;
+        do {
+            $rows = DB::query()->useWritePdo()->fromSub($query, 'a')
+                ->join('artwork_ai_metadata as m', 'm.artwork_id', '=', 'a.id')
+                ->where('a.id', '>', $last)->orderBy('a.id')->limit(256)
+                ->get(['a.*', 'm.content_hash', 'm.source_media_uuid', 'm.vision_model',
+                    ...array_map(fn ($name) => 'm.'.$name, array_keys(AssistantConstraintEvidence::VISION_FACTS))]);
+            if ($rows->isEmpty()) {
+                break;
+            }
+            $media = [];
+            foreach (DB::table('media')->useWritePdo()->where('model_type', (new Artwork)->getMorphClass())
+                ->where('collection_name', 'artworks')->whereIn('model_id', $rows->pluck('id'))
+                ->orderBy('order_column')->orderBy('id')->get(['model_id', 'uuid']) as $item) {
+                $media[$item->model_id] ??= $item->uuid;
+            }
+            $names = [];
+            foreach (DB::table('artwork_tag')->useWritePdo()->join('tags', 'tags.id', '=', 'artwork_tag.tag_id')
+                ->whereIn('artwork_id', $rows->pluck('id'))->orderBy('tags.name')->get(['artwork_id', 'tags.name']) as $tag) {
+                $names[$tag->artwork_id][] = $tag->name;
+            }
+            foreach ($rows as $row) {
+                $row->uuid = $media[$row->id] ?? null;
+                $row->tags = $names[$row->id] ?? [];
+            }
+            $last = $rows->last()->id;
+            yield $rows;
+        } while ($rows->count() === 256);
     }
 
     private function bestCandidates(array $supported, int $limit): array

@@ -33,10 +33,15 @@ class ArtworkIndexingService
             $sortedTagNames = $tags->pluck('name')->all();
         }
 
+        return self::revision($artwork, $artwork->getFirstMedia('artworks')?->uuid, $sortedTagNames);
+    }
+
+    public static function revision(object $artwork, ?string $mediaUuid, array $sortedTagNames): string
+    {
         return hash('sha256', json_encode([
             'title' => $artwork->title,
             'description' => $artwork->description,
-            'media' => $artwork->getFirstMedia('artworks')?->uuid,
+            'media' => $mediaUuid,
             'tags' => $sortedTagNames,
             'published' => (bool) $artwork->is_published,
             'private' => (bool) $artwork->is_private,

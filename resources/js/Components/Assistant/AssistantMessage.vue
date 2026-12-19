@@ -17,6 +17,8 @@ const plural = new Intl.PluralRules('ru')
 const language = computed(() => reply.naturalAnswer?.locale ?? reply.locale ?? locale ?? 'ru')
 const en = computed(() => language.value === 'en')
 const actions = computed(() => assistantQuickActions(reply, language.value, actionsEnabled && !pending))
+const incomplete = computed(() => reply.execution?.search?.fallbacks?.find(code =>
+    ['attribute_budget', 'attribute_unavailable', 'attribute_query_unsupported'].includes(code)))
 const refineHint = ref(false)
 const canPrepareCollection = computed(() => actionsEnabled && !pending && reply.results?.length
     && ['new_search', 'refine_search'].includes(reply.execution?.action))
@@ -56,6 +58,8 @@ function focusSource(number) {
 const cardGroups = computed(() => assistantCardGroups(reply, language.value))
 const noun = { one: 'работа', few: 'работы', many: 'работ', other: 'работ' }
 const summary = computed(() => {
+    if (incomplete.value && !reply.results?.length) return en.value
+        ? 'No verified results in the checked portion.' : 'В проверенной части выдачи нет подтверждённых результатов.'
     if (reply.naturalAnswer) return reply.naturalAnswer.intro
     if (reply.message && ['ok', 'no_results', 'insufficient_evidence', 'search_fallback'].includes(reply.status)) return reply.message
     switch (reply.status) {
@@ -86,6 +90,16 @@ const summary = computed(() => {
             <div v-if="summary" role="status" class="flex items-center gap-2 text-sm font-semibold leading-relaxed sm:text-base">
                 <span v-if="reply.status === 'pending'" class="loading loading-spinner loading-xs shrink-0 text-primary" aria-hidden="true"></span>
                 <p class="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]" :class="{ 'font-normal': reply.conversationAnswer }">{{ summary }}</p>
+            </div>
+            <div v-if="incomplete" role="status" class="my-3 rounded-xl bg-warning/10 p-3 text-sm">
+                {{ incomplete === 'attribute_budget'
+                    ? (en ? 'The time limit interrupted the visual check.' : 'Проверка визуальных условий прервана по лимиту времени.')
+                    : incomplete === 'attribute_unavailable'
+                        ? (en ? 'The attribute service is unavailable.' : 'Сервис проверки признаков недоступен.')
+                        : (en ? 'Some conditions could not be interpreted.' : 'Не все условия удалось разобрать.') }}
+                {{ en ? 'The results may be incomplete.' : 'Выдача может быть неполной.' }}
+                <button v-if="query" class="btn btn-sm mt-1" type="button" :disabled="pending"
+                    @click="emit('draft', reply.appliedQuery || query)">{{ en ? 'Prepare retry' : 'Подготовить повтор' }}</button>
             </div>
             <div v-if="reply.conversationAnswer?.origin === 'model'" class="mt-1 text-xs text-base-content/65">
                 {{ en ? 'General knowledge · model answer' : 'Общие знания · ответ модели' }}

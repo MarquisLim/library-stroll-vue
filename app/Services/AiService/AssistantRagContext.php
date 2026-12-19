@@ -194,6 +194,20 @@ class AssistantRagContext
         return $this->buildSnapshot($artwork, visualOnly: true);
     }
 
+    public function projectedVision(object $row): array
+    {
+        $revision = ArtworkIndexingService::revision($row, $row->uuid, $row->tags);
+        if (! $row->uuid || $row->uuid !== $row->source_media_uuid || $revision !== $row->content_hash
+            || trim($row->vision_model ?? '') === '') {
+            return ['vision' => false, 'facts' => [], 'revision' => $revision];
+        }
+        foreach (['themes', 'objects', 'colors', 'styles', 'tags_ru', 'tags_en'] as $name) {
+            $row->$name = json_decode($row->$name ?? '[]', true, flags: JSON_THROW_ON_ERROR);
+        }
+
+        return $this->formatSnapshot($row, true, true, [], $revision);
+    }
+
     private function buildSnapshot(Artwork $artwork, bool $visualOnly): array
     {
         $revision = $this->indexing->contentHash($artwork, useWritePdo: true,
@@ -209,6 +223,11 @@ class AssistantRagContext
             'f2' => $artwork->description,
             'f7' => $artwork->provenance?->creator_name,
         ];
+        return $this->formatSnapshot($metadata, $aiCurrent, $vision, $values, $revision);
+    }
+
+    private function formatSnapshot(?object $metadata, bool $aiCurrent, bool $vision, array $values, string $revision): array
+    {
         if ($aiCurrent) {
             $values += [
                 'f3' => $metadata->summary,

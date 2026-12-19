@@ -623,6 +623,26 @@ class AssistantTurnTest extends TestCase
         return ['reserve' => ['reserve'], 'rrf' => ['rrf']];
     }
 
+    public function test_projected_attribute_scan_revalidates_revisions_and_access(): void
+    {
+        $bright = $this->vision('Bright', 'Yellow background.', ['bird']);
+        $stale = $this->vision('Old', 'Yellow background.', ['bird']);
+        $stale->update(['title' => 'Edited']);
+        $query = 'Yellow background';
+        $structure = AssistantQueryRules::parse($query);
+        $branch = app(AssistantAttributeRetrieval::class);
+        $load = fn ($ids) => Artwork::publiclyVisible()->whereIn('id', $ids)->with(['aiMetadata', 'media', 'tags'])->get();
+        [$ids, $stats] = $branch->rank($query, $structure, $load, 20);
+        $this->assertSame([$bright->id], $ids);
+        $this->assertSame(1, $stats['current_vision']);
+        $this->assertSame(600, $stats['budget_ms']);
+        $this->assertSame([], $branch->rank($query, $structure, function ($ids) use ($bright, $load) {
+            $bright->update(['is_private' => true]);
+
+            return $load($ids);
+        }, 20)[0]);
+    }
+
     public function test_attribute_rrf_deduplicates_preserves_ties_and_falls_back_to_hybrid(): void
     {
         $search = app(AssistantAttributeRetrieval::class);

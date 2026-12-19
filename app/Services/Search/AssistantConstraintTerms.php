@@ -139,7 +139,9 @@ final class AssistantConstraintTerms
 
     public static function colorForms(): string
     {
-        return self::pattern(explode(' ', implode(' ', self::COLORS)));
+        static $pattern;
+
+        return $pattern ??= self::pattern(explode(' ', implode(' ', self::COLORS)));
     }
 
     public static function semanticObjects(string $text): array
@@ -224,7 +226,9 @@ final class AssistantConstraintTerms
 
     private static function subjectGroups(): array
     {
-        return [
+        static $groups;
+
+        return $groups ??= [
             [self::forms('object', 'bird'), array_merge(
                 explode(' ', 'goose geese waterfowl swan swans spoonbill spoonbills tern terns heron herons starling starlings cormorant cormorants raven ravens crow crows гусь гуси гусей цапля цапли скворец скворцы'),
                 ...array_map(fn ($name) => self::forms('object', $name), ['duck', 'pelican', 'parrot', 'sparrow', 'hawk', 'cockatiel']),

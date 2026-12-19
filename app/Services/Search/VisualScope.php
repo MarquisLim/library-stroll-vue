@@ -14,6 +14,9 @@ final class VisualScope
 
     public static function presence(string $unit, string $term, bool $people = false, bool $lake = false): array
     {
+        if (! $people && ! $lake && ! preg_match('~\\b'.$term.'\\b~u', $unit)) {
+            return [false, false];
+        }
         if ($unit === '' || preg_match('~\b(?:perhaps|possibly|maybe|unclear|might|возможно|предположительно|неясно|not without|не без|не отсутствуют|not no)\b~u', $unit)) {
             return [false, false];
         }
