@@ -24,8 +24,8 @@ final class ProposalCopy
         $n = count($cards);
         $titles = [Str::ucfirst($labels[0]), ($en ? 'In focus · ' : 'В фокусе · ').$labels[0]];
         $lines = $en
-            ? ["Selection of $n images. Shared subject — $subject.", "Exploring $subject through $n images."]
-            : ["Тема подборки — $subject. Количество работ — $n.", "Объединяющая тема — $subject. В подборке работ — $n."];
+            ? ["Shared subject — $subject.", "Images exploring $subject."]
+            : ["Тема подборки — $subject.", "Объединяющая тема — $subject."];
         $template = ['name' => $titles[0], 'description' => $lines[0], 'tags' => $labels, 'method' => 'template'];
         if (! $model || ! config('ai.enabled') || ! config('ai.collection_url')) {
             return $template;

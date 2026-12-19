@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ProposalCheckout from './ProposalCheckout.vue'
 import axios from 'axios'
 
@@ -18,6 +18,10 @@ const error = ref('')
 const notice = ref('')
 const request = new AbortController()
 let timer, dragged
+watch(() => props.proposal.version, () => {
+    draft.value = fields(props.proposal.editor)
+    replacing.value = suggestion.value = null
+})
 function leave(event) {
     if (!dirty.value && !busy.value) return
     event.preventDefault()
@@ -72,6 +76,7 @@ function replace(id) {
 }
 async function suggest(model) {
     if (dirty.value && !await save()) return
+    await nextTick()
     busy.value = true
     error.value = ''
     try {
@@ -124,21 +129,21 @@ function apply() {
                 </fieldset>
             </article>
         </div>
-        <fieldset :disabled="busy" class="grid min-w-0 gap-4 rounded-3xl border border-base-300 bg-base-100 p-5">
+        <fieldset :aria-busy="busy" class="grid min-w-0 gap-4 rounded-3xl border border-base-300 bg-base-100 p-5">
             <h3 class="text-xl font-bold">{{ t('Оформление','Collection details') }}</h3>
             <p v-if="proposal.editor?.stale" class="text-sm">{{ t('Состав изменился. Проверьте оформление.', 'Selection changed. Review the details.') }}</p>
-            <label>{{ t('Название','Name') }}<input class="input mt-1 w-full" v-model="draft.name" maxlength="255" @input="queue" /></label>
-            <label>{{ t('Описание','Description') }}<textarea class="textarea mt-1 w-full" v-model="draft.description" maxlength="2000" @input="queue"></textarea></label>
-            <label>{{ t('Теги через запятую','Comma-separated tags') }}<input class="input mt-1 w-full" v-model="draft.tags" @input="queue" /></label>
+            <label>{{ t('Название','Name') }}<input class="input mt-1 w-full" :readonly="busy" v-model="draft.name" maxlength="255" @input="queue" /></label>
+            <label>{{ t('Описание','Description') }}<textarea class="textarea mt-1 w-full" :readonly="busy" v-model="draft.description" maxlength="2000" @input="queue"></textarea></label>
+            <label>{{ t('Теги через запятую','Comma-separated tags') }}<input class="input mt-1 w-full" :readonly="busy" v-model="draft.tags" @input="queue" /></label>
             <div class="flex flex-wrap gap-2">
-                <button class="btn" @click="save()">{{ t('Сохранить черновик','Save draft') }}</button>
-                <button class="btn btn-ghost" :disabled="!ids.length" @click="suggest(false)">{{ t('Шаблон','Template') }}</button>
-                <button class="btn btn-ghost" :disabled="!ids.length" @click="suggest(true)">{{ t('Предложение модели','Model suggestion') }}</button>
+                <button class="btn" :disabled="busy" @click="save()">{{ t('Сохранить черновик','Save draft') }}</button>
+                <button class="btn btn-ghost" :disabled="busy || !ids.length" @click="suggest(false)">{{ t('Шаблон','Template') }}</button>
+                <button class="btn btn-ghost" :disabled="busy || !ids.length" @click="suggest(true)">{{ t('Предложение модели','Model suggestion') }}</button>
             </div>
             <div v-if="suggestion" class="space-y-2 rounded-xl bg-base-200 p-4">
                 <b>{{ suggestion.method === 'model' ? t('Модель','Model') : t('Шаблон','Template') }} · {{ suggestion.name }}</b>
                 <p>{{ suggestion.description }}</p><p>{{ suggestion.tags.join(', ') }}</p>
-                <button class="btn btn-primary" @click="apply">{{ t('Применить к черновику','Apply to draft') }}</button>
+                <button class="btn btn-primary" :disabled="busy" @click="apply">{{ t('Применить к черновику','Apply to draft') }}</button>
             </div>
         </fieldset>
         <ProposalCheckout v-if="ids.length" :key="proposal.version" :proposal="proposal" :disabled="dirty || busy"

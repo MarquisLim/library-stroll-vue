@@ -121,6 +121,27 @@ class CollectionProposalTest extends TestCase
         $this->assertDatabaseCount('collections', 0);
     }
 
+    public function test_removing_a_work_never_leaves_a_template_count_or_erases_author_copy(): void
+    {
+        $url = $this->proposal();
+        $draft = $this->getJson($url.'/data')->json();
+        $ids = array_column($draft['selected'], 'artwork_id');
+        array_pop($ids);
+        $input = $draft['editor'] + ['version' => 1, 'selection' => $ids];
+        $result = $this->patchJson($url, $input)->assertOk()->assertJsonCount(9, 'selected');
+        $this->assertStringNotContainsString('10', $result->json('editor.description'));
+        array_pop($ids);
+        $this->patchJson($url, ['description' => '10 years of travel', 'version' => 2, 'selection' => $ids] + $input)
+            ->assertOk()->assertJsonPath('editor.description', '10 years of travel');
+    }
+
+    public function test_double_negation_is_not_proof_of_absence(): void
+    {
+        $criteria = ['must' => ['lake'], 'avoid' => ['people']];
+        $result = \App\Services\Search\CollectionCriteria::check($criteria, ['lake', 'not without people']);
+        $this->assertSame('unknown', $result['state']);
+    }
+
     public function test_bad_language_or_invented_links_fall_back_after_one_repair(): void
     {
         config(['ai.enabled' => true, 'ai.collection_url' => 'http://ai.test']);

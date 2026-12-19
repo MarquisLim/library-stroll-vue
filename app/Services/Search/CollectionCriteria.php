@@ -60,6 +60,9 @@ final class CollectionCriteria
                 $pattern = '(?:'.implode('|', array_map(fn ($v) => preg_quote($v, '~'), $forms)).')';
                 $yes = $no = false;
                 foreach ($facts as $fact) {
+                    if (preg_match('~\b(?:not without|не без|не отсутствуют)\s+'.$pattern.'\b~u', $fact)) {
+                        continue;
+                    }
                     $negative = '~\b(?:no(?: visible)?|without(?: any)?|нет|без|отсутствуют)\s+'.$pattern.'\b~u';
                     $no = $no || preg_match($negative, $fact);
                     $rest = preg_replace($negative, '', $fact);
