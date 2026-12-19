@@ -72,6 +72,8 @@ function submit() {
 onMounted(() => {
     if (props.proposalId) return load()
     const seed = new URLSearchParams(location.hash.slice(1))
+    form.required = seed.get('required') || ''
+    form.excluded = seed.get('excluded') || ''
     form.topic = seed.get('topic') || ''
     form.locale = seed.get('lang') === 'en' ? 'en' : 'ru'
     form.size = Number(form.topic.match(/\b(10|20|50)\b/)?.[0] || 10)

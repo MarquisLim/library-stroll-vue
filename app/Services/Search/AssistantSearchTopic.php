@@ -33,6 +33,9 @@ final class AssistantSearchTopic
             $conditions['background'] = $genericPainting ? preg_replace('~\Aкартины\s+~iu', '', $background) : $background;
         } elseif (! preg_match('~\b(?:не|без|или|кроме|рядом|перед|позади|и|not|no|without|or|except|beside|next to|in front of|behind|and)\b~iu', $query)) {
             foreach (self::conditionPatterns() as $key => $pattern) {
+                if ($key === 'media') {
+                    continue;
+                }
                 preg_match_all('~(?<![\pL\d-])'.$pattern.'(?![\pL\d-])~iu', $subject, $matches, PREG_OFFSET_CAPTURE);
                 if (count($matches[0]) !== 1) {
                     continue;
@@ -53,6 +56,9 @@ final class AssistantSearchTopic
     public static function edit(string $query, ?array $topic = null): ?array
     {
         $text = mb_trim(Str::squish($query), " \t.,!?…");
+        if (preg_match('~^(?:(?:теперь|now)\s+)?(?:только|only)\s+(фото(?:графии)?|photographs?|photos?)(?:[.,! ]+(?:покажи ещ[её]|show more))?$~iu', $text, $m)) {
+            return ['key' => 'media', 'value' => $m[1]];
+        }
         $removals = [
             'color' => 'любой цвет|цвет не важен|убери(?:те)? условие цвета|any colo[u]?r|remove the colo[u]?r (?:restriction|requirement)|colo[u]?r does not matter',
             'background' => 'любой фон|фон не важен|убери(?:те)? условие фона|any background|remove the background (?:restriction|requirement)|background does not matter',
@@ -125,6 +131,6 @@ final class AssistantSearchTopic
             ? '(?:'.self::BACKGROUND.'|в\s+'.self::COLOR.'\s+фоне|с\s+'.self::COLOR.'\s+фоном|'.self::COLOR.'\s+фон)'
             : self::BACKGROUND;
 
-        return ['background' => $background, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
+        return ['media' => '(?:фото|фотографи[яию]|photos?|photographs?)', 'background' => $background, 'color' => self::COLOR, 'style' => self::STYLE, 'quantity' => self::QUANTITY];
     }
 }

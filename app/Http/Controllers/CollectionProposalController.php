@@ -99,7 +99,7 @@ class CollectionProposalController extends Controller
         $check();
         $summary = \App\Services\AiService\AssistantRagContext::plainText((string) ($result['summary'] ?? ''));
         $units = \App\Services\Search\AssistantCanonicalEvidence::units('f3', mb_substr($summary, 0, 1500), mb_strlen($summary) > 1500);
-        $decision = CollectionCriteria::check($proposal->criteria, ['facts' => [
+        $decision = CollectionCriteria::check($proposal->criteria, ['vision' => true, 'facts' => [
             'f3' => ['kind' => 'summary', 'origin' => 'live_vision', 'units' => $units],
         ]]);
 

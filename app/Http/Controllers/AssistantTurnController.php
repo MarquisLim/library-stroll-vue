@@ -174,7 +174,9 @@ class AssistantTurnController extends Controller
                 $previousProfile = $action === 'continue_search' ? ($theme['search_profile'] ?? null) : null;
                 $plan['theme']['search_profile'] = $execution->options->search ?? 'server_default';
                 $catalog = $action === 'new_search' ? $catalog : ($theme['catalog'] ?? null);
-                $excluded = $action === 'continue_search' ? $theme['seen'] : [];
+                $more = $action === 'continue_search' || ($action === 'refine_search'
+                    && preg_match('~(?:покажи ещ[её]|show more)[.!? ]*$~iu', $query));
+                $excluded = $more ? $theme['seen'] : [];
                 if ($catalog !== null && ! $execution->options->auto) {
                     $plan['reason'] = 'catalog_requires_auto';
                     $result = AssistantDialogue::result('clarification_required') + ['retrieval_skipped' => true];
@@ -275,7 +277,7 @@ class AssistantTurnController extends Controller
             diagnostics: $diagnostics, replyCode: $reply, contextState: [
                 'theme' => $plan['theme'], 'anchor' => $plan['anchor'], 'searched' => $searched,
                 'action' => $action, 'notice' => $plan['reason'],
-                ...($action === 'refine_search' && $effective !== null
+                ...(in_array($action, ['refine_search', 'continue_search'], true) && $effective !== null
                     ? ['applied_query' => AssistantSearchDiagnostics::publicText($effective, 2000)] : []),
                 ...($natural === null ? [] : ['natural' => $natural]),
                 ...($conversationReply === null ? [] : ['conversation_answer' => $conversationReply['answer']]),

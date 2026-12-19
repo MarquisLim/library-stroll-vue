@@ -623,6 +623,34 @@ class AssistantTurnTest extends TestCase
         return ['reserve' => ['reserve'], 'rrf' => ['rrf']];
     }
 
+    public function test_comparison_uses_current_fields_and_rechecks_both_sources(): void
+    {
+        $this->actingAs($this->owner);
+        $a = $this->vision('First', 'A bird against a yellow background.', ['bird']);
+        $b = $this->vision('Second', 'A photograph of a bird.', ['bird']);
+        foreach ([$a, $b] as $work) {
+            $work->aiMetadata()->update(['metadata_schema_version' => 1, 'colors' => ['blue', $work === $a ? 'red' : 'green']]);
+        }
+        $input = ['ids' => [$b->id, $a->id], 'query' => 'Yellow background'];
+        $this->postJson('/assistant/evidence', $input)->assertOk()->assertJsonPath('cards.0.id', $b->id)
+            ->assertJsonPath('contrast.colors.shared.0', 'blue')->assertJsonPath('contrast.colors.left.0', 'green')
+            ->assertJsonPath('contrast.colors.right.0', 'red')->assertJsonPath('cards.1.checks.0.state', 'confirmed');
+        $this->postJson('/assistant/evidence', ['ids' => [$a->id, $a->id]])->assertUnprocessable();
+        $a->update(['is_private' => true]);
+        $this->postJson('/assistant/evidence', $input)->assertNotFound()->assertDontSee('First');
+        Http::assertNothingSent();
+    }
+
+    public function test_combined_more_and_photo_edit_retains_previously_seen_works(): void
+    {
+        $topic = \App\Services\Search\AssistantSearchTopic::start('Два человека без очков', 1);
+        $topic['seen'] = [10, 20];
+        $edit = \App\Services\Search\AssistantSearchTopic::edit('Теперь только фотографии. Покажи ещё', $topic);
+        $result = \App\Services\Search\AssistantSearchTopic::apply($topic, $edit, 2);
+        $this->assertSame([10, 20], $result['seen']);
+        $this->assertSame('Два человека без очков, фотографии', $result['effective']);
+    }
+
     public function test_projected_attribute_scan_revalidates_revisions_and_access(): void
     {
         $bright = $this->vision('Bright', 'Yellow background.', ['bird']);

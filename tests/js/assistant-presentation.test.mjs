@@ -167,3 +167,21 @@ test('deduplicates grounded citations and preserves notices plus the legacy frag
     assert.equal(reply.naturalAnswer.limitation, 'Limited evidence.')
     assert.doesNotMatch(assistantError({ response: { status: 422, data: { errors: { 'payload.answer_mode': ['secret-data'] } } } }), /secret-data/)
 })
+
+test('visual order drives actions, while chosen source numbers survive partial history', () => {
+    for (const lang of ['ru','en']) {
+        const reply = { status:'ok', sourceStatus:'partial', execution:{ action:'continue_search' },
+            results:['possible','unverified','confirmed'].map((matchGroup,i)=>({
+                number:i+1, artwork_id:i+11, url:'/artworks/'+(i+11), title:'Image', matchGroup,
+            })) }
+        const actions = selection => assistantQuickActions(reply, lang, true, selection)
+        assert.deepEqual(assistantCardGroups(reply,lang).flatMap(g=>g.cards.map(c=>c.number)),[3,1,2])
+        assert.match(actions()[1].query,/#3$/)
+        assert.match(actions()[2].query,/#3 .*#1$/)
+        assert.match(actions([2,3])[2].query,/#2 .*#3$/)
+        reply.results.pop()
+        assert.equal(actions([2,3]).some(a=>a.id==='compare'),false)
+        reply.results.pop()
+        assert.equal(actions().some(a=>a.id==='compare'),false)
+    }
+})

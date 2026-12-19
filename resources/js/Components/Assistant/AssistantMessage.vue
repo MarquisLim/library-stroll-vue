@@ -1,28 +1,46 @@
 <script setup>
 import { ArrowPathIcon, ArrowDownIcon, AdjustmentsHorizontalIcon, DocumentTextIcon, RectangleGroupIcon,
     MagnifyingGlassIcon, FolderPlusIcon, SparklesIcon } from '@heroicons/vue/24/outline'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import AssistantEvidence from './AssistantEvidence.vue'
 import AssistantArtworkCard from './AssistantArtworkCard.vue'
 import AssistantExecution from './AssistantExecution.vue'
 import AssistantSearchTrace from './AssistantSearchTrace.vue'
-import { assistantCardGroups, assistantQuickActions, visibleAssistantDiagnostics } from '../../composables/assistantPresentation.js'
+import { orderedAssistantCards, collectionSeed, assistantCardGroups, assistantQuickActions, visibleAssistantDiagnostics } from '../../composables/assistantPresentation.js'
 
 const { reply, registry, locale, turnId, actionsEnabled, similarEnabled, pending, debug, query } = defineProps({
     reply: { type: Object, required: true }, registry: Object, locale: String, turnId: [String, Number],
     pending: Boolean, debug: Boolean, actionsEnabled: Boolean, similarEnabled: Boolean, query: String,
 })
-const emit = defineEmits(['retry', 'draft'])
+const emit = defineEmits(['retry', 'draft', 'unavailable'])
 
 const plural = new Intl.PluralRules('ru')
 const language = computed(() => reply.naturalAnswer?.locale ?? reply.locale ?? locale ?? 'ru')
 const en = computed(() => language.value === 'en')
-const actions = computed(() => assistantQuickActions(reply, language.value, actionsEnabled && !pending))
+const chosen = ref([])
+const compare = ref(false)
+const comparisonPanel = ref()
+const compared = computed(() => orderedAssistantCards(reply, language.value, chosen.value).slice(0,2))
+const actions = computed(() => assistantQuickActions(reply, language.value, actionsEnabled && !pending, chosen.value))
+watch(() => reply, () => { chosen.value = []; compare.value = false })
+watch(chosen, () => { compare.value = false })
+function inspectPair() {
+    if (compared.value.length !== 2) return
+    compare.value = true
+    nextTick(() => comparisonPanel.value?.$el.scrollIntoView({block:'center'}))
+}
+function unavailable() {
+    chosen.value = []
+    compare.value = false
+    emit('unavailable')
+}
 const incomplete = computed(() => reply.execution?.search?.fallbacks?.find(code =>
     ['attribute_budget', 'attribute_unavailable', 'attribute_query_unsupported'].includes(code)))
 const refineHint = ref(false)
 const canPrepareCollection = computed(() => actionsEnabled && !pending && reply.results?.length
-    && ['new_search', 'refine_search'].includes(reply.execution?.action))
+    && ['new_search', 'refine_search', 'continue_search'].includes(reply.execution?.action))
 function draftAction(action) {
+    if (action.id === 'compare') return inspectPair()
     refineHint.value = action.id === 'refine'
     emit('draft', action.query)
 }
@@ -30,7 +48,7 @@ function draftSimilar(number) {
     emit('draft', en.value ? `Find metadata matches for image #${number}` : `Найди похожие по метаданным на работу #${number}`)
 }
 function prepareCollection() {
-    location.assign('/assistant/collections#' + new URLSearchParams({ topic: reply.appliedQuery || query || '', lang: language.value }))
+    location.assign('/assistant/collections#' + collectionSeed(reply.appliedQuery || query || '', language.value))
 }
 const trace = computed(() => visibleAssistantDiagnostics(reply, debug))
 const actionIcons = { continue: ArrowDownIcon, refine: AdjustmentsHorizontalIcon, describe: DocumentTextIcon, compare: RectangleGroupIcon }
@@ -162,9 +180,21 @@ const summary = computed(() => {
                                 </button>
                             </template>
                         </AssistantArtworkCard>
+                        <div class="rounded-b-xl bg-base-100">
+                            <label v-if="artwork.number && reply.results.length > 1" class="flex min-h-11 items-center gap-2 px-3 text-sm">
+                                <input v-model="chosen" class="checkbox checkbox-sm checkbox-primary" type="checkbox" :value="artwork.number"
+                                    :disabled="chosen.length === 2 && !chosen.includes(artwork.number)" />
+                                {{ en ? 'Compare' : 'Сравнить' }} №{{ artwork.number }}
+                            </label>
+                            <AssistantEvidence :cards="[artwork]" :locale="language" :query="reply.appliedQuery || query"
+                                :vector="reply.execution?.search?.branches?.some(b => ['dense','similar'].includes(b.id) && b.status==='completed')"
+                                @draft="emit('draft',$event)" @unavailable="unavailable" />
+                        </div>
                     </li>
                 </ul>
             </div>
+            <button v-if="chosen.length === 2 && !actions.some(a=>a.id==='compare')" type="button" class="btn btn-primary mt-3"
+                @click="inspectPair">{{ en ? 'Compare selected' : 'Сравнить выбранные' }}</button>
             <button
                 v-if="reply.status === 'error' || reply.status === 'cancelled'"
                 type="button"
@@ -192,7 +222,9 @@ const summary = computed(() => {
             <p v-if="refineHint && actionsEnabled" class="mt-2 text-xs text-base-content/75">
                 {{ en ? 'Add a color, background, style, or count.' : 'Добавьте цвет, фон, стиль или количество.' }}
             </p>
-            <AssistantExecution v-if="reply.execution" :execution="reply.execution" :registry="registry" :locale="language" :result-count="reply.results?.length" />
+            <AssistantEvidence ref="comparisonPanel" v-if="(compare || reply.execution?.action === 'compare_previous') && compared.length === 2"
+                class="mt-3 rounded-xl border border-primary/30 bg-base-100" :cards="compared" :locale="language" @unavailable="unavailable" />
+            <AssistantExecution v-if="reply.execution" :debug="debug" :execution="reply.execution" :registry="registry" :locale="language" :result-count="reply.results?.length" />
             <AssistantSearchTrace v-if="trace" :trace="trace" :execution="reply.execution" :registry="registry" :locale="language" />
         </div>
     </div>

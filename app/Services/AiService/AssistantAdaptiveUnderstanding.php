@@ -39,7 +39,7 @@ final class AssistantAdaptiveUnderstanding
             'conditions' => $conditions, 'ambiguities' => []];
     }
 
-    public function plan(string $query, bool $canRepair, bool $precise = false): array
+    public static function local(string $query, bool $precise): ?array
     {
         $local = ($precise ? AssistantHeadwear::local($query) : null) ?? self::boundScene($query) ?? AssistantQueryRules::parse($query);
         if ($local !== null) {
@@ -60,7 +60,14 @@ final class AssistantAdaptiveUnderstanding
             if ($precise) {
                 $local['precise_headwear'] = true;
             }
+        }
 
+        return $local;
+    }
+
+    public function plan(string $query, bool $canRepair, bool $precise = false): array
+    {
+        if ($local = self::local($query, $precise)) {
             return ['structure' => $local, 'canonical' => null, 'calls' => 0, 'attempts' => 0, 'issue' => null, 'method' => 'adaptive_rules'];
         }
 

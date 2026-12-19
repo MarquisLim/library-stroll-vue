@@ -8,6 +8,7 @@ import AssistantMessage from '@/Components/Assistant/AssistantMessage.vue'
 import AssistantSidebar from '@/Components/Assistant/AssistantSidebar.vue'
 import AssistantTools from '@/Components/Assistant/AssistantTools.vue'
 import AssistantWelcome from '@/Components/Assistant/AssistantWelcome.vue'
+import { collectionSeed } from '@/composables/assistantPresentation.js'
 import { useAssistantConversation } from '@/composables/useAssistantConversation.js'
 import { useAssistantSearch } from '@/composables/useAssistantSearch.js'
 import { useAssistantPreferences } from '@/composables/useAssistantPreferences.js'
@@ -29,7 +30,7 @@ const chat = computed(() => props.dialogueEnabled ? history : local)
 const readOnly = computed(() => !!history.activeId && !props.dialogueEnabled)
 const turns = computed(() => readOnly.value ? history.turns : chat.value.turns)
 const draft = computed({ get: () => chat.value.draft, set: value => { chat.value.draft = value } })
-const collectionLink = (topic) => '/assistant/collections#' + new URLSearchParams({ topic, lang: locale })
+const collectionLink = (topic) => '/assistant/collections#' + collectionSeed(topic, locale)
 const composer = ref(null)
 const conversation = ref(null)
 const drawer = ref(null)
@@ -41,6 +42,51 @@ const viewportHeight = ref(null)
 const viewportStyle = computed(() => viewportHeight.value ? { '--workspace-viewport-height': `${viewportHeight.value}px` } : undefined)
 let viewport
 let desktop
+
+// Only a tab-local navigation marker is stored. Always reload sources from the server.
+const positionKey = () => 'library-stroll.assistant-position.' + page.props.auth?.user?.id
+function remember(event) {
+    if (!props.historyEnabled || !history.activeId || !conversation.value) return
+    const link = event?.target?.closest?.('a[href^="/artworks/"]')
+    const target = link?.closest('[id^="assistant-source-"]')
+    if (event?.type === 'click' && !link) return
+    const scroller = conversation.value
+    const top = scroller.getBoundingClientRect().top
+    const card = target || Array.from(scroller.querySelectorAll('[id^="assistant-source-"]'))
+        .find(el => el.getBoundingClientRect().bottom > top)
+    try {
+        sessionStorage.setItem(positionKey(), JSON.stringify({
+            id: history.activeId, card: card?.id, top: scroller.scrollTop,
+            offset: card ? card.getBoundingClientRect().top - top : null,
+        }))
+    } catch { /* Storage can be disabled. */ }
+}
+function forgetPosition() {
+    try { sessionStorage.removeItem(positionKey()) } catch { /* no storage */ }
+}
+async function resume() {
+    if (!props.historyEnabled) return forgetPosition()
+    let marker
+    try { marker = JSON.parse(sessionStorage.getItem(positionKey())) } catch { return }
+    if (!marker?.id || !await history.open(marker.id)) return forgetPosition()
+    await nextTick()
+    const scroller = conversation.value
+    if (!scroller) return
+    let card = marker.card && document.getElementById(marker.card)
+    while (marker.card && !card && history.historyMore && history.activeId === marker.id) {
+        if (!await history.loadHistory(true)) break
+        await nextTick()
+        card = document.getElementById(marker.card)
+    }
+    if (history.activeId !== marker.id) return
+    if (card && scroller.contains(card)) {
+        scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - marker.offset
+        card.focus({preventScroll:true})
+    } else {
+        scroller.scrollTop = marker.top
+        scroller.focus({preventScroll:true})
+    }
+}
 
 function fitViewport() {
     viewportHeight.value = viewport?.scale === 1 ? viewport.height : null
@@ -54,6 +100,9 @@ onMounted(() => {
     desktop = window.matchMedia('(min-width: 1024px)')
     desktop.addEventListener('change', closeDrawerOnDesktop)
     if (props.historyEnabled) void history.loadList()
+    window.addEventListener('pagehide', remember)
+    window.addEventListener('beforeunload', remember)
+    void resume()
 })
 
 watch(debugEnabled, enabled => {
@@ -63,6 +112,8 @@ watch(debugEnabled, enabled => {
     if (history.activeId && !history.pending) void refreshHistory()
 })
 onUnmounted(() => {
+    window.removeEventListener('pagehide', remember)
+    window.removeEventListener('beforeunload', remember)
     viewport?.removeEventListener('resize', fitViewport)
     desktop?.removeEventListener('change', closeDrawerOnDesktop)
 })
@@ -92,6 +143,7 @@ function chooseExample(query) {
 }
 
 async function newConversation() {
+    forgetPosition()
     drawer.value?.close()
     history.open()
     local.reset()
@@ -131,6 +183,7 @@ function selectProfile(field, id) {
 }
 
 async function openConversation(id) {
+    forgetPosition()
     drawer.value?.close()
     local.reset()
     const opened = history.open(id)
@@ -218,7 +271,7 @@ const sidebarProps = computed(() => ({
                     </div>
                 </header>
 
-                <div ref="conversation" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain" role="region"
+                <div ref="conversation" @click.capture="remember" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain" role="region"
                      :aria-label="locale === 'en' ? 'Assistant conversation' : 'Диалог с ассистентом'" tabindex="0">
                     <div class="mx-auto flex min-h-full w-full max-w-[66rem] flex-col px-4 sm:px-7">
                         <div v-if="history.activeId && (history.historyRequest || history.historyError || history.historyMore)" class="pt-4 text-center text-sm text-base-content/70">
@@ -242,7 +295,7 @@ const sidebarProps = computed(() => ({
                                                   :pending="chat.pending" :debug="debugEnabled" :query="turn.query"
                                                   :similar-enabled="openSemantics"
                                                   :actions-enabled="contextEnabled && contextActionsEnabled && dialogueEnabled && !readOnly && !history.historyRequest && turn.id === turns.at(-1)?.id"
-                                                  @retry="local.retry(turn)" @draft="chooseExample" />
+                                                  @unavailable="history.activeId ? refreshHistory() : local.reset()" @retry="local.retry(turn)" @draft="chooseExample" />
                             </li>
                         </ol>
                     </div>

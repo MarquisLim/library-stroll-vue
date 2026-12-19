@@ -3,7 +3,7 @@ import { ChevronDownIcon, ListBulletIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
 import { executionView } from '../../composables/assistantPresentation.js'
 
-const props = defineProps({ execution: Object, registry: Object, locale: String, resultCount: Number })
+const props = defineProps({ execution: Object, registry: Object, locale: String, debug: Boolean, resultCount: Number })
 const en = computed(() => props.locale === 'en')
 const view = computed(() => executionView(props.execution, props.registry, props.locale))
 </script>
@@ -24,7 +24,7 @@ const view = computed(() => executionView(props.execution, props.registry, props
                 <li v-for="reason in view.fallback" :key="reason">{{ reason }}</li>
             </ul>
             <p v-if="view.noSearch" class="text-base-content/75">{{ en ? 'This turn did not run a search.' : 'В этом ходе поиск не запускался.' }}</p>
-            <dl v-if="view.details.length" class="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <dl v-if="debug && view.details.length" class="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <template v-for="([label, value]) in view.details" :key="label">
                     <dt class="text-base-content/75">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd>
                 </template>
@@ -38,6 +38,9 @@ const view = computed(() => executionView(props.execution, props.registry, props
                     <dt class="text-base-content/75">{{ en ? 'Works shown' : 'Показано работ' }}</dt><dd class="font-semibold">{{ resultCount }}</dd>
                 </template>
             </dl>
+            <p v-if="!view.noSearch && !view.fallback.length" class="text-xs opacity-75">
+                {{ en ? 'Open the sources to check details or refine your request.' : 'Откройте источники для проверки деталей или уточните запрос.' }}
+            </p>
             <p v-if="view.plannerTransition" class="text-base-content/75">{{ view.plannerTransition }}</p>
         </div>
     </details>

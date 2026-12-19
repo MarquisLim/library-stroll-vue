@@ -59,6 +59,29 @@ final class CollectionCriteria
         $checks = [];
         foreach (['must', 'avoid'] as $kind) {
             foreach ($criteria[$kind] as $term) {
+                // Reuse the chat verifier for explicitly bound conditions transferred from a dialogue.
+                if (isset($snapshot['vision']) && $kind === 'must' && (AssistantHeadwear::requiresBinding($term)
+                    || \App\Services\AiService\AssistantQueryRules::backgroundOnly($term))) {
+                    $plan = \App\Services\AiService\AssistantAdaptiveUnderstanding::local($term, true);
+                    if ($plan) {
+                        $judge = app(AssistantConstraintEvidence::class);
+                        $decisions = $judge->evaluateFacts($snapshot, $judge->conditions($plan, true));
+                        $states = array_column($decisions, 'state');
+                        $state = in_array('contradicted', $states, true) || in_array('irrelevant', $states, true)
+                            ? 'contradicted' : ($states && !array_diff($states, ['confirmed']) ? 'confirmed' : 'unknown');
+                        $sources = [];
+                        foreach ($decisions as $result) {
+                            foreach ($result['evidence'] as $proof) {
+                                $ref = $proof['fact_ref'];
+                                $sources[$ref] = ['field' => $ref, 'kind' => $facts[$ref]['kind'],
+                                    'origin' => $proof['origin'], 'revision' => $snapshot['revision'] ?? null];
+                            }
+                        }
+                        $checks[] = ['kind' => $kind, 'term' => $term, 'state' => $state,
+                            'reason' => 'bound', 'evidence' => array_values($sources)];
+                        continue;
+                    }
+                }
                 $forms = self::aliases($term);
                 $pattern = AssistantConstraintTerms::pattern($forms);
                 $positive = $negative = [];

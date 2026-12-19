@@ -177,37 +177,52 @@ export function visibleAssistantDiagnostics(reply, enabled) {
     return enabled === true && reply?.diagnostics ? reply.diagnostics : null
 }
 
-export function assistantQuickActions(reply, locale, enabled) {
+export function orderedAssistantCards(reply, locale, chosen = []) {
+    const cards = assistantCardGroups(reply, locale).flatMap(group => group.cards)
+        .filter(card => isArtworkCard(card) && Number.isSafeInteger(card.number) && card.number > 0 && card.number <= 20)
+    return chosen.length ? [...new Set(chosen)].map(number => cards.find(c => c.number === number)).filter(Boolean) : cards
+}
+
+export function collectionSeed(text, lang) {
+    const [subject, ...negatives] = text.trim().split(/\s+(?:без|without|excluding|исключая)\s+/iu)
+    const [topic, ...required] = subject.split(/\s*[,;]\s*/u)
+    return new URLSearchParams({ topic, lang, required: required.join(', '), excluded: negatives.join(', ') })
+}
+
+export function assistantQuickActions(reply, locale, enabled, chosen = []) {
     const isSearch = searchActions.includes(reply?.execution?.action)
     const unverifiedSearch = reply?.status === 'search_fallback' && isSearch
         && reply.execution.search?.fallbacks?.includes('adaptive_unverified')
     if (!enabled || (!unverifiedSearch && reply?.status !== 'ok') || reply.sourceStatus === 'unavailable' || reply.sourceStatus === 'none') return []
-    const cards = list(reply.results).filter(card => isArtworkCard(card) && Number.isSafeInteger(card.number) && card.number > 0 && card.number <= 20)
+    const cards = orderedAssistantCards(reply, locale, chosen)
     if (!cards.length) return []
     const [first, second] = cards
     const en = locale === 'en'
     return [
-        ...(isSearch ? [{ id: 'continue', label: en ? 'Show more' : 'Показать ещё', query: en ? 'Show more' : 'Покажи ещё' }] : []),
+        ...(isSearch ? [{ id: 'continue', label: en ? 'Show more' : 'Ещё', query: en ? 'Show more' : 'Покажи ещё' }] : []),
         { id: 'describe', label: en ? `Describe #${first.number}` : `Описать №${first.number}`,
             query: en ? `Describe image #${first.number}` : `Опиши картинку #${first.number}` },
         ...(second ? [{ id: 'compare', label: en ? `Compare #${first.number} and #${second.number}` : `Сравнить №${first.number} и №${second.number}`,
             query: en ? `Compare images #${first.number} and #${second.number}` : `Сравни работы #${first.number} и #${second.number}` }] : []),
-        ...(isSearch ? [{ id: 'refine', label: en ? 'Refine search' : 'Уточнить поиск', query: en ? 'Only ' : 'Только ' }] : []),
+        ...(isSearch ? [{ id: 'refine', label: en ? 'Refine search' : 'Уточнить', query: en ? 'Only ' : 'Только ' }] : []),
     ]
 }
 
 export function assistantCardGroups(reply, locale) {
     const en = locale === 'en'
     const headings = {
-        confirmed: en ? 'Confirmed matches' : 'Подтверждённые совпадения',
+        confirmed: en ? 'Confirmed matches' : 'Подтверждено по данным',
         possible: en ? 'Possible matches' : 'Возможные совпадения',
-        unverified: en ? 'Semantically similar · unverified' : 'Семантически похожие · без проверки',
+        unverified: en ? 'Semantically similar · unverified' : 'Без проверки условий',
         fallback: en ? 'Unverified search results' : 'Результаты поиска без проверки',
         other: null,
     }
     const legacyPossible = new Set(list(reply.possibleResults).map(card => card.number))
     const groups = new Map()
+    const seen = new Set()
     for (const card of list(reply.results)) {
+        if (!isArtworkCard(card) || seen.has(card.artwork_id)) continue
+        seen.add(card.artwork_id)
         const group = Object.hasOwn(headings, card.matchGroup) ? card.matchGroup
             : legacyPossible.has(card.number) ? 'possible'
                 : reply.status === 'search_fallback' ? 'fallback' : 'other'
