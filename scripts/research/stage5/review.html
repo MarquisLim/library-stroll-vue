@@ -17,7 +17,7 @@ button{background:#12634e;color:white;cursor:pointer;margin-top:14px}button:disa
 @media(max-width:800px){main{grid-template-columns:1fr}figure{position:static}img{height:36vh}}
 </style>
 <header><strong>LibraryStroll · Независимая оценка</strong><a href="export" download="labels.json">Скачать ответы ↓</a></header>
-<main><figure><a target="_blank" rel="noopener" id="full"><img id="photo" alt="Оцениваемая работа"></a>
+<main><figure><a id="origin" hidden target="_blank" rel="noopener"><img alt="Исходная работа"></a><a target="_blank" rel="noopener" id="full"><img id="photo" alt="Оцениваемая работа"></a>
 <figcaption>Открыть оригинал в новой вкладке ↗</figcaption><p id="credit"></p></figure>
 <form><small id="counter"></small><progress></progress><h1 id="query"></h1><p id="required"></p>
 <label>Псевдоним <input name="alias" pattern="[A-Za-z0-9_-]{2,24}" placeholder="Например, reviewer01" required></label>
@@ -28,7 +28,7 @@ button{background:#12634e;color:white;cursor:pointer;margin-top:14px}button:disa
 <button disabled>Сохранить и продолжить →</button><p role="alert"></p>
 <small>Ответ фиксируется сразу. Для перерыва закройте вкладку. Порядок и ответы сохранятся локально.</small></form>
 </main><script>
-const el=s=>document.querySelector(s), form=el('form'), img=el('img'), button=el('button')
+const el=s=>document.querySelector(s), form=el('form'), img=el('#photo'), button=el('button')
 let task
 async function next(){
     const state=await (await fetch('next')).json()
@@ -46,8 +46,12 @@ async function next(){
         [['2','2 · Полностью подходит'],['1','1 · Частично подходит'],['0','0 · Не подходит'],['unsure','Не уверен']]
     el('#grades').innerHTML=options.map(([v,s])=>'<label><input required type="radio" name="grade" value="'+v+'"> '+s+'</label>').join('')
     button.disabled=true
-    img.onload=()=>button.disabled=false
+    const ready=()=>button.disabled=!(img.naturalWidth && (!task.anchor || el('#origin img').naturalWidth))
+    img.onload=ready
+    el('#origin img').onload=ready
     img.onerror=()=>el('[role=alert]').textContent='Не удалось подтвердить ревизию или доступ. Не ставьте оценку.'
+    el('#origin').hidden=!task.anchor
+    if(task.anchor)el('#origin img').src=el('#origin').href='anchor/'+task.key
     img.src=el('#full').href='image/'+task.key
     scrollTo(0,0)
 }

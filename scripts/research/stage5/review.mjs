@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { catalog, read } from './bridge.mjs'
 import { session, pack } from './labels.mjs'
 
-const [role='A',file] = process.argv.slice(2)
-const {run,tasks,records,accept} = session(role)
+const [role='A',file] = process.argv.slice(2).filter(arg=>!arg.startsWith('--'))
+const {run,tasks:queue,records,accept} = session(role)
+const tasks=process.argv.includes('--pilot')?queue.filter(t=>t.kind==='lake'||run.questions.some(q=>q.sample==='pilot'&&q.group===t.group)):queue
 if (file) {
     accept(read(file))
     console.log('Импортировано ответов',records[role].length)
@@ -31,12 +32,13 @@ const server = http.createServer(async (req,res)=>{
         if (!route) return send(200,html,'text/html; charset=UTF-8')
         if (route==='export') return send(200,pack(run,role,records[role]))
         if (route==='next') {
-            const done=new Set(records[role].map(r=>r.key))
+            const done=new Set(records[role].filter(r=>tasks.some(t=>t.key===r.key)).map(r=>r.key))
             const t=tasks.find(x=>!done.has(x.key))
             return send(200,{done:done.size,total:tasks.length,role,alias:records[role][0]?.alias,
-                task:t && {key:t.key,query:t.query,required:t.required,kind:t.kind,credit:t.credit}})
+                task:t && {key:t.key,query:t.query,required:t.required,kind:t.kind,credit:t.credit,anchor:!!t.anchor}})
         }
         if (route==='save' && req.method==='POST') {
+            req.setEncoding('utf8')
             let body=''
             for await(const chunk of req) {
                 body+=chunk
@@ -48,7 +50,7 @@ const server = http.createServer(async (req,res)=>{
             accept(pack(run,role,[{...t,alias,grade,reason,condition}]))
             return send(200,true)
         }
-        const task=tasks.find(t=>route==='image/'+t.key)
+        const task=tasks.find(t=>route==='image/'+t.key) ?? tasks.find(t=>route==='anchor/'+t.key)?.anchor
         if (!task) return send(404,null)
         const img=catalog(String.raw`
             $w=app(AssistantArtworkSearch::class)->visible(collect([$input['id']]),$user,true)->firstOrFail();

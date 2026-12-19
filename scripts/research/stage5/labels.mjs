@@ -22,17 +22,21 @@ export function pool(run, works, rows, pilot) {
     }
     for (const r of rows) {
         if (r.error) continue
-        const q = run.questions.find(q=>q.group===r.group)
+        const q = r.series==='V' ? {group:r.group,ru:r.query,required:'Проверьте каждое указанное условие по оригиналу.'} : r.series==='R' ? {group:r.group,ru:'Насколько похожи работы?',required:'Оцените визуальное сходство сюжета и композиции.'} : run.questions.find(q=>q.group===r.group)
         if (!q || !['ru','en'].includes(r.lang)) throw Error('Unknown group')
         const query = {...q,query:q[r.lang],lang:r.lang}
-        for (const hit of r.hits.slice(0, run.depth)) {
+        for (const hit of r.hits.slice(0, r.series==='C'?r.size:run.depth)) {
             const context = ['author','title'].includes(q.type) ? {credit:byId.get(hit.id)?.base[q.type==='title'?'title':'artist'] ?? 'Нет сведений'} : {}
-            add('rank',query,hit.id,hit.revision,hit.media,context)
+            if (r.anchor) {
+                const a=byId.get(r.anchor)
+                context.anchor={id:a.id,revision:a.revision,media:a.media,sha:a.sha}
+            }
+            add(r.series || 'rank',query,hit.id,hit.revision,hit.media,context)
         }
     }
     for (const w of pilot) add('lake',{group:'originals',lang:'ru',query:'Видны ли люди на изображении?',
         required:'Осмотрите весь кадр, включая дальний берег. При сомнении выберите «Невозможно определить».'},w.id,w.revision,w.media)
-    return shuffle([...unique.values()],run.seed)
+    return ['lake','rank','C','R','V'].flatMap(kind=>shuffle([...unique.values()].filter(t=>t.kind===kind),run.seed))
 }
 export function assigned(tasks, role, a=[], b=[]) {
     if (role==='A') return tasks
@@ -61,7 +65,7 @@ export function merge(run, tasks, role, old, file) {
     for (const item of file.answers) {
         const {key,id,revision,media,group,grade,condition,alias,reason} = item
         const task = byKey.get(key)
-        if (!task || keys.has(key) || task.id!==id || task.group!==group || task.revision!==revision || task.media!==media)
+        if (!task || keys.has(key) || task.id!==id || task.group!==group || task.revision!==revision || task.media!==media || (item.lang!==undefined && item.lang!==task.lang) || (item.required!==undefined && item.required!==task.required))
             throw Error('Дубль, неизвестная работа или изменённая ревизия')
         keys.add(key)
         if (!/^[a-zA-Z0-9_-]{2,24}$/.test(alias) || typeof alias!=='string' || typeof reason!=='string' || reason.length>400
@@ -84,9 +88,11 @@ export function session(role) {
     const run = read(root+'/run.json')
     const works = read(root+'/works.json')
     const rows = read(root+'/rows.json')
-    if (digest(works)!==run.checksum || read(root+'/seal.json').rows!==digest(rows)
+    if (read(root+'/seal.json').extra!==digest(read(root+'/extra.json')) || digest(works)!==run.checksum || read(root+'/seal.json').rows!==digest(rows)
         || read(root+'/seal.json').run!==digest(run) || digest(read(root+'/lakes.json'))!==run.pilot) throw Error('Snapshot changed')
-    const all = pool(run,works,rows,read(root+'/lakes.json').pool.filter(r=>r.repeat))
+    const dev = read(root+'/development.json')
+    if(dev.run!==run.id || digest(dev.rows)!==dev.digest)throw Error('Development mismatch')
+    const all = pool(run,works,[...rows,...dev.rows],read(root+'/lakes.json').pool.filter(r=>r.repeat))
     const records = {}
     for (const slot of ['A','B','J']) {
         const path = root+'/labels-'+slot+'.json'

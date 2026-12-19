@@ -1,0 +1,7926 @@
+{
+  "participants": null,
+  "development": {
+    "verification": {
+      "n": 21,
+      "reviewed": 0,
+      "coverage": 0,
+      "unknown": 11,
+      "confirmed": 10,
+      "reviewedConfirmed": 0,
+      "correct": null,
+      "falsePositive": null,
+      "falseRate": null,
+      "missed": null
+    },
+    "answers": [
+      {
+        "group": "regression-0",
+        "state": "ok",
+        "ms": 557.619701,
+        "displayed": 1,
+        "overlap": null
+      },
+      {
+        "group": "regression-1",
+        "state": "ok",
+        "ms": 505.318475,
+        "displayed": 1,
+        "overlap": null
+      },
+      {
+        "group": "regression-2",
+        "state": "ok",
+        "ms": 6059.073829,
+        "displayed": 5,
+        "overlap": null
+      },
+      {
+        "group": "regression-3",
+        "state": "insufficient_evidence",
+        "ms": 783.135885,
+        "displayed": 0,
+        "overlap": null
+      },
+      {
+        "group": "regression-4",
+        "state": "ok",
+        "ms": 661.427093,
+        "displayed": 4,
+        "overlap": null
+      },
+      {
+        "group": "regression-5",
+        "state": "ok",
+        "ms": 768.161516,
+        "displayed": 5,
+        "overlap": null
+      },
+      {
+        "group": "regression-6",
+        "state": "ok",
+        "ms": 491.53413,
+        "displayed": 5,
+        "overlap": 0
+      }
+    ]
+  },
+  "version": 1,
+  "id": "ls5-b0f61eccafa7-1797711451497",
+  "sha": "e25fed8a34f9ee24a7443d98ef69af7e9f975701",
+  "count": 1511,
+  "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+  "at": "2026-12-19T20:20:05.172Z",
+  "rows": "2aa61c122567ad5d0e25a6b18b56a24df70cc8314ac9b48ed3773352b8c86b7e",
+  "split": [
+    {
+      "group": "boats",
+      "type": "count",
+      "sample": "pilot"
+    },
+    {
+      "group": "bike",
+      "type": "relation",
+      "sample": "pilot"
+    },
+    {
+      "group": "city",
+      "type": "paraphrase",
+      "sample": "pilot"
+    },
+    {
+      "group": "title",
+      "type": "title",
+      "sample": "extension"
+    },
+    {
+      "group": "author",
+      "type": "author",
+      "sample": "extension"
+    },
+    {
+      "group": "owl",
+      "type": "object",
+      "sample": "development"
+    },
+    {
+      "group": "moor",
+      "type": "paraphrase",
+      "sample": "extension"
+    },
+    {
+      "group": "flower",
+      "type": "background",
+      "sample": "development"
+    },
+    {
+      "group": "train",
+      "type": "format",
+      "sample": "extension"
+    },
+    {
+      "group": "tower",
+      "type": "relation",
+      "sample": "extension"
+    },
+    {
+      "group": "dogs",
+      "type": "count",
+      "sample": "extension"
+    },
+    {
+      "group": "edit",
+      "type": "dialogue",
+      "sample": "development"
+    },
+    {
+      "group": "lakes",
+      "type": "collection",
+      "sample": "development"
+    },
+    {
+      "group": "birds",
+      "type": "collection",
+      "sample": "development"
+    }
+  ],
+  "annotations": {
+    "total": 1299,
+    "byKind": {
+      "rank": 1133,
+      "C": 52,
+      "R": 86,
+      "lake": 7,
+      "V": 21
+    },
+    "primary": 0,
+    "secondary": 0,
+    "adjudicated": 0,
+    "disagreements": 0,
+    "resolved": 0
+  },
+  "results": [
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 10.4983,
+      "first": true,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 11.3749,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 5.226,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 5.3369,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 1.5508,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 2.8223,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 0.1714,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 39,
+      "unknown": 0,
+      "pool": 39,
+      "ms": 0.0559,
+      "attributeMs": 2.621768,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 8.0721,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 4.8399,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 4.8438,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 4.8337,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 2.0541,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 4.2132,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 0.0626,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "boats",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 67,
+      "unknown": 0,
+      "pool": 67,
+      "ms": 0.0194,
+      "attributeMs": 0.048242,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 4.8245,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 4.9853,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 6.0948,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 5.8765,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 0.6088,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 1.8236,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 0.0513,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 43,
+      "unknown": 0,
+      "pool": 43,
+      "ms": 0.0083,
+      "attributeMs": 0.044161,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 5.3032,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 4.6327,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 4.5446,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 4.162,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 0.6845,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 2.6489,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 0.0877,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "bike",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 68,
+      "unknown": 0,
+      "pool": 68,
+      "ms": 0.0072,
+      "attributeMs": 0.050111,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 4.5763,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 4.0763,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 4.7347,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 4.6284,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 0.4349,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 1.281,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 0.0363,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "ru",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 30,
+      "unknown": 0,
+      "pool": 30,
+      "ms": 0.008,
+      "attributeMs": 0.042281,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 4.1835,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 4.7553,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 4.4256,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 4.5525,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 0.5675,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 2.5191,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 0.0492,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "city",
+      "lang": "en",
+      "sample": "pilot",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 41,
+      "unknown": 0,
+      "pool": 41,
+      "ms": 0.0048,
+      "attributeMs": 0.037111,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 4.8969,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 4.5267,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 4.9151,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 5.1124,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 0.4441,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 2.3909,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 0.0652,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 81,
+      "unknown": 0,
+      "pool": 81,
+      "ms": 0.0068,
+      "attributeMs": 0.01198,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 4.6186,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 5.1866,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 4.6839,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 5.3611,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 0.4184,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 2.4042,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 0.0803,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "title",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 77,
+      "unknown": 0,
+      "pool": 77,
+      "ms": 0.0068,
+      "attributeMs": 0.030691,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 4.5798,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 4.6051,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 4.8861,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 4.7145,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 0.3723,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 1,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 1.2211,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 0.0555,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 46,
+      "unknown": 0,
+      "pool": 46,
+      "ms": 0.0056,
+      "attributeMs": 0.033271,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 4.8387,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 4.7433,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 5.5053,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 5.2751,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 0.6995,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 2.7076,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 0.0689,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "author",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 78,
+      "unknown": 0,
+      "pool": 78,
+      "ms": 0.0097,
+      "attributeMs": 0.067062,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 5.5573,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 6.5973,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 5.2101,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 5.8151,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 0.3152,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 0.5154,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 0.0467,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "ru",
+      "sample": "development",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 48,
+      "unknown": 0,
+      "pool": 48,
+      "ms": 0.0096,
+      "attributeMs": 0.042461,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 7.0805,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 5.3386,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 6.51,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 6.8624,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 1,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 0.3501,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 1,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 0.5221,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 0.0467,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "owl",
+      "lang": "en",
+      "sample": "development",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 44,
+      "unknown": 0,
+      "pool": 44,
+      "ms": 0.0101,
+      "attributeMs": 0.03518,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 8.369,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 7.2272,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 7.4322,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 6.6348,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 0.4692,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 1.4564,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 0.0514,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 31,
+      "unknown": 0,
+      "pool": 31,
+      "ms": 0.0103,
+      "attributeMs": 0.0214,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 9.9435,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 15.5266,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 9.5628,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 14.256,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 1.8168,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 5.6088,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 0.1589,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "moor",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 0.0119,
+      "attributeMs": 0.053891,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 7.2402,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 6.0099,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 6.1482,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 5.2315,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 0.439,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 1.1121,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 0.0361,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "ru",
+      "sample": "development",
+      "method": "reserve",
+      "actual": "reserve",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 62,
+      "unknown": 0,
+      "pool": 62,
+      "ms": 0.0061,
+      "attributeMs": 145.541045,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 5.7314,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 5.3113,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 6.8939,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 5.7318,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 0.71,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 2.9988,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 0.0815,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "flower",
+      "lang": "en",
+      "sample": "development",
+      "method": "reserve",
+      "actual": "reserve",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 57,
+      "unknown": 0,
+      "pool": 57,
+      "ms": 0.0115,
+      "attributeMs": 91.330723,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 6.3643,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 7.6353,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 7.7042,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 6.5716,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 0.5248,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 1.1374,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 0.0612,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 56,
+      "unknown": 0,
+      "pool": 56,
+      "ms": 0.0097,
+      "attributeMs": 0.095682,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 5.664,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 6.8792,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 7.6445,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 5.5996,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.7357,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 2.4812,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.0561,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "train",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.0102,
+      "attributeMs": 0.055361,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 5.9892,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 5.7055,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 4.6889,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 4.9042,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.3154,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.9483,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.0294,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 38,
+      "unknown": 0,
+      "pool": 38,
+      "ms": 0.0056,
+      "attributeMs": 0.087863,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 7.4621,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 8.0954,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 7.9642,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 6.5803,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 0.6451,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 2.4561,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 0.0452,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "tower",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 45,
+      "unknown": 0,
+      "pool": 45,
+      "ms": 0.0057,
+      "attributeMs": 0.066001,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 4.455,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 4.7051,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 4.4173,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 4.3751,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 0.3455,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 0.9662,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 0.0256,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "ru",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 35,
+      "unknown": 0,
+      "pool": 35,
+      "ms": 0.0053,
+      "attributeMs": 0.086632,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M0",
+      "actual": "M0",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 4.6479,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M1",
+      "actual": "M1",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 4.3185,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M2",
+      "actual": "M2",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 4.1436,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "M3",
+      "actual": "M3",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 4.4554,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "title_tags",
+      "actual": "title_tags",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 15,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 0.3729,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "lexical",
+      "actual": "lexical",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 1.2454,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "hybrid",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 0.0426,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "dogs",
+      "lang": "en",
+      "sample": "extension",
+      "method": "reserve",
+      "actual": "hybrid",
+      "series": "MS",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 0.0051,
+      "attributeMs": 0.082762,
+      "first": false,
+      "excluded": "no_local_plan"
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 10,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 680.547226,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 10,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 680.547226,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 20,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 477.761901,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 20,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 477.761901,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 50,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 709.911629,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "lakes",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 50,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 0,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 0,
+      "unknown": 0,
+      "pool": 0,
+      "ms": 709.911629,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 10,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 10,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 206.463586,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 10,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 10,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 206.463586,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 20,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 395.051819,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 20,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 395.051819,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "first",
+      "actual": "first",
+      "series": "C",
+      "size": 50,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 50,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 471.993438,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "birds",
+      "lang": "ru",
+      "sample": "development",
+      "method": "mmr",
+      "actual": "mmr",
+      "series": "C",
+      "size": 50,
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 50,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 52,
+      "unknown": 0,
+      "pool": 52,
+      "ms": 471.993438,
+      "first": false,
+      "accepted": null,
+      "compliance": null
+    },
+    {
+      "group": "similar-1418",
+      "lang": "ru",
+      "sample": "development",
+      "method": "tags",
+      "actual": "tags",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 27,
+      "unknown": 0,
+      "pool": 27,
+      "ms": 3.2582,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "similar-1418",
+      "lang": "ru",
+      "sample": "development",
+      "method": "vector",
+      "actual": "vector",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 27,
+      "unknown": 0,
+      "pool": 27,
+      "ms": 13.8104,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "similar-220",
+      "lang": "ru",
+      "sample": "development",
+      "method": "tags",
+      "actual": "tags",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 26,
+      "unknown": 0,
+      "pool": 26,
+      "ms": 1.5871,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "similar-220",
+      "lang": "ru",
+      "sample": "development",
+      "method": "vector",
+      "actual": "vector",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 26,
+      "unknown": 0,
+      "pool": 26,
+      "ms": 5.8367,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "similar-1038",
+      "lang": "ru",
+      "sample": "development",
+      "method": "tags",
+      "actual": "tags",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 33,
+      "unknown": 0,
+      "pool": 33,
+      "ms": 0.7268,
+      "first": false,
+      "excluded": "incomplete"
+    },
+    {
+      "group": "similar-1038",
+      "lang": "ru",
+      "sample": "development",
+      "method": "vector",
+      "actual": "vector",
+      "series": "R",
+      "checksum": "b0f61eccafa774b8f2871114e5d653564aaeb037ee9a9e1bfe7cb7f3e9b42235",
+      "n": 20,
+      "duplicates": 0,
+      "judged": 0,
+      "missing": 33,
+      "unknown": 0,
+      "pool": 33,
+      "ms": 5.9347,
+      "first": false,
+      "excluded": "incomplete"
+    }
+  ],
+  "pairs": [
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "boats",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "boats",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "bike",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "bike",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "city",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "city",
+          "lang": "en",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 3,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "boats",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "bike",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "city",
+          "lang": "ru",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 3,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "boats",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "bike",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "city",
+          "lang": "en",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 3,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "title",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "title",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "author",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "author",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "moor",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "moor",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "train",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "train",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "tower",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "tower",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "dogs",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "dogs",
+          "lang": "en",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 6,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "title",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "author",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "moor",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "train",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "tower",
+          "lang": "ru",
+          "reason": "incomplete"
+        },
+        {
+          "group": "dogs",
+          "lang": "ru",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 6,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "pairs": [],
+      "excluded": [
+        {
+          "group": "title",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "author",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "moor",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "train",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "tower",
+          "lang": "en",
+          "reason": "incomplete"
+        },
+        {
+          "group": "dogs",
+          "lang": "en",
+          "reason": "incomplete"
+        }
+      ],
+      "groups": 0,
+      "omittedGroups": 6,
+      "delta": null,
+      "interval": null,
+      "better": 0,
+      "worse": 0,
+      "equal": 0
+    }
+  ],
+  "collections": [
+    {
+      "group": "lakes",
+      "size": 10,
+      "available": 20,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 0,
+      "unknown": 18,
+      "selected": 0,
+      "shortfall": 10,
+      "diversity": {
+        "first": null,
+        "mmr": null
+      },
+      "changedSet": null,
+      "ms": 680.547226,
+      "replacements": null,
+      "accepted": null
+    },
+    {
+      "group": "lakes",
+      "size": 20,
+      "available": 40,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 0,
+      "unknown": 35,
+      "selected": 0,
+      "shortfall": 20,
+      "diversity": {
+        "first": null,
+        "mmr": null
+      },
+      "changedSet": null,
+      "ms": 477.761901,
+      "replacements": null,
+      "accepted": null
+    },
+    {
+      "group": "lakes",
+      "size": 50,
+      "available": 100,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 0,
+      "unknown": 88,
+      "selected": 0,
+      "shortfall": 50,
+      "diversity": {
+        "first": null,
+        "mmr": null
+      },
+      "changedSet": null,
+      "ms": 709.911629,
+      "replacements": null,
+      "accepted": null
+    },
+    {
+      "group": "birds",
+      "size": 10,
+      "available": 20,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 20,
+      "unknown": 0,
+      "selected": 10,
+      "shortfall": 0,
+      "diversity": {
+        "first": 0.8242,
+        "mmr": 0.8242
+      },
+      "changedSet": 0,
+      "ms": 206.463586,
+      "replacements": null,
+      "accepted": null
+    },
+    {
+      "group": "birds",
+      "size": 20,
+      "available": 40,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 35,
+      "unknown": 5,
+      "selected": 20,
+      "shortfall": 0,
+      "diversity": {
+        "first": 0.8373,
+        "mmr": 0.8373
+      },
+      "changedSet": 0,
+      "ms": 395.051819,
+      "replacements": null,
+      "accepted": null
+    },
+    {
+      "group": "birds",
+      "size": 50,
+      "available": 100,
+      "duplicates": 0,
+      "limited": false,
+      "eligible": 81,
+      "unknown": 19,
+      "selected": 50,
+      "shortfall": 0,
+      "diversity": {
+        "first": 0.8327,
+        "mmr": 0.838
+      },
+      "changedSet": 2,
+      "ms": 471.993438,
+      "replacements": null,
+      "accepted": null
+    }
+  ],
+  "verification": {
+    "n": 1133,
+    "reviewed": 0,
+    "coverage": 0,
+    "unknown": 1127,
+    "confirmed": 0,
+    "reviewedConfirmed": 0,
+    "correct": null,
+    "falsePositive": null,
+    "falseRate": null,
+    "missed": null
+  },
+  "noPlan": 1014,
+  "tags": null,
+  "availability": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "summary": [
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "M0",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "M1",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "M2",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "M3",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "title_tags",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "lexical",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "hybrid",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "all",
+      "method": "reserve",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "M0",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "M1",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "M2",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "M3",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "title_tags",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "lexical",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "hybrid",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "ru",
+      "method": "reserve",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "M0",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "M1",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "M2",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "M3",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "title_tags",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "lexical",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "hybrid",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "pilot",
+      "lang": "en",
+      "method": "reserve",
+      "n": 3,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "M0",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "M1",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "M2",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "M3",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "title_tags",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "lexical",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "hybrid",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "all",
+      "method": "reserve",
+      "n": 12,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "M0",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "M1",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "M2",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "M3",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "title_tags",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "lexical",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "hybrid",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "ru",
+      "method": "reserve",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "M0",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "M1",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "M2",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "M3",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "title_tags",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "lexical",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "hybrid",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "extension",
+      "lang": "en",
+      "method": "reserve",
+      "n": 6,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "M0",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "M1",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "M2",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "M3",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "title_tags",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "lexical",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "hybrid",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "all",
+      "method": "reserve",
+      "n": 4,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "M0",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "M1",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "M2",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "M3",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "title_tags",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "lexical",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "hybrid",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "ru",
+      "method": "reserve",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "M0",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "M1",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "M2",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "M3",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "title_tags",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "lexical",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "hybrid",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    },
+    {
+      "sample": "development",
+      "lang": "en",
+      "method": "reserve",
+      "n": 2,
+      "values": {
+        "ndcg": {
+          "n": 0,
+          "average": null
+        },
+        "hit": {
+          "n": 0,
+          "average": null
+        },
+        "mrr": {
+          "n": 0,
+          "average": null
+        },
+        "recall10": {
+          "n": 0,
+          "average": null
+        },
+        "recall20": {
+          "n": 0,
+          "average": null
+        },
+        "precision5": {
+          "n": 0,
+          "average": null
+        }
+      },
+      "zeroIdcg": 0
+    }
+  ],
+  "history": "separate",
+  "comparisons": [
+    {
+      "group": "boats",
+      "sample": "pilot",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          17,
+          18,
+          19,
+          6,
+          20
+        ],
+        "M1": [
+          17,
+          31,
+          7,
+          9,
+          11
+        ],
+        "M2": [
+          17,
+          31,
+          9,
+          19,
+          11
+        ],
+        "M3": [
+          9,
+          17,
+          26,
+          1,
+          14
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          9,
+          17,
+          26,
+          1,
+          14
+        ],
+        "reserve": [
+          9,
+          17,
+          26,
+          1,
+          14
+        ]
+      }
+    },
+    {
+      "group": "boats",
+      "sample": "pilot",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          13,
+          9,
+          24,
+          52,
+          45
+        ],
+        "M1": [
+          13,
+          6,
+          24,
+          9,
+          53
+        ],
+        "M2": [
+          13,
+          9,
+          24,
+          53,
+          6
+        ],
+        "M3": [
+          13,
+          7,
+          58,
+          24,
+          51
+        ],
+        "title_tags": [
+          36,
+          12,
+          13,
+          39,
+          56
+        ],
+        "lexical": [
+          9,
+          13,
+          12,
+          8,
+          57
+        ],
+        "hybrid": [
+          13,
+          12,
+          9,
+          58,
+          1
+        ],
+        "reserve": [
+          13,
+          12,
+          9,
+          58,
+          1
+        ]
+      }
+    },
+    {
+      "group": "bike",
+      "sample": "pilot",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          18,
+          9,
+          3,
+          2,
+          11
+        ],
+        "M1": [
+          18,
+          3,
+          21,
+          9,
+          2
+        ],
+        "M2": [
+          18,
+          31,
+          3,
+          11,
+          21
+        ],
+        "M3": [
+          36,
+          41,
+          19,
+          1,
+          20
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          36,
+          41,
+          19,
+          1,
+          20
+        ],
+        "reserve": [
+          36,
+          41,
+          19,
+          1,
+          20
+        ]
+      }
+    },
+    {
+      "group": "bike",
+      "sample": "pilot",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          30,
+          8,
+          55,
+          32,
+          12
+        ],
+        "M1": [
+          30,
+          32,
+          41,
+          6,
+          4
+        ],
+        "M2": [
+          41,
+          30,
+          6,
+          31,
+          48
+        ],
+        "M3": [
+          58,
+          31,
+          41,
+          6,
+          53
+        ],
+        "title_tags": [
+          44,
+          41,
+          49,
+          34,
+          22
+        ],
+        "lexical": [
+          43,
+          58,
+          46,
+          21,
+          41
+        ],
+        "hybrid": [
+          58,
+          41,
+          31,
+          49,
+          53
+        ],
+        "reserve": [
+          58,
+          41,
+          31,
+          49,
+          53
+        ]
+      }
+    },
+    {
+      "group": "city",
+      "sample": "pilot",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          28,
+          2,
+          17,
+          22,
+          12
+        ],
+        "M1": [
+          28,
+          12,
+          22,
+          1,
+          2
+        ],
+        "M2": [
+          28,
+          2,
+          1,
+          22,
+          12
+        ],
+        "M3": [
+          28,
+          1,
+          17,
+          12,
+          22
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          28,
+          1,
+          17,
+          12,
+          22
+        ],
+        "reserve": [
+          28,
+          1,
+          17,
+          12,
+          22
+        ]
+      }
+    },
+    {
+      "group": "city",
+      "sample": "pilot",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          18,
+          38,
+          12,
+          1,
+          3
+        ],
+        "M1": [
+          18,
+          38,
+          1,
+          29,
+          31
+        ],
+        "M2": [
+          18,
+          38,
+          1,
+          29,
+          3
+        ],
+        "M3": [
+          38,
+          18,
+          1,
+          29,
+          5
+        ],
+        "title_tags": [
+          18,
+          29,
+          1,
+          35,
+          2
+        ],
+        "lexical": [
+          29,
+          18,
+          1,
+          35,
+          38
+        ],
+        "hybrid": [
+          18,
+          29,
+          38,
+          1,
+          35
+        ],
+        "reserve": [
+          18,
+          29,
+          38,
+          1,
+          35
+        ]
+      }
+    },
+    {
+      "group": "title",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          60,
+          10,
+          6,
+          78,
+          11
+        ],
+        "M1": [
+          60,
+          6,
+          78,
+          44,
+          8
+        ],
+        "M2": [
+          44,
+          6,
+          78,
+          60,
+          51
+        ],
+        "M3": [
+          38,
+          11,
+          28,
+          41,
+          69
+        ],
+        "title_tags": [
+          35,
+          36,
+          75,
+          14,
+          17
+        ],
+        "lexical": [
+          35,
+          52,
+          37,
+          77,
+          34
+        ],
+        "hybrid": [
+          5,
+          3,
+          38,
+          35,
+          11
+        ],
+        "reserve": [
+          5,
+          3,
+          38,
+          35,
+          11
+        ]
+      }
+    },
+    {
+      "group": "title",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          11,
+          61,
+          12,
+          62,
+          16
+        ],
+        "M1": [
+          63,
+          16,
+          47,
+          62,
+          61
+        ],
+        "M2": [
+          12,
+          16,
+          48,
+          49,
+          30
+        ],
+        "M3": [
+          42,
+          31,
+          12,
+          9,
+          46
+        ],
+        "title_tags": [
+          64,
+          6,
+          16,
+          69,
+          21
+        ],
+        "lexical": [
+          38,
+          73,
+          59,
+          5,
+          26
+        ],
+        "hybrid": [
+          71,
+          19,
+          42,
+          38,
+          73
+        ],
+        "reserve": [
+          71,
+          19,
+          42,
+          38,
+          73
+        ]
+      }
+    },
+    {
+      "group": "author",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          46,
+          10,
+          25,
+          31,
+          29
+        ],
+        "M1": [
+          46,
+          42,
+          13,
+          23,
+          7
+        ],
+        "M2": [
+          46,
+          42,
+          13,
+          23,
+          4
+        ],
+        "M3": [
+          46,
+          4,
+          25,
+          43,
+          23
+        ],
+        "title_tags": [],
+        "lexical": [
+          46
+        ],
+        "hybrid": [
+          46,
+          4,
+          25,
+          43,
+          23
+        ],
+        "reserve": [
+          46,
+          4,
+          25,
+          43,
+          23
+        ]
+      }
+    },
+    {
+      "group": "author",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          74,
+          36,
+          63,
+          11,
+          76
+        ],
+        "M1": [
+          72,
+          74,
+          16,
+          36,
+          58
+        ],
+        "M2": [
+          36,
+          74,
+          72,
+          16,
+          73
+        ],
+        "M3": [
+          36,
+          73,
+          5,
+          31,
+          23
+        ],
+        "title_tags": [
+          46,
+          68,
+          10,
+          61,
+          54
+        ],
+        "lexical": [
+          74,
+          61,
+          54,
+          10,
+          46
+        ],
+        "hybrid": [
+          74,
+          37,
+          65,
+          42,
+          32
+        ],
+        "reserve": [
+          74,
+          37,
+          65,
+          42,
+          32
+        ]
+      }
+    },
+    {
+      "group": "owl",
+      "sample": "development",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          7,
+          36,
+          16,
+          15,
+          42
+        ],
+        "M1": [
+          34,
+          22,
+          46,
+          4,
+          16
+        ],
+        "M2": [
+          34,
+          27,
+          22,
+          28,
+          47
+        ],
+        "M3": [
+          6,
+          10,
+          47,
+          31,
+          27
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          6,
+          10,
+          47,
+          31,
+          27
+        ],
+        "reserve": [
+          6,
+          10,
+          47,
+          31,
+          27
+        ]
+      }
+    },
+    {
+      "group": "owl",
+      "sample": "development",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          8,
+          36,
+          35,
+          3,
+          4
+        ],
+        "M1": [
+          8,
+          36,
+          35,
+          22,
+          9
+        ],
+        "M2": [
+          18,
+          13,
+          9,
+          22,
+          5
+        ],
+        "M3": [
+          30,
+          31,
+          41,
+          44,
+          27
+        ],
+        "title_tags": [
+          30
+        ],
+        "lexical": [
+          30
+        ],
+        "hybrid": [
+          30,
+          31,
+          41,
+          44,
+          27
+        ],
+        "reserve": [
+          30,
+          31,
+          41,
+          44,
+          27
+        ]
+      }
+    },
+    {
+      "group": "moor",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          13,
+          1,
+          5,
+          30,
+          31
+        ],
+        "M1": [
+          13,
+          2,
+          1,
+          25,
+          5
+        ],
+        "M2": [
+          13,
+          2,
+          25,
+          1,
+          5
+        ],
+        "M3": [
+          13,
+          3,
+          2,
+          30,
+          26
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          13,
+          3,
+          2,
+          30,
+          26
+        ],
+        "reserve": [
+          13,
+          3,
+          2,
+          30,
+          26
+        ]
+      }
+    },
+    {
+      "group": "moor",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          23,
+          6,
+          57,
+          4,
+          10
+        ],
+        "M1": [
+          23,
+          6,
+          4,
+          44,
+          57
+        ],
+        "M2": [
+          23,
+          6,
+          44,
+          8,
+          28
+        ],
+        "M3": [
+          23,
+          6,
+          7,
+          9,
+          56
+        ],
+        "title_tags": [
+          23,
+          36,
+          9,
+          18,
+          20
+        ],
+        "lexical": [
+          21,
+          29,
+          37,
+          56,
+          25
+        ],
+        "hybrid": [
+          29,
+          56,
+          23,
+          6,
+          9
+        ],
+        "reserve": [
+          29,
+          56,
+          23,
+          6,
+          9
+        ]
+      }
+    },
+    {
+      "group": "flower",
+      "sample": "development",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          3,
+          13,
+          43,
+          4,
+          9
+        ],
+        "M1": [
+          13,
+          38,
+          58,
+          25,
+          9
+        ],
+        "M2": [
+          13,
+          53,
+          58,
+          31,
+          4
+        ],
+        "M3": [
+          41,
+          9,
+          58,
+          54,
+          44
+        ],
+        "title_tags": [
+          51,
+          32,
+          40,
+          17,
+          18
+        ],
+        "lexical": [
+          35,
+          32,
+          7,
+          6,
+          51
+        ],
+        "hybrid": [
+          41,
+          35,
+          32,
+          9,
+          58
+        ],
+        "reserve": [
+          41,
+          35,
+          32,
+          9,
+          58
+        ]
+      }
+    },
+    {
+      "group": "flower",
+      "sample": "development",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          55,
+          41,
+          10,
+          28,
+          15
+        ],
+        "M1": [
+          41,
+          55,
+          10,
+          39,
+          8
+        ],
+        "M2": [
+          55,
+          41,
+          15,
+          8,
+          28
+        ],
+        "M3": [
+          10,
+          8,
+          42,
+          24,
+          55
+        ],
+        "title_tags": [
+          8,
+          35,
+          48,
+          41,
+          47
+        ],
+        "lexical": [
+          3,
+          37,
+          4,
+          31,
+          24
+        ],
+        "hybrid": [
+          10,
+          24,
+          8,
+          31,
+          34
+        ],
+        "reserve": [
+          10,
+          24,
+          8,
+          31,
+          34
+        ]
+      }
+    },
+    {
+      "group": "train",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          14,
+          9,
+          37,
+          2,
+          6
+        ],
+        "M1": [
+          22,
+          44,
+          14,
+          6,
+          2
+        ],
+        "M2": [
+          22,
+          14,
+          44,
+          2,
+          16
+        ],
+        "M3": [
+          44,
+          43,
+          5,
+          25,
+          27
+        ],
+        "title_tags": [
+          41,
+          24,
+          36,
+          8,
+          31
+        ],
+        "lexical": [
+          11,
+          41,
+          31,
+          33,
+          15
+        ],
+        "hybrid": [
+          36,
+          38,
+          29,
+          34,
+          11
+        ],
+        "reserve": [
+          36,
+          38,
+          29,
+          34,
+          11
+        ]
+      }
+    },
+    {
+      "group": "train",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          26,
+          10,
+          31,
+          4,
+          1
+        ],
+        "M1": [
+          31,
+          4,
+          18,
+          1,
+          10
+        ],
+        "M2": [
+          31,
+          1,
+          11,
+          18,
+          10
+        ],
+        "M3": [
+          31,
+          13,
+          3,
+          9,
+          21
+        ],
+        "title_tags": [
+          15,
+          10,
+          14,
+          25,
+          26
+        ],
+        "lexical": [
+          25,
+          23,
+          17,
+          20,
+          33
+        ],
+        "hybrid": [
+          21,
+          31,
+          26,
+          13,
+          20
+        ],
+        "reserve": [
+          21,
+          31,
+          26,
+          13,
+          20
+        ]
+      }
+    },
+    {
+      "group": "tower",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          5,
+          27,
+          14,
+          16,
+          8
+        ],
+        "M1": [
+          5,
+          14,
+          16,
+          27,
+          37
+        ],
+        "M2": [
+          14,
+          16,
+          5,
+          2,
+          24
+        ],
+        "M3": [
+          9,
+          28,
+          37,
+          32,
+          20
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          9,
+          28,
+          37,
+          32,
+          20
+        ],
+        "reserve": [
+          9,
+          28,
+          37,
+          32,
+          20
+        ]
+      }
+    },
+    {
+      "group": "tower",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          4,
+          12,
+          29,
+          8,
+          43
+        ],
+        "M1": [
+          4,
+          12,
+          29,
+          21,
+          43
+        ],
+        "M2": [
+          12,
+          29,
+          27,
+          4,
+          21
+        ],
+        "M3": [
+          12,
+          4,
+          23,
+          29,
+          8
+        ],
+        "title_tags": [
+          45,
+          36,
+          23,
+          6,
+          8
+        ],
+        "lexical": [
+          23,
+          31,
+          8,
+          38,
+          6
+        ],
+        "hybrid": [
+          23,
+          8,
+          4,
+          43,
+          29
+        ],
+        "reserve": [
+          23,
+          8,
+          4,
+          43,
+          29
+        ]
+      }
+    },
+    {
+      "group": "dogs",
+      "sample": "extension",
+      "lang": "ru",
+      "ranking": {
+        "M0": [
+          13,
+          6,
+          2,
+          7,
+          18
+        ],
+        "M1": [
+          6,
+          27,
+          13,
+          2,
+          20
+        ],
+        "M2": [
+          6,
+          13,
+          2,
+          27,
+          12
+        ],
+        "M3": [
+          13,
+          6,
+          5,
+          20,
+          23
+        ],
+        "title_tags": [],
+        "lexical": [],
+        "hybrid": [
+          13,
+          6,
+          5,
+          20,
+          23
+        ],
+        "reserve": [
+          13,
+          6,
+          5,
+          20,
+          23
+        ]
+      }
+    },
+    {
+      "group": "dogs",
+      "sample": "extension",
+      "lang": "en",
+      "ranking": {
+        "M0": [
+          17,
+          27,
+          10,
+          16,
+          2
+        ],
+        "M1": [
+          27,
+          17,
+          10,
+          16,
+          2
+        ],
+        "M2": [
+          17,
+          27,
+          10,
+          2,
+          16
+        ],
+        "M3": [
+          17,
+          27,
+          10,
+          12,
+          2
+        ],
+        "title_tags": [
+          40,
+          27,
+          12,
+          36,
+          8
+        ],
+        "lexical": [
+          12,
+          27,
+          46,
+          8,
+          10
+        ],
+        "hybrid": [
+          27,
+          12,
+          10,
+          46,
+          8
+        ],
+        "reserve": [
+          27,
+          12,
+          10,
+          46,
+          8
+        ]
+      }
+    }
+  ],
+  "timings": [
+    {
+      "series": "before",
+      "case": 0,
+      "first": 567.04,
+      "p50": 533.72,
+      "p95": 586.36,
+      "timeouts": 1,
+      "complete": 29,
+      "n": 30
+    },
+    {
+      "series": "before",
+      "case": 1,
+      "first": 615.79,
+      "p50": 608.39,
+      "p95": 615.46,
+      "timeouts": 30,
+      "complete": 0,
+      "n": 30
+    },
+    {
+      "series": "before",
+      "case": 2,
+      "first": 609.78,
+      "p50": 606.89,
+      "p95": 614.3,
+      "timeouts": 30,
+      "complete": 0,
+      "n": 30
+    },
+    {
+      "series": "before",
+      "case": 3,
+      "first": 610.94,
+      "p50": 608.59,
+      "p95": 621.03,
+      "timeouts": 30,
+      "complete": 0,
+      "n": 30
+    },
+    {
+      "series": "after",
+      "case": 0,
+      "first": 269.64,
+      "p50": 245.75,
+      "p95": 306.01,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "after",
+      "case": 1,
+      "first": 279.29,
+      "p50": 291.83,
+      "p95": 335.52,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "after",
+      "case": 2,
+      "first": 242.25,
+      "p50": 262.24,
+      "p95": 303.52,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "after",
+      "case": 3,
+      "first": 265.15,
+      "p50": 264,
+      "p95": 290.89,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "final_check",
+      "case": 0,
+      "first": 261.47,
+      "p50": 246.42,
+      "p95": 276.88,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "final_check",
+      "case": 1,
+      "first": 289.63,
+      "p50": 285.37,
+      "p95": 297.3,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "final_check",
+      "case": 2,
+      "first": 265.07,
+      "p50": 261.37,
+      "p95": 311.04,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    },
+    {
+      "series": "final_check",
+      "case": 3,
+      "first": 270.55,
+      "p50": 270.93,
+      "p95": 304.11,
+      "timeouts": 0,
+      "complete": 30,
+      "n": 30
+    }
+  ],
+  "source": "LS5",
+  "depth": 20,
+  "model": "qwen3-embedding:0.6b",
+  "modelDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "metadata": [
+    "1/qwen3-vl:4b-instruct/1"
+  ],
+  "hardware": {
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+    "ramGiB": 32,
+    "platform": "win32",
+    "gpu": "NVIDIA GeForce RTX 3060"
+  },
+  "seed": 5122026,
+  "snapshot": "58008fe10f50ef69a2052cb73dc6a3e0c433c874",
+  "dirty": false,
+  "extractionDirty": true,
+  "reserveAudit": {
+    "files": 177,
+    "hits": {
+      "boats": 0,
+      "bike": 0,
+      "city": 0,
+      "title": 0,
+      "author": 0,
+      "owl": 6,
+      "moor": 0,
+      "flower": 2,
+      "train": 0,
+      "tower": 0,
+      "dogs": 0
+    }
+  }
+}
