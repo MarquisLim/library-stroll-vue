@@ -15,137 +15,105 @@
                 <div class="loader"></div>
                 <p class="ui-muted mt-2">Загружаем работы…</p>
             </div>
-            <p v-else-if="noMoreItems" class="ui-muted text-sm">Вы посмотрели все работы. Вдохновение обязательно продолжится.</p>
+            <button v-else-if="failed" class="btn" @click="loadMore">Ошибка загрузки. Повторить</button>
+            <p v-else-if="noMoreItems && !items.length" class="ui-muted">Нет доступных работ</p>
+            <p v-else-if="noMoreItems && loadMoreUrl" class="ui-muted text-sm">Вы посмотрели все работы. Вдохновение обязательно продолжится.</p>
         </div>
 
-        <div ref="sentinel"></div>
+        <div ref="sentinel" class="h-px"></div>
     </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import Masonry      from 'masonry-layout'
-import imagesLoaded from 'imagesloaded'
-import axios        from 'axios'
+import Masonry from 'masonry-layout'
+import axios from 'axios'
 
-/* ─── props / emits ─── */
 const props = defineProps({
-    items      : { type: Array,  required: true },
-    loadMoreUrl: { type: String, default: ''  },
-    startPage  : { type: Number, default: 0   },
-    perPage    : { type: Number, default: 20  }
+    items: { type: Array, required: true },
+    loadMoreUrl: String,
+    startPage: { type: Number, default: 0 },
+    targetPage: { type: Number, default: 0 },
+    hasMore: { type: Boolean, default: true },
+    perPage: { type: Number, default: 20 },
 })
-const emit = defineEmits(['update:items'])
+const emit = defineEmits(['update:items', 'ready'])
+const grid = ref(null)
+const sentinel = ref(null)
+const loading = ref(false)
+const failed = ref(false)
+const noMoreItems = ref(!props.hasMore)
+const controller = new AbortController()
+let page = props.startPage
+let masonry, observer, resize
 
-/* ─── refs / state ─── */
-const grid       = ref(null)
-const sentinel   = ref(null)
-const loading    = ref(false)
-const page       = ref(props.startPage)
-const noMoreItems= ref(false)
-
-let msnry, observer
-
-/* ─── helpers ─── */
-const debounce = (fn, ms = 100) => {
-    let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms) }
+function layout() {
+    if (!masonry) return
+    masonry.reloadItems()
+    masonry.layout()
 }
 
-/* ─── masonry init ─── */
-function mountMasonry() {
-    msnry?.destroy()
-    msnry = new Masonry(grid.value, {
-        itemSelector   : '.grid-item',
-        columnWidth    : '.grid-sizer',
-        percentPosition: true,
-        gutter         : 0,
-        transitionDuration: '0s'   // ← без рывков
-    })
-    // первый запуск — ждём все картинки
-    imagesLoaded(grid.value, () => msnry.layout())
-}
-const onResize = debounce(() => msnry?.layout(), 100)
-
-/* ─── подгрузка страниц ─── */
-async function loadMore () {
+async function loadMore() {
     if (loading.value || noMoreItems.value || !props.loadMoreUrl) return
     loading.value = true
-
-    const sep = props.loadMoreUrl.includes('?') ? '&' : '?'
-    const url = `${props.loadMoreUrl}${sep}page=${page.value + 1}`
-
+    failed.value = false
     try {
-        const { data } = await axios.get(url)
-        const more = data.artworks ?? []
-
-        if (more.length) {
-            const prevLen = props.items.length
-            emit('update:items', [...props.items, ...more])   // добавляем
-            page.value++
-
-            // Дождаться рендеринга DOM
-            nextTick(() => {
-                const newElems = [...grid.value.children].slice(prevLen + 1) // +1 из-за .grid-sizer
-                msnry.appended(newElems)     // ← ключевая строчка
-                imagesLoaded(newElems, () => msnry.layout())
-                autoLoadIfVisible()
-            })
-        } else {
-            noMoreItems.value = true
-        }
+        const { data } = await axios.get(props.loadMoreUrl, {
+            params: { page: page + 1 }, signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        const more = data.artworks
+        const seen = new Set(props.items.map(item => item.id))
+        emit('update:items', [...props.items, ...more.filter(item => !seen.has(item.id))])
+        page++
+        noMoreItems.value = !more.length || !(data.hasMore ?? more.length >= props.perPage)
+        await nextTick()
     } catch {
-        noMoreItems.value = true
+        if (!controller.signal.aborted) failed.value = true
     } finally {
         loading.value = false
     }
+    await nextTick()
+    if (!failed.value && !controller.signal.aborted) advance()
 }
 
-/* ─── если sentry уже виден — грузим ещё ─── */
-function autoLoadIfVisible () {
-    const rect = sentinel.value?.getBoundingClientRect()
-    if (!noMoreItems.value && rect && rect.top < innerHeight) loadMore()
+function advance() {
+    if (page >= props.targetPage || noMoreItems.value) emit('ready', page)
+    if (page < props.targetPage || sentinel.value.getBoundingClientRect().top < innerHeight) loadMore()
 }
-function onIntersect ([e]) { if (e.isIntersecting) loadMore() }
 
-/* ─── life-cycle ─── */
 onMounted(() => {
-    mountMasonry()
-    window.addEventListener('resize', onResize)
-
-    observer = new IntersectionObserver(onIntersect, { threshold: .25 })
+    masonry = new Masonry(grid.value, {
+        itemSelector: '.grid-item', columnWidth: '.grid-sizer',
+        percentPosition: true, transitionDuration: '0s', resize: false,
+    })
+    // Cards reserve their media aspect ratio. Lazy images below the viewport
+    // must never block layout or keyboard focus restoration.
+    resize = new ResizeObserver(() => masonry?.layout())
+    resize.observe(grid.value.querySelector('.grid-sizer'))
+    observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !failed.value) loadMore()
+    })
     observer.observe(sentinel.value)
+    advance()
 })
+watch(() => props.items.map(item => item.id), layout, { flush: 'post' })
 onBeforeUnmount(() => {
-    window.removeEventListener('resize', onResize)
+    controller.abort()
     observer?.disconnect()
-    msnry?.destroy()
+    resize?.disconnect()
+    masonry?.destroy()
+    masonry = null
 })
-
-/* ─── когда массив items изменился извне (фильтр, поиск и т.д.) ─── */
-watch(() => props.items, (_, __) => nextTick(() => {
-    msnry.reloadItems()
-    imagesLoaded(grid.value, () => msnry.layout())
-}), { deep: true })
 </script>
 
 <style scoped>
-/* кол-во колонок: 6 / 3 / 2 / 1 */
-.grid-sizer,
-.grid-item { box-sizing:border-box; width:calc(100%/6) }
-@media (max-width:1024px){ .grid-sizer,.grid-item{ width:calc(100%/3) } }
-@media (max-width:768px) { .grid-sizer,.grid-item{ width:50%           } }
-@media (max-width:640px) { .grid-sizer,.grid-item{ width:100%          } }
-
-.grid-item{ padding:0 4px 8px }
-
-/* плавное появление медиа */
-.grid-item img,
-.grid-item video{
-    width:100%; height:auto; aspect-ratio:1/1;
-    opacity:0; transition:opacity .3s;
-}
-.grid-item img.loaded,
-.grid-item video.loaded{ opacity:1 }
+.grid-sizer, .grid-item { box-sizing: border-box; width: 20% }
+@media (max-width: 1279px) { .grid-sizer, .grid-item { width: 25% } }
+@media (max-width: 1023px) { .grid-sizer, .grid-item { width: 33.333333% } }
+@media (max-width: 767px) { .grid-sizer, .grid-item { width: 50% } }
+@media (max-width: 539px) { .grid-sizer, .grid-item { width: 100% } }
+.grid-item { padding: 0 6px 16px }
 
 /* индикатор загрузки */
 .loader{

@@ -66,19 +66,13 @@ class ConversationController extends Controller
                     'replyTo.attachments',
                     'replyTo.artwork:id,title',
                     'replies' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                    'artwork' => function($q) {
-                        $q->with(['media','user'])->withCount('likes');
-                    },
+                    'artwork' => fn ($q) => $q->withCardData(),
                 ])
                 ->take(50)
                 ->latest('id')->get()->reverse()->values();
         }
 
-        $collections = Collection::where('user_id', Auth::id())
-            ->with(['artworks' => function($q) {
-                $q->where('is_published', true)->with('media');
-            }])
-            ->get();
+        $collections = Collection::choices();
 
         return Inertia::render('Messenger/Index', [
             'conversations' => $convs,

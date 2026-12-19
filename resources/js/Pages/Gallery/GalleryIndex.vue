@@ -1,90 +1,96 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
-import { usePage }                   from '@inertiajs/vue3'
-import AppLayout                     from '@/Layouts/AppLayout.vue'
-import MasonryGrid                   from '@/Components/MasonryGrid.vue'
-import ArtworkCard                   from '@/Components/Gallery/ArtworkCard.vue'
-import FilterDrawer                  from '@/Components/Gallery/FilterDrawer.vue'
-import TagSlider                     from '@/Components/Gallery/TagSlider.vue'
-import { useArtworkActions }         from '@/stores/useArtworkActions'
+import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { MagnifyingGlassIcon, HashtagIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import AppLayout from '@/Layouts/AppLayout.vue'
+import MasonryGrid from '@/Components/MasonryGrid.vue'
+import ArtworkCard from '@/Components/Gallery/ArtworkCard.vue'
+import FilterDrawer from '@/Components/Gallery/FilterDrawer.vue'
+import { useArtworkActions } from '@/stores/useArtworkActions'
+import { useGalleryPosition } from '@/composables/useGalleryPosition'
 
-const page = usePage()
-const initialArtworks = page.props.artworks
+const props = defineProps({ filters: Object, artworks: Array, topics: Array, collections: Array, hasMore: Boolean })
+const defaults = { category: 'all', ai: '', tag: '', sort: 'popular', q: '', tab: 'artworks' }
+const query = ref(props.filters.q)
+const topicSearch = ref('')
+const grid = ref()
+const { targetPage, remember, restore, refreshFirstPage } = useGalleryPosition(grid)
+// Inertia can replay the first page from history after access or memberships change.
+const items = ref(refreshFirstPage ? [] : [...props.artworks])
+useArtworkActions().setCollections(props.collections)
 
-const items = ref([])
+const topics = computed(() => {
+    const text = topicSearch.value.trim().toLowerCase()
+    return props.topics.filter(topic => topic.name.toLowerCase().includes(text))
+})
+const chips = computed(() => Object.entries({
+    tag: props.filters.tag && '#' + props.filters.tag,
+    q: props.filters.q && '«' + props.filters.q + '»',
+    category: { images: 'Изображения', videos: 'Видео' }[props.filters.category],
+    ai: { 0: 'Без ИИ', 1: 'С ИИ' }[props.filters.ai],
+    sort: { latest: 'Сначала новые', views: 'По просмотрам' }[props.filters.sort],
+}).filter(([, label]) => label))
 
-const popularTags = ref(page.props.popularTags || [])
-
-const filters = ref({ category:'all', ai:'', sort:'popular' })
-const tag     = ref('all')
-function selectAllTags() {
-    tag.value = 'all'
+function params(filters) {
+    return Object.fromEntries(Object.entries(filters).filter(([key, value]) => value !== defaults[key]))
 }
-
-const query = computed(() => {
-    const p = new URLSearchParams()
-    if (filters.value.category!=='all') p.set('category', filters.value.category)
-    if (filters.value.ai!=='')          p.set('ai',       filters.value.ai)
-    if (filters.value.sort!=='popular') p.set('sort',     filters.value.sort)
-    if (tag.value!=='all')              p.set('tag',      tag.value)
-    return p.toString()
-})
-
-const gridKey = computed(() => btoa(query.value))
-
-const visibleTags = computed(() => {
-    const usedIds = new Set(
-        items.value.flatMap(a => (a.tags ?? []).map(t => t.id))
-    )
-    return popularTags.value.filter(t => usedIds.has(t.id))
-})
-
-const { setCollections } = useArtworkActions()
-if (page.props.collections) {
-    setCollections(page.props.collections)
+function apply(changes) {
+    router.get('/gallery', params({ ...props.filters, ...changes }))
 }
-
-onMounted(() => {
-    items.value = initialArtworks
-})
-
-
-watch([filters, tag], () => {
-    items.value = []
-})
-
-function appendItems(newItems) {
-    const existingIds = new Set(items.value.map(i => i.id))
-    items.value.push(
-        ...newItems.filter(i => !existingIds.has(i.id))
-    )
-}
+const loadUrl = computed(() => '/gallery/load-more?' + new URLSearchParams(params(props.filters)))
 </script>
 
 <template>
     <AppLayout title="Галерея">
-        <header class="ui-page-header">
-            <p class="ui-eyebrow">Исследуйте и вдохновляйтесь</p>
-            <h1 class="ui-page-title">Галерея</h1>
-            <p class="ui-muted mt-4 max-w-xl text-base">Новые миры, интересные авторы и работы, к которым хочется возвращаться.</p>
-        </header>
-        <!-- панель фильтров -->
-        <div class="mx-4 mb-4 flex items-center gap-3 rounded-2xl border border-base-300 bg-base-100 px-3 py-3 sm:mx-8">
-            <FilterDrawer v-model="filters" />
-            <TagSlider class="flex-1" v-model="tag" :tags="visibleTags" />
+        <div class="mx-auto max-w-screen-2xl px-4 pt-6 sm:px-8 sm:pt-10">
+            <div class="mb-5 flex items-baseline justify-between">
+                <h1 class="ui-page-title">Галерея</h1>
+                <button v-if="chips.length || filters.tab === 'tags'" class="btn btn-ghost btn-sm text-primary" @click="apply(defaults)">Сбросить всё</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <form role="search" class="relative w-full sm:w-auto sm:min-w-52 sm:flex-1" @submit.prevent="apply({ q: query.trim(), tab: 'artworks' })">
+                    <input v-model="query" type="search" class="input w-full pr-12" maxlength="255" aria-label="Название или тег" placeholder="Название или тег" />
+                    <button class="ui-icon-button absolute right-0 top-0" aria-label="Найти"><MagnifyingGlassIcon class="h-5 w-5" /></button>
+                </form>
+                <button class="btn" :class="{ 'btn-primary': filters.tab === 'tags' }" :aria-expanded="filters.tab === 'tags'"
+                        @click="apply({ tab: filters.tab === 'tags' ? 'artworks' : 'tags' })">
+                    <HashtagIcon class="h-4 w-4" />Темы
+                </button>
+                <FilterDrawer :filters="filters" @apply="apply" @reset="apply(defaults)" />
+                <select class="select hidden w-auto md:block" aria-label="Сортировка" :value="filters.sort" @change="apply({ sort: $event.target.value })">
+                    <option value="popular">Популярные</option>
+                    <option value="latest">Сначала новые</option>
+                    <option value="views">По просмотрам</option>
+                </select>
+            </div>
+            <div v-if="chips.length" class="mt-3 flex flex-wrap gap-2">
+                <button v-for="[key, label] in chips" :key="key" class="btn btn-sm max-w-full rounded-full bg-primary/10 text-primary"
+                        :aria-label="'Убрать ' + label" @click="apply({ [key]: defaults[key] })">
+                    <span class="truncate">{{ label }}</span><XMarkIcon class="h-4 w-4 shrink-0" />
+                </button>
+            </div>
+            <section v-if="filters.tab === 'tags'" class="ui-panel mt-4 p-4" aria-label="Темы">
+                <input v-model="topicSearch" type="search" class="input mb-4 w-full" placeholder="Найти тему" aria-label="Найти тему" />
+                <div class="grid max-h-72 grid-cols-1 gap-2 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
+                    <button v-for="topic in topics" :key="topic.id" class="btn btn-ghost justify-between gap-2"
+                            :class="{ 'bg-primary/10 text-primary': topic.name === filters.tag }" :aria-pressed="topic.name === filters.tag"
+                            @click="apply({ tag: topic.name, tab: 'artworks' })">
+                        <span class="truncate">{{ topic.name }}</span><span class="ui-muted tabular-nums">{{ topic.artworks_count }}</span>
+                    </button>
+                    <p v-if="!topics.length" class="ui-muted">Темы не найдены</p>
+                </div>
+            </section>
         </div>
-
-        <!-- MasonryGrid -->
-        <MasonryGrid
-            :key="gridKey"
-            :items="items"
-            :start-page="items.length > 0 ? 1 : 0"
-            :load-more-url="`/gallery/load-more?${query}`"
-            @update:items="appendItems"
-        >
-            <template #default="{ item }">
-                <ArtworkCard :art="item" />
-            </template>
-        </MasonryGrid>
+        <div ref="grid" class="gallery-results mx-auto max-w-screen-2xl sm:px-4" @click.capture="remember">
+            <MasonryGrid v-if="items.length || refreshFirstPage" :items="items" :start-page="refreshFirstPage ? 0 : 1"
+                         :target-page="targetPage" :has-more="refreshFirstPage || hasMore"
+                         :load-more-url="loadUrl" @update:items="items = $event" @ready="restore">
+                <template #default="{ item }"><ArtworkCard :art="item" /></template>
+            </MasonryGrid>
+            <div v-else class="mx-4 py-20 text-center">
+                <h2 class="text-xl">Работ по этим условиям нет</h2>
+                <button class="btn btn-primary mt-4" @click="apply(defaults)">Сбросить фильтры</button>
+            </div>
+        </div>
     </AppLayout>
 </template>

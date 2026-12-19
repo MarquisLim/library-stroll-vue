@@ -26,13 +26,13 @@ class StudioController extends Controller
     {
         $drafts = Artwork::where('user_id',Auth::id())
             ->where('is_published',false)
-            ->with('media','tags','collections')
+            ->with(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())])
             ->orderBy('order_column')
             ->get();
 
         $collections = Collection::where('user_id', Auth::id())
             ->with(['artworks' => function ($q) {
-                $q->where('is_published', true)->with('media');
+                $q->publiclyVisible()->withCardData()->limit(1);
             }])
             ->get();
 
@@ -55,7 +55,7 @@ class StudioController extends Controller
 
         return response()->json([
             'message'=>'Пустой черновик создан',
-            'artwork'=>$artwork->load('media','tags','collections')
+            'artwork'=>$artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())])
         ]);
     }
 
@@ -93,7 +93,7 @@ class StudioController extends Controller
 
         return response()->json([
             'message'=>'Файл загружен',
-            'artwork'=>$artwork->load('media','tags','collections')->append(['thumb_url','preview_url','video_duration_formatted']),
+            'artwork'=>$artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())])->append(['thumb_url','preview_url','video_duration_formatted']),
         ]);
     }
 
@@ -231,7 +231,7 @@ class StudioController extends Controller
         };
 
         /* ---------- пагинация ---------- */
-        $artworks = $q->with(['media','tags:id,name', 'collections:id,name'])
+        $artworks = $q->with(['media','tags:id,name', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())->select('collections.id', 'name')])
             ->withCount('likes')
             ->paginate(20)
             ->withQueryString()
@@ -282,8 +282,8 @@ class StudioController extends Controller
         ]);
 
         $query = Collection::where('user_id', $user->id)
-            ->withCount('artworks')
-            ->with(['artworks.media' => fn($q) => $q->take(1)]);
+            ->withCount(['artworks' => fn ($q) => $q->visibleToViewer()])
+            ->with(['artworks' => fn ($q) => $q->visibleToViewer()->withCardData()]);
 
         $visibility = $filters['visibility'] ?? 'all';
         if ($visibility !== 'all') {

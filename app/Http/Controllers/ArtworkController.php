@@ -19,9 +19,9 @@ class ArtworkController extends Controller
 {
     public function show($id)
     {
-        $artwork = Artwork::with(['media', 'user', 'tags', 'likes', 'collections', 'provenance'])
+        $artwork = Artwork::withCardData()->with(['tags', 'provenance'])
             ->where('is_published', true)
-            ->withCount('comments', 'likes')
+            ->withCount('comments')
             ->findOrFail($id);
 
         $this->authorize('view', $artwork);
@@ -52,20 +52,8 @@ class ArtworkController extends Controller
         }
 
         $artwork->increment('views_count');
-        $artwork->refresh();
-        $artwork->loadCount('comments', 'likes');
-
-        $artwork->liked_by_user = Auth::check() ? $artwork->likes()->where('user_id', Auth::id())->exists() : false;
-        $artwork->in_collections = Auth::check()
-            ? $artwork->collections()->where('user_id', Auth::id())->pluck('id')->toArray()
-            : [];
-
         $author = $artwork->user;
-        $collections = Collection::where('user_id', Auth::id())
-            ->with(['artworks' => function ($q) {
-                $q->where('is_published', true)->with('media');
-            }])
-            ->get();
+        $collections = Collection::choices();
         $complaintTypes = ComplaintType::select('slug', 'name')->get();
         return Inertia::render('Artworks/ArtworksShow', [
             'artwork' => $artwork,
@@ -88,13 +76,6 @@ class ArtworkController extends Controller
 
         if ($similar === null) {
             $similar = $this->tagBasedSimilar($art, $perPage, $page);
-        }
-
-        if (Auth::check()) {
-            foreach ($similar['artworks'] as $s) {
-                $s->liked_by_user = $s->likes()->where('user_id', Auth::id())->exists();
-                $s->in_collections = $s->collections()->where('user_id', Auth::id())->pluck('id');
-            }
         }
 
         return response()->json([
@@ -126,8 +107,7 @@ class ArtworkController extends Controller
             $artworks = Artwork::publiclyVisible()
                 ->whereIn('id', $candidateIds)
                 ->where('id', '!=', $art->id)
-                ->with(['media', 'user'])
-                ->withCount('likes')
+                ->withCardData()
                 ->get()
                 ->sortBy(function ($artwork) use ($candidateIds) {
                     return array_search($artwork->id, $candidateIds);
@@ -157,8 +137,7 @@ class ArtworkController extends Controller
             ->when($tagIds->count(), fn ($q) => $q->whereHas('tags', fn ($t) => $t->whereIn('tags.id', $tagIds)))
             ->when(! $tagIds->count() && $art->title,
                 fn ($q) => $q->where('title', 'like', '%' . $art->title . '%'))
-            ->with(['media', 'user'])
-            ->withCount('likes')
+            ->withCardData()
             ->orderBy('likes_count', 'desc');
 
         $total = $query->count();
@@ -197,21 +176,30 @@ class ArtworkController extends Controller
         ]);
     }
 
-    public function addToCollection(AddArtworkToCollectionsRequest $request, $id)
+    public function collectionSelection(Artwork $artwork)
     {
-        $artwork = Artwork::findOrFail($id);
         $this->authorize('view', $artwork);
 
-        $selectedIds = collect($request->validated('collections', []))
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        return response()->json([
+            'collections' => Collection::choices(),
+            'in_collections' => $artwork->in_collections,
+        ])->header('Cache-Control', 'private, no-store');
+    }
 
-        DB::transaction(function () use ($artwork, $selectedIds, $request) {
-            $ownedCollectionIds = Collection::where('user_id', $request->user()->id)
-                ->pluck('id');
+    public function addToCollection(AddArtworkToCollectionsRequest $request, $id)
+    {
+        $selectedIds = array_map('intval', $request->validated('collections'));
+        $artwork = DB::transaction(function () use ($id, $selectedIds, $request) {
+            $artwork = Artwork::lockForUpdate()->findOrFail($id);
+            $this->authorize('view', $artwork);
 
-            $artwork->collections()->detach($ownedCollectionIds);
+            // Replace only the viewer's selection. Preserve unchanged pivot rows.
+            $owned = Collection::where('user_id', $request->user()->id)->lockForUpdate()->pluck('id');
+            abort_if(array_diff($selectedIds, $owned->all()), 422);
+            $artwork->collections()->detach($owned->diff($selectedIds));
             $artwork->collections()->syncWithoutDetaching($selectedIds);
+
+            return $artwork;
         });
 
         return response()->json([
@@ -235,19 +223,11 @@ class ArtworkController extends Controller
         }
 
         $artworks = $query
-            ->with(['media', 'user'])
-            ->withCount('likes')
+            ->withCardData()
             ->orderBy('created_at', 'desc')
             ->skip(($page - 1) * $perPage)
             ->take($perPage)
             ->get();
-
-        if (Auth::check()) {
-            foreach ($artworks as $a) {
-                $a->liked_by_user = $a->likes()->where('user_id', Auth::id())->exists();
-                $a->in_collections = $a->collections()->where('user_id', Auth::id())->pluck('id')->toArray();
-            }
-        }
 
         return response()->json(['artworks' => $artworks]);
     }

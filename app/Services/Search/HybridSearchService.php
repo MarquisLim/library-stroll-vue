@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class HybridSearchService
@@ -134,7 +133,7 @@ class HybridSearchService
         $start = $trace ? hrtime(true) : 0;
         $query_builder = Artwork::publiclyVisible()->whereIn('id', $fusedIds);
         if ($assistantVisibility === null) {
-            $query_builder->with(['user', 'media', 'likes', 'tags', 'collections'])->withCount('likes');
+            $query_builder->withCardData()->with('tags:id,name');
         }
 
         $this->applyFilters($query_builder, $filters);
@@ -147,17 +146,6 @@ class HybridSearchService
 
         $total = $sorted->count();
         $paged = $sorted->forPage($page, $perPage)->values();
-
-        $userId = Auth::id();
-        if ($userId && $assistantVisibility === null) {
-            foreach ($paged as $a) {
-                $a->liked_by_user = $a->likes()->where('user_id', $userId)->exists();
-                $a->in_collections = $a->collections()
-                    ->where('user_id', $userId)
-                    ->pluck('id')
-                    ->toArray();
-            }
-        }
 
         if ($trace) {
             $trace->stage($singleBranch ? 'ranked_candidates' : 'hybrid', $start, $total,

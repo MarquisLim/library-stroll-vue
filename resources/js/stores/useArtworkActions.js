@@ -9,7 +9,9 @@ export const useArtworkActions = defineStore('artworkActions', () => {
     /* state */
     const collections       = ref([])
     const showSelector      = ref(false)
-    const selectorPos       = ref({ top: 0, left: 0 })
+    const saving = ref(false)
+    const saveError = ref('')
+    let selectionRequest
     const selectedArt       = ref(null)
     // toast как объект { visible, message, type }
     const toast             = ref({ visible: false, message: '', type: 'success' })
@@ -73,14 +75,21 @@ export const useArtworkActions = defineStore('artworkActions', () => {
         }
     }
 
-    function openSelector(art, rect) {
-        if (!requireAuth(() => openSelector(art, rect))) return
-        selectedArt.value = art
-        selectorPos.value = {
-            top: rect.bottom + window.scrollY,
-            left: rect.left   + window.scrollX,
+    async function openSelector(art) {
+        if (!requireAuth(() => openSelector(art)) || saving.value) return
+        // Page props can be older than changes made from the detail page.
+        selectionRequest?.abort()
+        selectionRequest = new AbortController()
+        try {
+            const { data } = await axios.get('/artworks/' + art.id + '/collections', { signal: selectionRequest.signal })
+            collections.value = data.collections
+            art.in_collections = data.in_collections
+            selectedArt.value = art
+            saveError.value = ''
+            showSelector.value = true
+        } catch (error) {
+            if (!axios.isCancel(error)) notify('Не удалось загрузить коллекции. Попробуйте ещё раз.', 'error')
         }
-        showSelector.value = true
     }
 
     function onAuthSuccess() {
@@ -92,13 +101,20 @@ export const useArtworkActions = defineStore('artworkActions', () => {
     }
 
     async function saveToCollections(ids) {
-        const { data } = await axios.post(
-            `/artworks/${selectedArt.value.id}/add-to-collection`,
-            { collections: ids }
-        )
-        selectedArt.value.in_collections = data.in_collections
-        showSelector.value = false
-        notify('Обновление коллекции успешна', 'success')
+        if (saving.value) return
+        saving.value = true
+        saveError.value = ''
+        const art = selectedArt.value
+        try {
+            const { data } = await axios.post('/artworks/' + art.id + '/add-to-collection', { collections: ids })
+            art.in_collections = data.in_collections
+            showSelector.value = false
+            notify('Коллекции обновлены')
+        } catch {
+            saveError.value = 'Не удалось сохранить. Проверьте соединение и повторите попытку.'
+        } finally {
+            saving.value = false
+        }
     }
 
     function openCreateModal()  { showCreateModal.value = true }
@@ -114,7 +130,8 @@ export const useArtworkActions = defineStore('artworkActions', () => {
         collections,
         showAuthModal,
         showSelector,
-        selectorPos,
+        saving,
+        saveError,
         selectedArt,
         toast,
         showCreateModal,

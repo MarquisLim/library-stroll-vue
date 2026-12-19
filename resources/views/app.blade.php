@@ -16,7 +16,7 @@
                 document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
             })();
         </script>
-        <link rel="icon" href="{{ asset('favicon.ico') }}?v=2">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicons/lamp.svg') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/favicons/apple.png') }}">
 
         <!-- Scripts -->

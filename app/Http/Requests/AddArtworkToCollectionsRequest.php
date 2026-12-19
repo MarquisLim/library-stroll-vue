@@ -15,7 +15,8 @@ class AddArtworkToCollectionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'collections' => ['sometimes', 'array'],
+            // Only an explicit empty list may remove all of the viewer's links.
+            'collections' => ['present', 'array', 'list'],
             'collections.*' => [
                 'integer',
                 'distinct',

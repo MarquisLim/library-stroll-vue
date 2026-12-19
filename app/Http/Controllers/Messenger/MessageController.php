@@ -30,11 +30,8 @@ class MessageController extends Controller
                 'replyTo.attachments',
                 'replyTo.artwork:id,title',
                 'replies' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                'artwork' => function($q) {
-                    $q->with(['media','user','likes','collections'])
-                        ->withCount('likes');
-                    },
-                ])
+                'artwork' => fn ($q) => $q->withCardData(),
+            ])
             ->where('id','<',$request->input('before_id', PHP_INT_MAX))
             ->take(50)
             ->latest('id')->get()->reverse()->values();

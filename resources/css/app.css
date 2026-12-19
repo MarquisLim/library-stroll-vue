@@ -15,7 +15,7 @@
     --rgb-base-200: 247 246 242;
     --rgb-base-300: 227 225 220;
     --rgb-base-content: 39 39 47;
-    --rgb-primary: 105 71 207;
+    --rgb-primary: 11 111 77;
     --rgb-primary-content: 255 255 255;
     --rgb-secondary: 79 104 94;
     --rgb-secondary-content: 255 255 255;
@@ -42,8 +42,8 @@
     --rgb-base-200: 23 22 29;
     --rgb-base-300: 61 58 73;
     --rgb-base-content: 239 236 245;
-    --rgb-primary: 184 164 255;
-    --rgb-primary-content: 31 20 63;
+    --rgb-primary: 103 224 172;
+    --rgb-primary-content: 8 43 32;
     --rgb-secondary: 158 194 175;
     --rgb-secondary-content: 20 46 34;
     --rgb-accent: 236 171 141;
@@ -116,9 +116,10 @@
     .ui-search-trigger { @apply flex min-w-0 items-center gap-3 rounded-full border border-base-300 bg-base-200 px-4 py-2.5 text-left text-sm text-base-content/60 transition-colors hover:border-primary/40 hover:bg-base-100; }
     .ui-site-header { background: rgb(var(--rgb-base-100) / 0.92); border-bottom: 1px solid rgb(var(--rgb-base-300) / 0.8); backdrop-filter: blur(18px); }
     .ui-brand { @apply inline-flex items-center gap-2.5 font-extrabold tracking-tight; }
-    .ui-brand-mark { @apply flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-content; }
+    html:has(.gallery-results) { scroll-behavior: auto; }
     .ui-artwork-card { @apply overflow-hidden rounded-2xl border border-base-300/50; box-shadow: var(--ui-shadow); }
-    .ui-artwork-card:focus-visible { outline-offset: 5px; }
+    .ui-artwork-card:has(a:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+    .ui-artwork-card a:focus-visible { outline: none; }
     .ui-home-hero { @apply relative isolate mx-auto grid max-w-screen-2xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16; }
     .ui-hero-art { @apply relative overflow-hidden rounded-3xl bg-neutral; min-height: 380px; }
     .ui-feature { @apply mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:gap-20; }

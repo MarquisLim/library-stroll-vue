@@ -26,7 +26,7 @@ onMounted(() => { isInApp.value = Capacitor.getPlatform() !== 'web' })
                 <p class="ui-muted mt-7 max-w-md text-base leading-relaxed sm:text-lg">Цифровое искусство, новые имена и ваши будущие любимые работы. Смотрите, сохраняйте и создавайте свою историю.</p>
                 <div class="mt-9 flex flex-wrap gap-3">
                     <Link href="/gallery" class="btn btn-primary h-12 px-6">Открыть галерею <ArrowUpRightIcon class="h-4 w-4" /></Link>
-                    <Link href="/studio" class="btn btn-ghost h-12 px-5">Я создаю искусство <ArrowRightIcon class="h-4 w-4" /></Link>
+                    <Link href="/gallery?tab=tags" class="btn btn-ghost h-12 px-5">Темы <ArrowRightIcon class="h-4 w-4" /></Link>
                 </div>
                 <div class="mt-10 flex items-center gap-3 border-t border-base-300 pt-5 text-sm ui-muted">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><PhotoIcon class="h-4 w-4" /></span>

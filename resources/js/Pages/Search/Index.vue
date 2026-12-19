@@ -15,7 +15,7 @@
                     :class="current === t
             ? 'border-b-2 border-primary text-primary pb-1'
             : 'text-base-content/60 hover:text-base-content pb-1'"
-                    @click="current = t"
+                    @click="selectTab(t)"
                 >
                     {{ t === 'artworks' ? 'Работы'
                     : t === 'tags'     ? 'Теги'
@@ -28,7 +28,7 @@
 
             <!-- Работы -->
             <MasonryGrid
-                v-if="current === 'artworks'"
+                v-if="current === 'artworks' && artworksRaw.length"
                 :items="artworksRaw"
                 class="mb-8"
             >
@@ -82,15 +82,16 @@
 </template>
 
 <script setup>
-import { ref, computed, watchEffect, onMounted } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { computed, onMounted } from 'vue'
+import { usePage, router } from '@inertiajs/vue3'
 import { useArtworkActions } from '@/stores/useArtworkActions'
 import AppLayout   from '@/Layouts/AppLayout.vue'
 import ArtworkCard from '@/Components/Gallery/ArtworkCard.vue'
 import MasonryGrid from '@/Components/MasonryGrid.vue'
 import AuthorCard  from '@/Components/User/AuthorCard.vue'
 
-const { props }   = usePage()
+const page = usePage()
+const { props } = page
 const query       = props.q           ?? ''
 const artworksRaw = props.artworks    ?? []
 const authors     = props.authors     ?? []
@@ -101,20 +102,19 @@ const collections = props.collections ?? []
 onMounted(() => useArtworkActions().setCollections(collections))
 
 const tagArtworks = computed(() =>
-    tags.flatMap(t => t.artworks ?? [])
+    [...new Map(tags.flatMap(t => t.artworks ?? []).map(art => [art.id, art])).values()]
 )
 
 const tabs    = ['artworks','tags','authors']
-const current = ref('artworks')
+const current = computed(() => page.props.tab || (artworksRaw.length ? 'artworks'
+    : tagArtworks.value.length ? 'tags' : authors.length ? 'authors' : 'artworks'))
 
-watchEffect(() => {
-    if (!artworksRaw.length && tagArtworks.value.length) {
-        current.value = 'tags'
-    }
-    if (!artworksRaw.length && !tagArtworks.value.length && authors.length) {
-        current.value = 'authors'
-    }
-})
+function selectTab(tab) {
+    const params = new URLSearchParams(location.search)
+    if (!['image', 'video'].includes(params.get('type'))) params.delete('type')
+    params.set('tab', tab)
+    router.get('/search?' + params, {}, { only: ['tab'], preserveScroll: true })
+}
 
 const counts = computed(() => ({
     artworks: artworksRaw.length,

@@ -51,6 +51,35 @@ class Artwork extends Model implements HasMedia
             ->where('is_private', false);
     }
 
+    public function scopeVisibleToViewer(Builder $query): Builder
+    {
+        return $query->where(function (Builder $works) {
+            $works->publiclyVisible();
+            if (Auth::check()) {
+                $works->orWhere('artworks.user_id', Auth::id());
+            }
+        });
+    }
+
+    protected $hidden = ['viewerCollections', 'viewer_liked'];
+
+    // Keep raw membership and liker lists out of public Inertia responses.
+    public function scopeWithCardData(Builder $query): Builder
+    {
+        $query->with(['media', 'user:id,name,profile_photo_path'])->withCount('likes');
+        if (Auth::check()) {
+            $query->with('viewerCollections:collections.id')
+                ->withExists(['likes as viewer_liked' => fn ($likes) => $likes->where('user_id', Auth::id())]);
+        }
+
+        return $query;
+    }
+
+    public function viewerCollections()
+    {
+        return $this->collections()->where('collections.user_id', Auth::id());
+    }
+
     public function isOwnedBy(?User $user): bool
     {
         return $user !== null && $this->user_id === $user->id;
@@ -58,6 +87,10 @@ class Artwork extends Model implements HasMedia
 
     public function getLikedByUserAttribute(): bool
     {
+        if (isset($this->attributes['viewer_liked'])) {
+            return (bool) $this->attributes['viewer_liked'];
+        }
+
         return Auth::check()
             ? $this->likes()->where('user_id', Auth::id())->exists()
             : false;
@@ -65,9 +98,13 @@ class Artwork extends Model implements HasMedia
 
     public function getInCollectionsAttribute(): array
     {
-        return Auth::check()
-            ? $this->collections()->where('user_id', Auth::id())->pluck('id')->toArray()
-            : [];
+        if (! Auth::check()) {
+            return [];
+        }
+
+        return $this->relationLoaded('viewerCollections')
+            ? $this->viewerCollections->modelKeys()
+            : $this->viewerCollections()->pluck('collections.id')->all();
     }
 
     public function user()
@@ -157,7 +194,7 @@ class Artwork extends Model implements HasMedia
         return $this->getFirstMediaUrl('artworks');
     }
 
-    public function registerMediaConversions(Media $media = null): void
+    public function registerMediaConversions(?Media $media = null): void
     {
         if (! $media) {
             return;

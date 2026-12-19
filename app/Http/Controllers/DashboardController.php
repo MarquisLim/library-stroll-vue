@@ -10,7 +10,6 @@ use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -30,21 +29,8 @@ class DashboardController extends Controller
             fn ($q) => $q->where('user_id', $u->id)
         )->count();
 
-        $collections = Collection::where('user_id', Auth::id())
-            ->with(['artworks' => function($q) {
-                $q->where('is_published', true)->with('media');
-            }])
-            ->get();
-
-        $decorate = fn($q) => $q
-            ->with(['user:id,name,profile_photo_path','collections:id']) // нужны для селектора
-            ->withCount('likes')
-            ->get()
-            ->map(function($art) use ($uid){
-                $art->liked_by_user  = $art->likes->where('user_id',$uid)->isNotEmpty();
-                $art->in_collections = $art->collections->pluck('id');
-                return $art;
-            });
+        $collections = Collection::choices();
+        $decorate = fn ($q) => $q->withCardData()->get();
 
         $topArtwork  = $decorate(
             $u->artworks()->orderByDesc('likes_count')->limit(1)

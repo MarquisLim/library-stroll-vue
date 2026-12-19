@@ -45,7 +45,7 @@ class UpdateArtwork
                 $artwork->collections()->syncWithoutDetaching($data['collections']);
             }
 
-            $artwork->load('media', 'tags', 'collections');
+            $artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', $actor->id)]);
 
             $this->maybeDispatchReindex($artwork, $data);
 

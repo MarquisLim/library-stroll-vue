@@ -2,7 +2,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { usePage, Head } from '@inertiajs/vue3'
 import axios from 'axios'
-import debounce from 'lodash.debounce'
+import { useDraftSaves } from '@/composables/useDraftSaves'
 
 import DashboardLayout from '@/Layouts/DashboardLayout.vue'
 import WorkspaceHeader from '@/Components/Workspace/WorkspaceHeader.vue'
@@ -54,49 +54,20 @@ const tempFile = ref(null)
 const isUploading = ref(false)
 const uploadProgress = ref(0)
 
-// auto-save flags
-const isDirty = ref(false)
-const isSaving = ref(false)
+const { schedule, flush, discard, isSaving, isDirty, failed, payloadFor } = useDraftSaves(selectedDraftId, updateDraftInLocal)
+const deleteId = ref(null)
+let hydrating = false
 
-// debounced auto-save
-const autoSave = debounce(async () => {
-    if (!selectedDraftId.value) return
-    isSaving.value = true
-    artworkStore.notify('Сохраняем...', 'info')
-    try {
-        const res = await axios.patch(`/studio/artworks/${selectedDraftId.value}`, {
-            title: title.value,
-            description: description.value,
-            is_adult: is_adult.value,
-            has_ai: has_ai.value,
-            is_private: is_private.value,
-            allow_download: allow_download.value,
-            allow_comments: allow_comments.value,
-            tags: tags.value,
-            collections: selectedCollections.value,
-        })
-        // update local draft
-        const art = res.data.artwork
-        updateDraftInLocal(art)
-        isDirty.value = false
-        artworkStore.notify('Сохранено')
-    } catch (err) {
-        artworkStore.notify('Ошибка сохранения', 'error')
-    } finally {
-        isSaving.value = false
-    }
-}, 2000)
-
-// watch fields for changes
-watch(
-    [title, description, is_adult, has_ai, is_private, allow_download, allow_comments, tags, selectedCollections],
-    () => {
-        if (selectedDraftId.value) {
-            isDirty.value = true
-            autoSave()
-        }
-    }
-)
+// Capture values synchronously, before a different draft can populate the form.
+watch([title, description, is_adult, has_ai, is_private, allow_download, allow_comments, tags, selectedCollections], () => {
+    if (hydrating || !selectedDraftId.value) return
+    schedule(selectedDraftId.value, {
+        title: title.value, description: description.value,
+        is_adult: is_adult.value, has_ai: has_ai.value, is_private: is_private.value,
+        allow_download: allow_download.value, allow_comments: allow_comments.value,
+        tags: [...tags.value], collections: [...selectedCollections.value],
+    })
+}, { deep: true, flush: 'sync' })
 
 // helper to update local drafts array
 function updateDraftInLocal(artwork) {
@@ -107,9 +78,14 @@ function updateDraftInLocal(artwork) {
 
 // select a draft
 function selectDraft(draftId) {
-    const draft = drafts.value.find(d => d.id === draftId)
+    const original = drafts.value.find(d => d.id === draftId)
+    const pending = payloadFor(draftId)
+    const draft = pending ? { ...original, ...pending } : original
+    if (draftId !== selectedDraftId.value) flush(selectedDraftId.value)
     if (draft) {
+        hydrating = true
         selectedDraftId.value = draftId
+        tagSuggestions.value = []
         title.value = draft.title || ''
         description.value = draft.description || ''
         is_adult.value = !!draft.is_adult
@@ -117,11 +93,11 @@ function selectDraft(draftId) {
         is_private.value = !!draft.is_private
         allow_download.value = !!draft.allow_download
         allow_comments.value = !!draft.allow_comments
-        tags.value = draft.tags?.map(t => t.name) || []
-        selectedCollections.value = draft.collections?.map(c => c.id) || []
+        tags.value = pending ? [...pending.tags] : draft.tags?.map(t => t.name) || []
+        selectedCollections.value = pending ? [...pending.collections] : draft.collections?.map(c => c.id) || []
         previewUrl.value = draft.media?.[0]?.original_url || null
         fileType.value = determineFileType(previewUrl.value)
-        isDirty.value = false
+        hydrating = false
     } else {
         resetFields()
     }
@@ -173,12 +149,13 @@ async function createArtFromFile() {
 // delete draft
 async function destroyDraft() {
     confirmingDraftDeletion.value = false
+    const id = deleteId.value
     try {
-        const res = await axios.delete(`/studio/artworks/${selectedDraftId.value}`)
+        const res = await axios.delete('/studio/artworks/' + id)
+        discard(id)
         artworkStore.notify(res.data.message)
-        drafts.value = drafts.value.filter(d => d.id !== selectedDraftId.value)
-        selectedDraftId.value = null
-        resetFields()
+        drafts.value = drafts.value.filter(d => d.id !== id)
+        if (selectedDraftId.value === id) resetFields()
     } catch (err) {
         artworkStore.notify('Ошибка удаления', 'error')
     }
@@ -186,12 +163,13 @@ async function destroyDraft() {
 
 // publish draft
 async function publishDraft() {
+    const id = selectedDraftId.value
+    if (!id || isDirty.value || isUploading.value) return
     try {
-        const res = await axios.post(`/studio/publish/${selectedDraftId.value}`)
+        const res = await axios.post('/studio/publish/' + id)
         artworkStore.notify(res.data.message)
-        drafts.value = drafts.value.filter(d => d.id !== selectedDraftId.value)
-        selectedDraftId.value = null
-        resetFields()
+        drafts.value = drafts.value.filter(d => d.id !== id)
+        if (selectedDraftId.value === id) resetFields()
     } catch (err) {
         artworkStore.notify(err.response?.data.error || 'Ошибка публикации', 'error')
     }
@@ -204,14 +182,15 @@ async function uploadFile(file) {
     uploadProgress.value = 0
     const formData = new FormData()
     formData.append('file', file)
-    if (selectedDraftId.value) formData.append('draftId', selectedDraftId.value)
+    const id = selectedDraftId.value
+    if (id) formData.append('draftId', id)
     try {
         const res = await axios.post('/studio/upload-file', formData, {
             onUploadProgress: ev => (uploadProgress.value = Math.round(ev.loaded / ev.total * 100))
         })
         artworkStore.notify(res.data.message)
         updateDraftInLocal(res.data.artwork)
-        selectDraft(res.data.artwork.id)
+        if (selectedDraftId.value === id) selectDraft(res.data.artwork.id)
     } catch (err) {
         artworkStore.notify('Ошибка загрузки файла', 'error')
     } finally {
@@ -283,7 +262,6 @@ function resetFields() {
     selectedCollections.value = []
     previewUrl.value = null
     fileType.value = null
-    isDirty.value = false
 }
 
 const errorMessages = ref([])
@@ -313,7 +291,7 @@ onMounted(() => {
                         :drafts="drafts"
                         :selected-draft-id="selectedDraftId"
                         @selectDraft="selectDraft"
-                        @confirmDeleteDraft="id => { selectedDraftId = id; confirmingDraftDeletion = true }"
+                        @confirmDeleteDraft="id => { deleteId = id; confirmingDraftDeletion = true }"
                         @reorderDrafts="reorderDrafts"
                     />
                 </aside>
@@ -341,6 +319,8 @@ onMounted(() => {
                         :errorMessages="errorMessages"
                         :isDirty="isDirty"
                         :isSaving="isSaving"
+                        :saveFailed="failed"
+                        @retry="flush(selectedDraftId)"
                         @uploadFile="uploadFile"
                         @publish="publishDraft"
                         @destroyDraft="destroyDraft"
@@ -389,7 +369,7 @@ onMounted(() => {
                     <h3 class="font-bold text-lg">Удалить черновик?</h3>
                     <p class="text-base-content/70">Вы уверены?</p>
                     <div class="modal-action">
-                        <button class="btn" @click="cancelDelete">Отмена</button>
+                        <button class="btn" @click="confirmingDraftDeletion = false">Отмена</button>
                         <button class="btn btn-error" @click="destroyDraft">Удалить</button>
                     </div>
                 </div>
@@ -399,12 +379,11 @@ onMounted(() => {
             <Teleport to="body">
                 <CollectionSelector
                     v-if="showCollectionModal"
-                    :position="{ top: '30%', left: '50%' }"
                     :collections="collections"
                     :selected-collections="selectedCollections"
-                    @selected="val => selectedCollections = val"
+                    @selected="val => { selectedCollections = val; showCollectionModal = false }"
                     @close="showCollectionModal = false"
-                    @createCollection="openCreateCollectionModal"
+                    @createCollection="showCreateCollectionModal = true"
                 />
                 <CreateCollectionModal
                     v-if="showCreateCollectionModal"

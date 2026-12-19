@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
         // Artwork interactions
         Route::prefix('artworks')->name('artworks.')->group(function () {
             Route::post('{artwork}/like', [ArtworkController::class, 'like'])->name('like');
+            Route::get('{artwork}/collections', [ArtworkController::class, 'collectionSelection'])->name('collectionSelection');
             Route::post('{artwork}/add-to-collection', [ArtworkController::class, 'addToCollection'])->name('addToCollection');
             Route::post('{artwork}/comments', [CommentController::class, 'store'])->name('comments.store');
             Route::post('comments/{comment}/reply', [CommentController::class, 'reply'])->name('comments.reply');

@@ -6,116 +6,85 @@ use App\Models\Artwork;
 use App\Models\Collection;
 use App\Models\Tag;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
 
 class GalleryController extends Controller
 {
-    public function index()
+    private const PAGE_SIZE = 20;
+
+    public function index(Request $request)
     {
-        $userId = Auth::id();
+        $filters = $this->filters($request);
 
-        $artworks = Artwork::publiclyVisible()
-            ->orderByDesc('likes_count')
-            ->with(['media', 'user', 'likes', 'tags', 'collections' => function($q) use ($userId) {
-                if($userId){
-                    $q->where('user_id', $userId);
-                }
-            }])
-            ->withCount('likes')
-            ->take(20)
-            ->get()
-            ->map(function($artwork) use ($userId) {
-                $artwork->liked_by_user = $userId ? $artwork->likes->where('user_id', $userId)->isNotEmpty() : false;
-                $artwork->in_collections = $userId ? $artwork->collections->pluck('id')->toArray() : [];
-                $artwork->media->map(function($mediaItem) {
-                    $mediaItem->thumbnail_url = $mediaItem->getUrl('thumb');
-                    return $mediaItem;
-                });
-                return $artwork;
-            });
-
-        $collections = Collection::where('user_id', Auth::id())
-            ->with(['artworks' => function($q) {
-                $q->where('is_published', true)->with('media');
-            }])
-            ->get();
-
-        $popularTags = Tag::withCount('artworks')
-            ->with(['artworks' => function($q){
-                $q->with('media')->take(1);
-            }])
-            ->orderByDesc('artworks_count')
-            ->take(20)
-            ->get()
-            ->map(function ($tag) {
-                $thumb = null;
-                if (
-                    $tag->artworks->isNotEmpty() &&
-                    $tag->artworks->first()->media->isNotEmpty()
-                ) {
-                    $thumb = $tag->artworks->first()->media->first()->getUrl('thumb');
-                }
-                return [
-                    'id'    => $tag->id,
-                    'name'  => $tag->name,
-                    'thumb' => $thumb,
-                ];
-            });
-
-        return inertia('Gallery/GalleryIndex',[
-            'artworks' => $artworks,
-            'collections' => $collections,
-            'popularTags' => $popularTags
+        return inertia('Gallery/GalleryIndex', [
+            ...$this->cards($filters, 1),
+            'filters' => $filters,
+            'collections' => fn () => Collection::choices(),
+            'topics' => fn () => Tag::select('id', 'name')
+                ->whereHas('artworks', fn ($works) => $works->publiclyVisible())
+                ->withCount(['artworks' => fn ($works) => $works->publiclyVisible()])
+                ->orderByDesc('artworks_count')->orderBy('name')->get(),
         ]);
     }
 
-    public function loadMore(Request $r)
+    public function loadMore(Request $request)
     {
-        $perPage = 20;
-        $page    = max((int)$r->input('page', 1), 1);
+        return response()->json($this->cards($this->filters($request), max(1, $request->integer('page', 1))));
+    }
 
-        /* --------- фильтры из query-строки --------- */
-        $category = $r->input('category', 'all');
-        $ai       = $r->input('ai',        null);
-        $sort     = $r->input('sort',      'popular');
-        $tagName  = $r->input('tag',       null);
+    private function filters(Request $request): array
+    {
+        $input = $request->validate([
+            'category' => 'nullable|string', 'type' => 'nullable|string',
+            'ai' => 'nullable|in:0,1', 'sort' => 'nullable|string',
+            'tag' => 'nullable|string|max:255', 'q' => 'nullable|string|max:255',
+            'tab' => 'nullable|string',
+        ]);
+        $type = $input['type'] ?? '';
 
-        $userId = Auth::id();
+        return [
+            'category' => match ($input['category'] ?? $type) {
+                'image', 'images' => 'images',
+                'video', 'videos' => 'videos',
+                default => 'all',
+            },
+            'ai' => (string) ($input['ai'] ?? ''),
+            'sort' => in_array($input['sort'] ?? '', ['views', 'latest'], true) ? $input['sort'] : 'popular',
+            'tag' => ($input['tag'] ?? '') === 'all' ? '' : ($input['tag'] ?? ''),
+            'q' => $input['q'] ?? '',
+            'tab' => in_array($input['tab'] ?? $type, ['tags', 'tag'], true) ? 'tags' : 'artworks',
+        ];
+    }
 
-        $q = Artwork::publiclyVisible();
-
-        /* --- 1. Category --- */
-        if ($category === 'images') $q->where('type', 'image');
-        if ($category === 'videos') $q->where('type', 'video');
-
-        /* --- 2. AI --- (boolean `has_ai`) */
-        if ($ai !== null) $q->where('has_ai', (bool)$ai);
-
-        /* --- 3. Tag --- */
-        if ($tagName && $tagName !== 'all') {
-            $q->whereHas('tags', fn($t) => $t->where('name', $tagName));
+    private function cards(array $filters, int $page): array
+    {
+        $query = Artwork::publiclyVisible()->withCardData()->with('tags:id,name');
+        if ($filters['category'] !== 'all') {
+            $query->where('type', $filters['category'] === 'images' ? 'image' : 'video');
+        }
+        if ($filters['ai'] !== '') {
+            $query->where('has_ai', $filters['ai'] === '1');
+        }
+        if ($filters['tag'] !== '') {
+            $query->whereHas('tags', fn ($tags) => $tags->where('name', $filters['tag']));
+        }
+        if ($filters['q'] !== '') {
+            $term = '%'.$filters['q'].'%';
+            $query->where(fn ($works) => $works->where('title', 'like', $term)
+                ->orWhereHas('tags', fn ($tags) => $tags->where('name', 'like', $term)));
         }
 
-        /* --- 4. Sort --- */
-        match ($sort) {
-            'views'   => $q->orderByDesc('views_count'),
-            'latest'  => $q->orderByDesc('published_at'),
-            default   => $q->orderByDesc('likes_count'), // popular
+        $order = match ($filters['sort']) {
+            'views' => 'views_count',
+            'latest' => 'published_at',
+            default => 'likes_count',
         };
+        // The tie-breaker keeps equally ranked works on stable page boundaries.
+        $works = $query->orderByDesc($order)->orderByDesc('id')
+            ->offset(($page - 1) * self::PAGE_SIZE)->limit(self::PAGE_SIZE + 1)->get();
 
-        /* --- 5. Scroll Infinity --- */
-        $artworks = $q->with(['media', 'user', 'likes', 'tags',
-            'collections' => fn($c) => $c->where('user_id', $userId)])
-            ->withCount('likes')
-            ->skip(($page-1)*$perPage)
-            ->take($perPage)
-            ->get()
-            ->each(function($a) use($userId){
-                $a->liked_by_user = $userId && $a->likes->where('user_id',$userId)->isNotEmpty();
-                $a->in_collections= $userId ? $a->collections->pluck('id') : [];
-            });
-
-        return response()->json(['artworks'=>$artworks]);
+        return [
+            'artworks' => $works->take(self::PAGE_SIZE)->values(),
+            'hasMore' => $works->count() > self::PAGE_SIZE,
+        ];
     }
 }

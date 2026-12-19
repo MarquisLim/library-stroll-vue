@@ -68,39 +68,9 @@
             <div class="p-4 bg-base-200 dark:bg-base-800">
                 <MasonryGrid :items="artworks">
                     <template #default="{ item }">
-                        <ArtworkCard
-                            :art="item"
-                            @save="openCollectionSelector"
-                            @like="likeArt"
-                        />
+                        <ArtworkCard :art="item" />
                     </template>
                 </MasonryGrid>
-            </div>
-
-            <!-- Collection Selector Modal -->
-            <CollectionSelector
-                v-if="showSelector"
-                :collections="userCollections"
-                :position="dropdownPos"
-                :selected-collections="selectedArt.in_collections"
-                @close="showSelector = false"
-                @selected="saveArtToCollection"
-                @createCollection="showCreateCol = true"
-            />
-
-            <!-- Create Collection Modal -->
-            <CreateCollectionModal
-                v-if="showCreateCol"
-                @close="showCreateCol = false"
-                @created="c => userCollections.push(c)"
-            />
-
-            <!-- Toast Notification -->
-            <div
-                v-if="toast"
-                class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-base-900/80 text-base-content px-4 py-2 rounded-lg shadow-lg"
-            >
-                {{ toast }}
             </div>
         </div>
     </AppLayout>
@@ -113,10 +83,7 @@ import { useArtworkActions } from '@/stores/useArtworkActions'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import MasonryGrid from '@/Components/MasonryGrid.vue'
 import ArtworkCard from '@/Components/Gallery/ArtworkCard.vue'
-import CollectionSelector from '@/Components/Collections/CollectionSelector.vue'
-import CreateCollectionModal from '@/Components/Collections/CreateCollectionModal.vue'
 import { ArrowLeftIcon } from '@heroicons/vue/24/outline'
-import axios from 'axios'
 
 // Props from server
 const { props } = usePage()
@@ -126,17 +93,10 @@ const artworks = ref(props.artworks || [])
 const userCollections = ref(props.userCollections || [])
 
 // Pinia actions
-const { openSelector, toggleLike, setCollections } = useArtworkActions()
+const { setCollections } = useArtworkActions()
 onMounted(() => {
     setCollections(userCollections.value)
 })
-
-// State
-const showSelector = ref(false)
-const showCreateCol = ref(false)
-const dropdownPos = ref({ top: 0, left: 0 })
-const selectedArt = ref(null)
-const toast = ref(null)
 
 // Computed
 const formattedCreatedAt = computed(() =>
@@ -146,31 +106,6 @@ const formattedCreatedAt = computed(() =>
 // Methods
 function goBack() {
     history.back()
-}
-
-function openCollectionSelector(art, rect) {
-    selectedArt.value = art
-    dropdownPos.value = {
-        top: rect.bottom + window.scrollY,
-        left: rect.left + window.scrollX,
-    }
-    openSelector(art, rect)
-    showSelector.value = true
-}
-
-function saveArtToCollection(ids) {
-    axios
-        .post(`/artworks/${selectedArt.value.id}/add-to-collection`, { collections: ids })
-        .then(({ data }) => {
-            selectedArt.value.in_collections = data.in_collections
-            showSelector.value = false
-            toast.value = 'Добавлено в коллекцию'
-            setTimeout(() => (toast.value = null), 3000)
-        })
-}
-
-function likeArt(art) {
-    toggleLike(art)
 }
 </script>
 

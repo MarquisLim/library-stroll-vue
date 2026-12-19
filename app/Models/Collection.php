@@ -12,6 +12,13 @@ class Collection extends Model
 
     protected $fillable = ['user_id','name','is_private'];
 
+    public static function choices()
+    {
+        return auth()->check()
+            ? static::where('user_id', auth()->id())->orderBy('name')->get(['id', 'name', 'is_private'])
+            : collect();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

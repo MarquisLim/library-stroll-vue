@@ -120,7 +120,7 @@ function logout() {
 
                     <!-- Logo -->
                     <Link :href="route('home')" class="ui-brand" aria-label="LibraryStroll — главная">
-                        <span class="ui-brand-mark"><PhotoIcon class="h-5 w-5" /></span>
+                        <img src="/images/favicons/lamp.svg" class="h-9 w-9" alt="" />
                         <span class="hidden text-lg xl:inline">Library<span class="text-primary">Stroll</span></span>
                     </Link>
 

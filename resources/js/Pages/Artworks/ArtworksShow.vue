@@ -73,18 +73,20 @@ function openComplaint() {
 function openShare() {
     if (actions.requireAuth(openShare)) showShare.value = true;
 }
-function openCollections(event) {
-    actions.openSelector(
-        artwork.value,
-        event.currentTarget.getBoundingClientRect()
-    );
+function openCollections() {
+    actions.openSelector(artwork.value);
 }
 function revealAdult() {
     sessionStorage.setItem("adult-content-confirmed", "true");
     adultConfirmed.value = true;
 }
 function goBack() {
-    router.visit(route("gallery.index"));
+    const previous = document.referrer && new URL(document.referrer);
+    if (previous && previous.origin === location.origin && previous.pathname === '/gallery' && history.length > 1) {
+        history.back();
+    } else {
+        router.visit(route("gallery.index"));
+    }
 }
 function moveTab(id, direction) {
     const index = tabs.value.findIndex((tab) => tab.id === id);
@@ -200,12 +202,19 @@ watch(
                     >
                         {{ artwork.title || "Без названия" }}
                     </h1>
-                    <dl v-if="artwork.provenance" class="mt-5 space-y-2 rounded-xl bg-base-200/60 p-4 text-xs leading-relaxed">
-                        <div><dt class="text-base-content/50">Автор оригинала</dt><dd>{{ artwork.provenance.creator_name || 'Автор неизвестен' }}</dd></div>
+                    <template v-if="artwork.provenance">
+                        <p class="mt-4 text-sm">Автор оригинала · {{ artwork.provenance.creator_name || artwork.provenance.metadata?.artist || 'Автор неизвестен' }}</p>
+                        <details class="mt-3 rounded-xl bg-base-200/60 p-4 text-sm">
+                            <summary class="cursor-pointer font-semibold text-primary">Источник и права</summary>
+                            <dl class="mt-3 space-y-2 text-xs leading-relaxed">
+                        <div v-if="artwork.provenance.metadata?.date"><dt class="ui-muted">Дата создания</dt><dd>{{ artwork.provenance.metadata.date }}</dd></div>
+                        <div v-if="artwork.provenance.metadata?.medium"><dt class="ui-muted">Материал и техника</dt><dd>{{ artwork.provenance.metadata.medium }}</dd></div>
                         <div><dt class="text-base-content/50">Источник</dt><dd><a :href="artwork.provenance.source_url" target="_blank" rel="noopener noreferrer" class="break-all text-primary hover:underline">{{ artwork.provenance.source }}</a></dd></div>
                         <div><dt class="text-base-content/50">Лицензия</dt><dd><a v-if="/^https:\/\//.test(artwork.provenance.license_url || '')" :href="artwork.provenance.license_url" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">{{ artwork.provenance.license }}</a><span v-else>{{ artwork.provenance.license }}</span></dd></div>
                         <div v-if="artwork.provenance.attribution_text"><dt class="text-base-content/50">Атрибуция</dt><dd class="break-words">{{ artwork.provenance.attribution_text }}</dd></div>
-                    </dl>
+                            </dl>
+                        </details>
+                    </template>
                     <Link
                         v-if="author"
                         :href="`/profile/${author.id}`"
@@ -217,7 +226,7 @@ watch(
                         /><span class="min-w-0 flex-1"
                             ><span
                                 class="block text-[11px] text-base-content/50"
-                                >{{ artwork.provenance ? 'Куратор публикации' : 'Автор / коллекция' }}</span
+                                >{{ artwork.provenance ? 'Куратор публикации' : 'Автор' }}</span
                             ><span
                                 class="mt-0.5 block truncate text-sm font-bold"
                                 >{{ author.name }}</span
@@ -304,7 +313,7 @@ watch(
                         >
                             <PlusIcon class="h-5 w-5 shrink-0" /><span
                                 class="truncate"
-                                >В коллекцию</span
+                                >{{ artwork.in_collections?.length ? "Сохранено" : "Сохранить" }}</span
                             >
                         </button>
                     </div>

@@ -22,6 +22,7 @@ const props = defineProps({
     validateFile  : { type:Function, required:true },
     isSaving      : Boolean,
     isDirty       : Boolean,
+    saveFailed    : Boolean,
 })
 
 const emit = defineEmits([
@@ -29,6 +30,7 @@ const emit = defineEmits([
     'handleError',
     'validateFile',
     'publish',
+    'retry',
     'update:title',
     'update:description',
     'update:is_adult',
@@ -80,10 +82,7 @@ defineExpose({ fileInput })
     <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-5">
             <div><p class="ui-eyebrow">Редактор</p><h2 class="mt-2 text-xl">{{ title || 'Новая работа' }}</h2></div>
-            <span v-if="isSaving" class="workspace-status bg-primary/10 text-primary"><span class="loading loading-spinner loading-xs" /> Сохраняем…</span>
-            <span v-else-if="isDirty" class="workspace-status bg-warning/10 text-warning"><i class="mdi mdi-circle-small" /> Есть изменения</span>
-            <span v-else-if="selectedDraftId" class="workspace-status bg-success/10 text-success"><i class="mdi mdi-check" /> Сохранено</span>
-            <span v-else class="workspace-status bg-base-200 text-base-content/60">Черновик</span>
+            <span class="workspace-status bg-base-200 text-base-content/60">Черновик</span>
         </div>
         <div class="studio-editor-grid min-w-0 gap-7">
             <div class="min-w-0 space-y-5">
@@ -115,7 +114,7 @@ defineExpose({ fileInput })
                 <label class="block text-sm font-semibold">История работы
                     <textarea :value="description" @input="emitUpdateDescription($event.target.value)" placeholder="Расскажите об идее, настроении или процессе создания…" rows="4" class="textarea mt-2 w-full" :disabled="!previewUrl" />
                 </label>
-                <div><p class="mb-2 text-sm font-semibold">Теги</p><TagInput :initial-tags="tags" :suggestions="tagSuggestions" @tagsUpdated="emitTagsUpdated" @search="emitSearchTags" :class="!previewUrl ? 'opacity-50 pointer-events-none' : ''" /></div>
+                <div><p class="mb-2 text-sm font-semibold">Теги</p><TagInput :key="selectedDraftId" :initial-tags="tags" :suggestions="tagSuggestions" @tagsUpdated="emitTagsUpdated" @search="emitSearchTags" :class="!previewUrl ? 'opacity-50 pointer-events-none' : ''" /></div>
                 <div><p class="mb-3 text-sm font-semibold">Публикация и доступ</p>
                     <div class="space-y-2">
                         <label v-for="setting in settings" :key="setting.key" class="studio-setting cursor-pointer">
@@ -128,6 +127,13 @@ defineExpose({ fileInput })
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-5">
             <button class="btn border-base-300 bg-base-100" @click="emitShowCollectionModal(true)" :disabled="!previewUrl"><i class="mdi mdi-folder-plus-outline" /> Выбрать коллекции</button>
+            <span role="status" class="ml-auto text-sm">
+                <span v-if="isUploading">Загрузка · {{ uploadProgress }}%</span>
+                <span v-else-if="isSaving" class="text-primary">Сохраняем…</span>
+                <button v-else-if="saveFailed" class="btn btn-sm text-error" @click="emit('retry')">Ошибка записи · Повторить</button>
+                <span v-else-if="isDirty" class="text-warning">Есть изменения</span>
+                <span v-else-if="selectedDraftId" class="text-success">Сохранено</span>
+            </span>
             <button class="btn btn-primary" @click="emitPublish" :disabled="!(title || '').trim() || !previewUrl || props.isDirty || props.isSaving || isUploading"><i class="mdi mdi-arrow-top-right" /> Опубликовать работу</button>
         </div>
     </div>

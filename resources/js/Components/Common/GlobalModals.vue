@@ -8,7 +8,7 @@ import CreateCollectionModal from '@/Components/Collections/CreateCollectionModa
 const actions = useArtworkActions()
 const {
     showSelector,
-    selectorPos,
+    saving, saveError,
     selectedArt,
     showCreateModal,
     toast
@@ -19,7 +19,10 @@ const {
     <teleport to="body">
         <CollectionSelector
             v-if="showSelector"
-            :position="selectorPos"
+            :art="selectedArt"
+            :collections="actions.collections"
+            :saving="saving"
+            :error="saveError"
             :selected-collections="selectedArt.in_collections"
             @selected="actions.saveToCollections"
             @close="showSelector = false"

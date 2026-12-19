@@ -50,7 +50,7 @@ function close() {
 
 function goSearch() {
     if (!q.value.trim()) return
-    router.get(route('search.index'), { q: q.value, type: type.value })
+    router.get(route('search.index'), { q: q.value, tab: type.value === 'all' ? undefined : type.value })
     close()
 }
 
@@ -156,7 +156,7 @@ defineExpose({ open })
                                         <Link
                                             v-for="t in rows.tags"
                                             :key="t.id"
-                                            :href="`/search?q=${encodeURIComponent(t.name)}&type=tag`"
+                                            :href="`/search?q=${encodeURIComponent(t.name)}&tab=tags`"
                                             class="badge badge-outline hover:badge-primary transition"
                                         >
                                             #{{ t.name }}

@@ -19,30 +19,11 @@ class CollectionController extends Controller
 
         $collection->load([
             'user',
-            'artworks' => function ($query) use ($isOwner) {
-                if (! $isOwner) {
-                    $query->publiclyVisible();
-                }
-                $query->with(['user', 'media', 'likes', 'collections'])
-                    ->withCount('likes');
-            }
+            // Owning a collection does not grant access to other authors' hidden works.
+            'artworks' => fn ($query) => $query->visibleToViewer()->withCardData(),
         ]);
 
-        $collection->artworks = $collection->artworks->map(function ($art) use ($userId) {
-            $art->liked_by_user  = $userId
-                ? $art->likes->contains('user_id', $userId)
-                : false;
-            $art->in_collections = $userId
-                ? $art->collections->pluck('id')->toArray()
-                : [];
-            return $art;
-        });
-
-        $userCollections = Collection::where('user_id', $userId)
-            ->with(['artworks' => function ($q) {
-                $q->publiclyVisible()->with('media');
-            }])
-            ->get();
+        $userCollections = Collection::choices();
 
         return inertia('Collections/Show', [
             'collection' => [
@@ -60,17 +41,12 @@ class CollectionController extends Controller
     public function getCollectionsWithMedia(Request $request)
     {
         $collections = Collection::where('user_id', $request->user()->id)
-            ->with(['artworks' => fn ($query) => $query->publiclyVisible()->with('media')])
-            ->get();
-
-        $collections = $collections->map(function ($collection) {
-            $firstMedia = optional($collection->artworks->first()?->getFirstMedia())->getUrl();
-            return [
-                'id' => $collection->id,
-                'name' => $collection->name,
-                'image' => $firstMedia // URL первой медиа-записи или null
-            ];
-        });
+            ->with(['artworks' => fn ($q) => $q->publiclyVisible()->with('media')->limit(1)])
+            ->get()
+            ->map(fn ($collection) => [
+                ...$collection->only('id', 'name', 'is_private'),
+                'image' => $collection->artworks->first()?->thumb_url,
+            ]);
 
         return response()->json($collections);
     }
