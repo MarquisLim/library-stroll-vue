@@ -159,6 +159,45 @@ class AssistantMetadataLexicalSearchTest extends TestCase
             ->assertJsonPath('diagnostics.stages.lexical.requested_strategy', 'metadata_tokens');
     }
 
+    public function test_metadata_only_match_beyond_a_thousand_documents_is_ranked_across_the_whole_scope(): void
+    {
+        $row = ['user_id' => $this->owner->id, 'title' => 'Landscape', 'type' => 'image',
+            'is_published' => true, 'is_private' => false, 'ai_indexing_enabled' => true];
+        foreach (array_chunk(array_fill(0, 999, $row), 100) as $batch) {
+            DB::table('artworks')->insert($batch);
+        }
+        $search = app(MetadataLexicalSearch::class);
+        $hidden = $this->image('Private', ['is_private' => true]);
+        $this->vision($hidden, ['objects' => ['kingfisher']]);
+        foreach ([999, 1000, 1001, 1511] as $size) {
+            if ($size === 1000) {
+                DB::table('artworks')->insert($row);
+            } elseif ($size === 1001) {
+                $target = $this->image('Stream');
+                $this->vision($target, ['objects' => ['kingfisher']]);
+            } elseif ($size === 1511) {
+                foreach (array_chunk(array_fill(0, 510, $row), 100) as $batch) {
+                    DB::table('artworks')->insert($batch);
+                }
+            }
+
+            $ranked = $search->rank('kingfisher', Artwork::publiclyVisible());
+            $this->assertNotNull($ranked, "Unexpected fallback for $size documents");
+            $this->assertSame($size, $ranked['documents']);
+            $this->assertSame($size > 1000 ? [$target->id] : [], array_column($ranked['rows'], 'id'));
+            if ($size > 1000) {
+                $this->assertSame(round(6 * (1 + log(1 + ($size - 0.5) / 1.5)), 6), $ranked['rows'][0]['score']);
+            }
+            if (getenv('GALLERY_METRICS')) {
+                fwrite(STDERR, json_encode($ranked).' '.memory_get_peak_usage(true).PHP_EOL);
+            }
+        }
+
+        $target->update(['title' => 'Changed']);
+        $this->assertSame([], $search->rank('kingfisher', Artwork::publiclyVisible())['rows']);
+        $this->assertSame(1511, $search->rank('landscape', Artwork::publiclyVisible())['documents']);
+    }
+
     private function image(string $title, array $attributes = []): Artwork
     {
         $work = Artwork::factory()->create(['title' => $title, ...$attributes, 'description' => $attributes['description'] ?? '']);

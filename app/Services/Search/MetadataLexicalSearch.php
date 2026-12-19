@@ -4,14 +4,16 @@ namespace App\Services\Search;
 
 use App\Models\Artwork;
 use App\Services\AiService\ArtworkIndexingService;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class MetadataLexicalSearch
 {
     public const STRATEGY = 'metadata_tokens';
 
-    private const MAX_DOCUMENTS = 1000;
+    private const BATCH_SIZE = 128;
 
     private const WEIGHTS = [
         'title' => 7.0, 'description' => 1.5, 'summary' => 3.5, 'objects' => 6.0,
@@ -32,30 +34,31 @@ class MetadataLexicalSearch
             return ['terms' => [], 'documents' => 0, 'load_ms' => 0.0, 'score_ms' => 0.0, 'rows' => []];
         }
 
-        $loading = hrtime(true);
-        $artworks = $this->loadDocuments($scope);
-        if ($artworks === null) {
-            return null;
-        }
-        $documents = $artworks->count();
-
-        $scoring = hrtime(true);
-
+        $started = hrtime(true);
+        $loadingTime = 0;
+        $documents = 0;
         $roots = array_combine($terms, array_map(self::root(...), $terms));
-        $rootCache = $roots;
         $frequency = array_fill_keys($terms, 0);
         $matches = [];
-        foreach ($artworks as $artwork) {
-            $match = $this->matchDocument($this->fields($artwork), $roots, $queryTokens, $rootCache);
-            if ($match['terms'] === []) {
-                continue;
+        $loading = hrtime(true);
+        foreach ($this->batches($scope) as $artworks) {
+            $loadingTime += hrtime(true) - $loading;
+            $documents += $artworks->count();
+            $rootCache = $roots;
+            foreach ($artworks as $artwork) {
+                $match = $this->matchDocument($this->fields($artwork), $roots, $queryTokens, $rootCache);
+                if ($match['terms'] === []) {
+                    continue;
+                }
+                foreach (array_keys($match['terms']) as $term) {
+                    $frequency[$term]++;
+                }
+                $matches[$artwork->id] = $match;
             }
-            foreach (array_keys($match['terms']) as $term) {
-                $frequency[$term]++;
-            }
-            $matches[$artwork->id] = $match;
+            $loading = hrtime(true);
         }
 
+        // IDF and coverage use the whole eligible corpus, never a page-local score.
         $rows = [];
         foreach ($matches as $id => $match) {
             $score = 0.0;
@@ -68,28 +71,43 @@ class MetadataLexicalSearch
         }
         usort($rows, fn ($left, $right) => ($right['score'] <=> $left['score']) ?: ($left['id'] <=> $right['id']));
 
-        return ['terms' => $terms, 'documents' => $documents, 'load_ms' => round(($scoring - $loading) / 1e6, 3),
-            'score_ms' => AssistantSearchDiagnostics::ms($scoring), 'rows' => $rows];
+        return ['terms' => $terms, 'documents' => $documents, 'load_ms' => round($loadingTime / 1e6, 3),
+            'score_ms' => round((hrtime(true) - $started - $loadingTime) / 1e6, 3), 'rows' => $rows];
     }
 
-    /** @return Collection<int, Artwork>|null */
-    public function loadDocuments(Builder $scope): ?Collection
+    /** @return Generator<int, Collection<int, Artwork>> */
+    public function batches(Builder $scope): Generator
     {
-        // Check the cap before loading the related metadata and media.
-        $works = $scope->useWritePdo()->where('ai_indexing_enabled', true)->orderBy('id')->limit(self::MAX_DOCUMENTS + 1)
-            ->get(['id', 'title', 'description', 'is_published', 'is_private', 'is_blocked', 'has_ai']);
-        if ($works->count() > self::MAX_DOCUMENTS) {
-            return null;
-        }
+        $query = (clone $scope)->useWritePdo()->where('ai_indexing_enabled', true)
+            ->reorder('id')->limit(self::BATCH_SIZE)->with([
+                'media' => fn ($builder) => $builder->useWritePdo()->where('collection_name', 'artworks')
+                    ->select(['id', 'model_id', 'model_type', 'uuid', 'order_column', 'collection_name']),
+                'aiMetadata' => fn ($builder) => $builder->useWritePdo()->select([
+                    'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model', 'metadata_schema_version', 'prompt_version',
+                    'summary', 'objects', 'themes', 'colors', 'styles', 'tags_ru', 'tags_en',
+                ]),
+            ]);
 
-        return $works->load([
-            'media' => fn ($builder) => $builder->useWritePdo()->where('collection_name', 'artworks'),
-            'tags' => fn ($builder) => $builder->useWritePdo()->orderBy('name'),
-            'aiMetadata' => fn ($builder) => $builder->useWritePdo()->select([
-                'artwork_id', 'status', 'content_hash', 'source_media_uuid', 'vision_model', 'metadata_schema_version', 'prompt_version',
-                'summary', 'objects', 'themes', 'colors', 'styles', 'tags_ru', 'tags_en',
-            ]),
-        ]);
+        // Keyset pagination avoids skipping the next row if an earlier work disappears.
+        $lastId = 0;
+        do {
+            $works = (clone $query)->where('id', '>', $lastId)
+                ->get(['id', 'title', 'description', 'is_published', 'is_private', 'is_blocked', 'has_ai']);
+            if ($works->isEmpty()) {
+                return;
+            }
+            // Only the sorted names participate in the revision. Avoid building
+            // thousands of Tag and Pivot models that would never be serialized.
+            $tags = DB::table('artwork_tag')->useWritePdo()->join('tags', 'tags.id', '=', 'artwork_tag.tag_id')
+                ->whereIn('artwork_id', $works->modelKeys())->orderBy('tags.name')
+                ->get(['artwork_id', 'tags.name'])->groupBy('artwork_id');
+            foreach ($works as $work) {
+                $work->setRelation('tags', $tags->get($work->id, collect()));
+            }
+
+            $lastId = $works->last()->id;
+            yield $works;
+        } while ($works->count() === self::BATCH_SIZE);
     }
 
     private function fields(Artwork $work): array
