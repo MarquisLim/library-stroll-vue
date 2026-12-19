@@ -25,9 +25,9 @@ final class ProposalService
         $selected = [];
         $rankable = [];
         foreach ($result['candidates'] as $row) {
-            $decision = CollectionCriteria::check($criteria, $row['facts']);
+            $decision = CollectionCriteria::check($criteria, $row['evidence']);
             $rankable[] = $row + $decision;
-            $pool[] = Arr::except($row, ['image', 'title', 'url', 'facts', 'summary']) + $decision;
+            $pool[] = Arr::except($row, ['image', 'title', 'url', 'facts', 'summary', 'evidence']) + ['rules' => CollectionCriteria::RULES] + $decision;
             if ($decision['state'] === 'confirmed') {
                 $selected[] = $row['artwork_id'];
             }
@@ -61,7 +61,7 @@ final class ProposalService
         foreach ($proposal->pool as $entry) {
             $id = $entry['artwork_id'];
             $row = $fresh[$id] ?? null;
-            if ($row && $row['fingerprint'] === $entry['fingerprint'] && $row['identities'] === $entry['identities']) {
+            if ($row && ($entry['rules'] ?? null) === CollectionCriteria::RULES && $row['fingerprint'] === $entry['fingerprint'] && $row['identities'] === $entry['identities']) {
                 $cards[$id] = $entry + $row;
             }
         }
@@ -72,11 +72,19 @@ final class ProposalService
     public function present(CollectionProposal $proposal, User $user): array
     {
         $cards = $this->current($proposal, $user);
-        $public = fn ($card) => Arr::only($card, ['artwork_id', 'title', 'url', 'image', 'summary', 'checks', 'rank', 'state']);
+        $public = static function ($card) {
+            $view = Arr::only($card, ['artwork_id', 'title', 'url', 'image', 'summary', 'checks', 'rank', 'state']);
+            foreach ($view['checks'] as &$check) {
+                $check['evidence'] = array_map(fn ($e) => Arr::except($e, ['revision']), $check['evidence'] ?? []);
+            }
+
+            return $view;
+        };
         $selected = array_map(fn ($id) => isset($cards[$id]) ? $public($cards[$id]) : null, $proposal->selection);
         $unused = collect($cards)->except($proposal->selection);
 
         return $proposal->only(['id', 'version', 'criteria', 'metrics', 'expires_at', 'editor']) + [
+            'outdated' => collect($proposal->pool)->contains(fn ($item) => ($item['rules'] ?? null) !== CollectionCriteria::RULES),
             'collections' => \App\Models\Collection::choices(),
             'orders' => ProposalRanking::compare($cards, $proposal->criteria['size']),
             'selected' => $selected,

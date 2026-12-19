@@ -69,6 +69,10 @@ class AssistantConstraintEvidence
             if ($semantic && in_array($item['kind'], ['color', 'background_color'], true)) {
                 $result['condition:'.($i + 1)]['forms'] = AssistantConstraintTerms::semanticColor($item['kind'], $item['text']);
             }
+            if ($item['kind'] === 'background_color' && isset($item['surface'])) {
+                $result['condition:'.($i + 1)]['surface'] = $item['surface'];
+                $result['condition:'.($i + 1)]['sky'] = $item['sky'] ?? false;
+            }
             if ($semantic && isset($item['concept'])) {
                 $key = 'condition:'.($i + 1);
                 $result[$key]['open_concept'] = $item['concept'];
@@ -194,9 +198,9 @@ class AssistantConstraintEvidence
                 continue;
             }
             [$yes, $no] = match ($kind) {
-                'object', 'presence' => $this->presence($semantic && $kind === 'object' ? $this->withoutAccessoryUse($sentence, $forms) : $sentence, $term),
+                'object', 'presence' => $this->presence($semantic && $kind === 'object' ? $this->withoutAccessoryUse($sentence, $forms) : $sentence, $term, $forms),
                 'count' => $this->quantity($sentence, $subject, $count),
-                'color', 'background_color' => $this->color($sentence, $kind, $forms, $subject),
+                'color', 'background_color' => $this->color($sentence, $kind, $forms, $subject, $item),
                 'attribute' => isset($item['open_concept'])
                     ? $this->openAttribute($sentence, $subject, $item['open_concept'], $term, $forms[0])
                     : $this->attribute($sentence, $term, $subject, $forms[0]),
@@ -305,16 +309,9 @@ class AssistantConstraintEvidence
         return $this->contains($sentence, '^(?:a |an |the |this )?(?:detailed |digital |vintage |color |black and white )?'.$other.' (?:of|depict\pL*|show\pL*|featur\pL*)');
     }
 
-    private function presence(string $sentence, string $term): array
+    private function presence(string $sentence, string $term, array $forms): array
     {
-        $negative = self::NEGATIVE.' (?:(?:any|visible|discernible) )?';
-        $scope = '(?: in (?:the|this) (?:image|scene|picture|frame|view)| in view| anywhere| в кадре| на изображении)?';
-        $absent = $this->contains($sentence, $negative.$term.'(?: (?:is |are )?(?:visible|present|shown))?'.$scope.'$');
-        // Negating an attribute or presence in one area says nothing about the object in the rest of the image.
-        $affirmative = preg_replace('~(?<![\pL\pN])'.$negative.'(?:'.AssistantConstraintTerms::colorForms().' )?'.$term.'(?![\pL\pN])~u',
-            '', $sentence);
-
-        return [$this->contains($affirmative, $term), $absent];
+        return VisualScope::presence($sentence, $term, VisualScope::people($forms), in_array('mountain lake', $forms, true));
     }
 
     private function quantity(string $sentence, string $subject, array $requested): array
@@ -348,10 +345,22 @@ class AssistantConstraintEvidence
         return [$yes, $no];
     }
 
-    private function color(string $sentence, string $kind, array $forms, string $subject): array
+    private function color(string $sentence, string $kind, array $forms, string $subject, array $item): array
     {
         if ($this->contains($sentence, 'not|no|without|без|нет')) {
             return [false, false];
+        }
+        if (isset($item['surface'])) {
+            $modifier = match ($item['surface']) {
+                'clear', 'чистом' => '(?:clear|clean|чистом|чистый) ',
+                'plain', 'однотонном' => '(?:plain|solid|однотонном|однотонный) ',
+                default => '',
+            };
+            $target = $item['sky'] ? 'sky' : '(?:background|backdrop|фон|фоне)';
+            $prefix = $modifier.AssistantConstraintTerms::pattern($forms).' ';
+            $yes = $this->contains($sentence, $prefix.$target.'|against (?:a |the )?'.$prefix.'sky');
+
+            return [$yes, false];
         }
         $color = AssistantConstraintTerms::colorForms();
         $colors = $color.'(?: (?:and|и) '.$color.')?';
@@ -374,6 +383,9 @@ class AssistantConstraintEvidence
     private function attribute(string $sentence, string $term, string $subject, string $canonical): array
     {
         $positive = $this->contains($sentence, $term.' '.$subject.'|'.$subject.' (?:is|are|with|has|made of|с) (?:a |an )?'.$term);
+        if ($canonical === 'dry' || $canonical === 'wet') {
+            $positive = $positive || $this->contains($sentence, $term.' (?:grass|marsh|tree) '.$subject);
+        }
         $negative = $this->contains($sentence, $subject.' (?:is not|without|has no|без) (?:a |any )?'.$term);
         if ($canonical === 'bearded') {
             $positive = $positive || $this->contains($sentence, $subject.' with (?:a )?(?:short |long |full |dark |white )?beard');
@@ -404,6 +416,7 @@ class AssistantConstraintEvidence
             return [false, $no];
         }
         if (str_ends_with($canonical, 'cap')) {
+            $yes = $yes || $this->contains($sentence, $subject.' with (?:(?:long|short|dark|light|curly|brown|blond|black) ){0,3}hair wearing (?:a |the )?'.$modifier.'{0,2}'.$phrase);
             $no = $no || $this->contains($sentence, $subject.' (?:wears?|wearing|with|in) (?:a |the )?'
                 .'(?:top hat|bowler hat|wide brimmed hat|straw hat|fedora|цилиндре|широкополой шляпе)');
         }
@@ -431,6 +444,10 @@ class AssistantConstraintEvidence
         $bind = fn ($cue) => $this->contains($sentence, $subject.' (?:(?:is|are) )?'.$cue.' (?:a |an |the )?'.$other);
 
         $yes = $bind($term);
+        if ($semantic && $forms[0] === 'on') {
+            $yes = $yes || $this->contains($sentence, $subject.' (?:(?:perch\pL*|sit\pL*|stand\pL*|rest\pL*|сидит|стоит) '
+                .'(?:\pL+ly )?)?'.$term.' (?:a |an |the )?(?:(?:slender|marsh|grass|dry|wet|bare|thin|thick|сухом|сухой|тонкой|мокрой) ){0,4}'.$other);
+        }
         if ($semantic && $forms[0] === 'beside') {
             $cue = in_array('water', $otherForms, true) ? '(?:'.$term.'|by|in|on|at)' : '(?:'.$term.'|by)';
             $descriptor = '(?:with (?:[\pL\pN]+ ){1,7})?';

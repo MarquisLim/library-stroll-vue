@@ -8,6 +8,23 @@ use Tests\TestCase;
 
 class AssistantAdaptiveUnderstandingTest extends TestCase
 {
+    public function test_support_and_background_modifiers_do_not_transfer_between_objects(): void
+    {
+        $plan = app(AssistantAdaptiveUnderstanding::class)->plan('A parrot on a wet branch against a clear green background', false);
+        $this->assertSame(0, $plan['calls']);
+        $judge = app(\App\Services\Search\AssistantConstraintEvidence::class);
+        $conditions = $judge->conditions($plan['structure'], true);
+        $inspect = fn ($text) => $judge->evaluateFacts(['vision' => true, 'facts' => [
+            'f3' => ['value' => $text, 'origin' => 'ai_analysis']]], $conditions);
+        $checks = $inspect('A wet parrot sits on a branch against a clear green sky.');
+        $this->assertSame('confirmed', $checks['condition:1']['state']);
+        $this->assertSame('confirmed', $checks['condition:2']['state']);
+        $this->assertSame('insufficient_evidence', $checks['condition:3']['state']);
+        $checks = $inspect('A parrot on a wet branch. Green grass.');
+        $this->assertSame('insufficient_evidence', $checks['condition:2']['state']);
+        $this->assertSame('confirmed', $checks['condition:3']['state']);
+    }
+
     public function test_model_cannot_replace_a_known_subject_by_an_unrelated_translation(): void
     {
         config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);

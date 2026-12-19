@@ -74,6 +74,39 @@ class CollectionProposalController extends Controller
         return response()->json($this->service->present($proposal, $request->user()));
     }
 
+    public function verifyImage(Request $request, string $id, \App\Contracts\AiServiceClient $vision)
+    {
+        $data = $request->validate(['version' => 'required|integer', 'artwork' => 'required|integer']);
+        $check = function () use ($id, $request, $data) {
+            $proposal = CollectionProposal::owned($request->user(), $id);
+            abort_if($proposal->version !== (int) $data['version'] || isset($proposal->editor['saved_id']), 409);
+            $item = $this->service->current($proposal, $request->user())[$data['artwork']] ?? null;
+            abort_unless($item && $item['state'] === 'unknown', 409);
+
+            return [$proposal, $item];
+        };
+        [$proposal, $item] = $check();
+        abort_unless(config('ai.enabled'), 503);
+        $work = app(\App\Services\Search\AssistantArtworkSearch::class)
+            ->visible(collect([$item['artwork_id']]), $request->user())->first();
+        $media = $work?->getFirstMedia('artworks');
+        abort_unless($media && $item['source_media_uuid'] === $media->uuid, 409);
+        try {
+            $result = $vision->analyzeArtwork($work->id, imagePath: $media->getPath())->toMetadataArray();
+        } catch (\Throwable) {
+            abort(503);
+        }
+        $check();
+        $summary = \App\Services\AiService\AssistantRagContext::plainText((string) ($result['summary'] ?? ''));
+        $units = \App\Services\Search\AssistantCanonicalEvidence::units('f3', mb_substr($summary, 0, 1500), mb_strlen($summary) > 1500);
+        $decision = CollectionCriteria::check($proposal->criteria, ['facts' => [
+            'f3' => ['kind' => 'summary', 'origin' => 'live_vision', 'units' => $units],
+        ]]);
+
+        return response()->json(['summary' => mb_substr($summary, 0, 1500), 'checks' => $decision['checks']])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function suggestion(Request $request, string $id, ProposalCopy $copy)
     {
         $proposal = CollectionProposal::owned($request->user(), $id);

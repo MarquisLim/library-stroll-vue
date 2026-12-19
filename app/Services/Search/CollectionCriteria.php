@@ -21,6 +21,7 @@ final class CollectionCriteria
         $topic = preg_replace('~^(?:собери(?:те)?|подбери(?:те)?|найди|покажи|collect|find|show me|create|build)\s+~iu', '', $input['topic']);
         $topic = preg_replace('~^(?:(?:a )?collection of |коллекцию из )?(?:10|20|50)?\s*(?:(?:разных|разные|different|diverse)\s+)?(?:(?:изображений|работ|images|artworks)\s+)?~iu', '', $topic);
         [$subject, $negative] = array_pad(preg_split('~\s+(?:без|without|excluding|исключая)\s+~iu', $topic, 2), 2, '');
+        $negative = preg_replace('~\s+(?:и|and)\s+(?:объясни|поясни|explain)\b.*$~iu', '', $negative);
         $extra = '';
         if (preg_match('~^(фотографий|фотографии|фото|photos?|photographs?)\s+(?:of\s+)?(.+)$~iu', $subject, $parts)) {
             [, $extra, $subject] = $parts;
@@ -50,33 +51,46 @@ final class CollectionCriteria
         return AssistantConstraintTerms::forms('object', $term) ?: [$term];
     }
 
-    public static function check(array $criteria, array $facts): array
+    public const RULES = 2;
+
+    public static function check(array $criteria, array $snapshot): array
     {
+        $facts = $snapshot['facts'] ?? ['f3' => ['units' => $snapshot, 'kind' => 'summary', 'origin' => 'ai_analysis']];
         $checks = [];
         foreach (['must', 'avoid'] as $kind) {
             foreach ($criteria[$kind] as $term) {
                 $forms = self::aliases($term);
-                $people = in_array('people', $forms, true);
-                $pattern = '(?:'.implode('|', array_map(fn ($v) => preg_quote($v, '~'), $forms)).')';
-                $yes = $no = false;
-                foreach ($facts as $fact) {
-                    if (preg_match('~\b(?:not without|не без|не отсутствуют)\s+'.$pattern.'\b~u', $fact)) {
+                $pattern = AssistantConstraintTerms::pattern($forms);
+                $positive = $negative = [];
+                foreach ($facts as $ref => $field) {
+                    if (! in_array($ref, ['f3', 'f5', 'f10', 'f11'], true)) {
                         continue;
                     }
-                    $negative = '~\b(?:no(?: visible)?|without(?: any)?|нет|без|отсутствуют)\s+'.$pattern.'\b~u';
-                    $no = $no || preg_match($negative, $fact);
-                    $rest = preg_replace($negative, '', $fact);
-                    // Don't turn ambiguous negated phrases into positive evidence.
-                    if (preg_match('~\b(?:no|not|without|нет|без|не)\b.*\b'.$pattern.'\b~u', $rest)) {
-                        continue;
+                    foreach ($field['units'] as $unit) {
+                        [$yes, $no] = VisualScope::presence($unit, $pattern, VisualScope::people($forms), in_array('mountain lake', $forms, true));
+                        if ($ref !== 'f3') {
+                            // A tag can name an object, but cannot certify an absence or a spatial relation.
+                            $no = false;
+                            $yes = $yes && ! in_array('mountain lake', $forms, true)
+                                && (in_array($unit, $forms, true) || VisualScope::people($forms));
+                        }
+                        if ($yes || $no) {
+                            $source = ['field' => $ref, 'origin' => $field['origin'], 'kind' => $field['kind'],
+                                'revision' => $snapshot['revision'] ?? null, 'unit' => mb_substr($unit, 0, 180)];
+                            if ($yes) {
+                                $positive[$ref] ??= $source;
+                            }
+                            if ($no) {
+                                $negative[$ref] ??= $source;
+                            }
+                        }
                     }
-                    $yes = $yes || preg_match('~\b'.$pattern.'\b~u', $rest)
-                        || ($people && preg_match('~\b(man|men|woman|women|child|children|crowd|hikers?|мужчин\pL*|женщин\pL*|дети|толпа)\b~u', $rest));
                 }
-                $conflict = $kind === 'avoid' ? $yes : $no;
-                $supported = $kind === 'avoid' ? $no : $yes;
+                [$support, $conflict] = $kind === 'avoid' ? [$negative, $positive] : [$positive, $negative];
                 $checks[] = ['term' => $term, 'kind' => $kind,
-                    'state' => $conflict ? 'contradicted' : ($supported ? 'confirmed' : 'unknown')];
+                    'state' => $conflict ? 'contradicted' : ($support ? 'confirmed' : 'unknown'),
+                    'evidence' => array_values($conflict ?: $support),
+                    'reason' => $conflict ? 'conflict' : ($support ? 'explicit' : (($snapshot['omitted'] ?? []) ? 'omitted' : 'unknown'))];
             }
         }
         $states = array_column($checks, 'state');

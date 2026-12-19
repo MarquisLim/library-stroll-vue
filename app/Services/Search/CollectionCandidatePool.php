@@ -53,7 +53,7 @@ final class CollectionCandidatePool
                 $stale++;
                 continue;
             }
-            $canonical = AssistantCanonicalEvidence::snapshot($work, $display, AssistantCanonicalEvidence::SUMMARY);
+            $canonical = AssistantCanonicalEvidence::snapshot($work, $display, AssistantCanonicalEvidence::EXPANDED);
             $summary = $canonical['facts']['f3'] ?? null;
             if ($summary === null) {
                 $stale++;
@@ -85,6 +85,7 @@ final class CollectionCandidatePool
                 'vision_model' => $canonical['vision_model'],
                 'identities' => array_keys($identities),
                 'fingerprint' => AssistantCanonicalEvidence::fingerprint($canonical),
+                'evidence' => $canonical,
                 'facts' => array_merge(...array_values(array_column($canonical['facts'], 'units'))),
                 'summary' => mb_substr(AssistantRagContext::plainText($work->aiMetadata->summary), 0, 240),
                 'image' => $work->thumb_url,

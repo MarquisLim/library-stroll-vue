@@ -12,9 +12,36 @@ use Throwable;
 
 final class AssistantAdaptiveUnderstanding
 {
+    /** A modifier next to a support belongs to that support, not the primary subject. */
+    private static function boundScene(string $query): ?array
+    {
+        $text = AssistantConstraintTerms::normalize(AssistantQueryRules::visualContent(AssistantQueryRules::content($query)));
+        if (! preg_match('~^(?:(?:a|the) )?(\pL+) (?:perched |sitting )?(on|на) (?:a |the )?'
+            .'(?:(\pL+) )?(\pL+) (?:against|on|на) (?:a |the )?(?:(clear|plain|чистом|однотонном) )?'
+            .'(\pL+) (?:background|backdrop|фоне|sky)$~u', $text, $m)) {
+            return null;
+        }
+        $first = AssistantConstraintTerms::forms('object', $m[1]);
+        $second = AssistantConstraintTerms::forms('object', $m[4]);
+        $color = AssistantConstraintTerms::semanticColor('background_color', $m[6]);
+        $modifier = $m[3] ? AssistantConstraintTerms::forms('attribute', $m[3]) : [];
+        if (count($first) < 2 || count($second) < 2 || ! $color || ($m[3] && ! $modifier)) {
+            return null;
+        }
+        $conditions = [['kind' => 'relation', 'text' => $m[2], 'target' => 1, 'other' => 2],
+            ['kind' => 'background_color', 'text' => $m[6], 'surface' => $m[5], 'sky' => str_ends_with($text, ' sky')]];
+        if ($modifier) {
+            $conditions[] = ['kind' => 'attribute', 'text' => $m[3], 'target' => 2];
+        }
+
+        return ['objects' => [['name' => $m[1], 'concept' => $first[0], 'role' => 'primary'],
+            ['name' => $m[4], 'concept' => $second[0], 'role' => 'secondary']],
+            'conditions' => $conditions, 'ambiguities' => []];
+    }
+
     public function plan(string $query, bool $canRepair, bool $precise = false): array
     {
-        $local = ($precise ? AssistantHeadwear::local($query) : null) ?? AssistantQueryRules::parse($query);
+        $local = ($precise ? AssistantHeadwear::local($query) : null) ?? self::boundScene($query) ?? AssistantQueryRules::parse($query);
         if ($local !== null) {
             foreach ($local['conditions'] as &$condition) {
                 if ($condition['kind'] === 'media' && (AssistantConstraintTerms::semanticMedia($condition['text'])[0] ?? null) === 'portrait') {
@@ -23,6 +50,13 @@ final class AssistantAdaptiveUnderstanding
                 }
             }
             unset($condition);
+            foreach ($local['objects'] as &$object) {
+                $known = AssistantConstraintTerms::forms('object', $object['name']);
+                if (count($known) > 1 && ! isset($object['concept'])) {
+                    $object['concept'] = $known[0];
+                }
+            }
+            unset($object);
             if ($precise) {
                 $local['precise_headwear'] = true;
             }

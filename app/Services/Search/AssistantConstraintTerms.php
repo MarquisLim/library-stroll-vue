@@ -18,6 +18,7 @@ final class AssistantConstraintTerms
     ];
 
     private const SUBJECTS = [
+        'stem stems стебель стебле стебля стебли', 'branch branches ветка ветке ветви ветку', 'rock rocks скала скале камень камне',
         'bird birds птица птицы птиц птицу', 'sparrow sparrows воробей воробья воробьев воробьи',
         'parrot parrots попугай попугая попугаев попугаи', 'cockatiel cockatiels корелла кореллы кореллу',
         'hawk hawks falcon falcons сокол сокола ястреб ястреба', 'pelican pelicans пеликан пеликана пеликанов пеликаны',
@@ -51,6 +52,7 @@ final class AssistantConstraintTerms
     ];
 
     private const ATTRIBUTES = [
+        'dry|сухой|сухом|сухая|сухую', 'wet|мокром|мокрой|мокрый', 'bare|голой|голом',
         'bearded|бородатый|бородатого|с бородой|with a beard|with beard|a beard|beard',
         'embroidered|вышитый|вышитая|вышитое|с вышивкой|with embroidery|embroidery',
         'striped|полосатый|полосатая|полосатой|в полоску', 'crested|with a crest|raised crest|с хохолком|хохолок',

@@ -255,4 +255,35 @@ class CollectionProposalTest extends TestCase
         $this->assertDatabaseCount('collection_confirmations', 0);
         $this->assertDatabaseCount('artwork_collection', 0);
     }
+    public function test_an_extra_visual_check_never_writes_and_refuses_stale_or_foreign_inputs(): void
+    {
+        $work = $this->image('A mountain lake.');
+        $this->mock(HybridSearchService::class)->shouldReceive('search')->andReturn(['artworks' => collect([$work])]);
+        $url = $this->url.'/'.$this->postJson($this->url, $this->input)->json('id');
+        $input = ['version' => 1, 'artwork' => $work->id];
+        config(['ai.enabled' => false]);
+        $this->postJson($url.'/verify', $input)->assertStatus(503);
+        config(['ai.enabled' => true]);
+        $this->actingAs(User::factory()->create())->postJson($url.'/verify', $input)->assertNotFound();
+        $this->actingAs($this->owner);
+        $this->mock(\App\Contracts\AiServiceClient::class)->shouldReceive('analyzeArtwork')->once()
+            ->andReturn(\App\DTOs\AiAnalysisResult::fromResponse(['artwork_id' => $work->id, 'summary' => 'Mountain lake. No people.']));
+        $this->postJson($url.'/verify', $input)->assertOk()->assertJsonPath('checks.1.state', 'confirmed')
+            ->assertJsonPath('checks.1.evidence.0.origin', 'live_vision');
+        $this->assertSame('A mountain lake.', $work->fresh()->aiMetadata->summary);
+        $this->getJson($url.'/data')->assertJsonCount(0, 'selected');
+        $work->update(['is_private' => true]);
+        $this->postJson($url.'/verify', $input)->assertConflict();
+    }
+
+    public function test_legacy_checks_require_review_before_confirmation(): void
+    {
+        $url = $this->proposal();
+        $input = $this->preview($url);
+        $draft = CollectionProposal::first();
+        $draft->update(['pool' => array_map(fn ($row) => \Illuminate\Support\Arr::except($row, 'rules'), $draft->pool)]);
+        $this->getJson($url.'/data')->assertJsonPath('outdated', true);
+        $this->postJson($url.'/confirm', $input)->assertConflict();
+        $this->assertDatabaseCount('collections', 0);
+    }
 }

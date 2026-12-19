@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import ProposalEditor from '@/Components/Assistant/ProposalEditor.vue'
 import axios from 'axios'
 import AppLayout from '@/Layouts/AppLayout.vue'
@@ -14,6 +14,36 @@ const error = ref('')
 const t = (ru, en) => form.locale === 'en' ? en : ru
 const interpreted = computed(() => interpretation.value || proposal.value?.criteria)
 const count = computed(() => proposal.value?.selected.filter(Boolean).length || 0)
+
+const checking = ref(null)
+const observed = ref({})
+let visionRequest
+function cancelVision() {
+    visionRequest?.abort()
+    checking.value = null
+}
+onBeforeUnmount(cancelVision)
+async function verify(item) {
+    const id = item.artwork_id
+    const version = proposal.value.version
+    cancelVision()
+    const request = new AbortController()
+    visionRequest = request
+    checking.value = id
+    delete observed.value[id]
+    try {
+        const { data } = await axios.post(base + '/' + props.proposalId + '/verify', { artwork: id, version }, { signal: request.signal })
+        if (!request.signal.aborted && proposal.value.version === version) observed.value[id] = data
+    } catch (e) {
+        if (!request.signal.aborted) {
+            if ([404,409,410].includes(e.response?.status)) {
+                observed.value = {}
+                proposal.value = null
+                await load()
+            } else observed.value[id] = { error: true }
+        }
+    } finally { if (!request.signal.aborted) checking.value = null }
+}
 
 async function run(action) {
     if (busy.value) return
@@ -106,13 +136,26 @@ onMounted(() => {
                 <a v-if="proposal.editor?.saved_id" class="btn btn-primary" :href="'/collections/' + proposal.editor.saved_id">
                     {{ t('Открыть сохранённую коллекцию', 'Open saved collection') }}
                 </a>
+                <p v-else-if="proposal.outdated" role="alert">{{ t('Правила проверки изменились. Проверьте условия и повторите подбор.', 'Verification rules changed. Review the conditions and run again.') }}</p>
                 <ProposalEditor v-else-if="proposal.metrics.confirmed" :key="proposal.id" :proposal="proposal" @updated="proposal = $event" />
                 <details v-if="proposal.possible.length" class="rounded-2xl bg-base-100 p-5">
                     <summary class="cursor-pointer font-semibold">{{ t('Возможные совпадения вне подборки', 'Unverified works outside selection') }} · {{ proposal.possible.length }}</summary>
-                    <p v-for="item in proposal.possible" :key="item.artwork_id" class="mt-3 text-sm">
+                    <div v-for="item in proposal.possible" :key="item.artwork_id" class="mt-3 text-sm">
                         <a :href="item.url" class="link">{{ item.title }}</a> · {{ t('Не подтверждено', 'Unverified') }}
                         {{ item.checks.filter(c => c.state === 'unknown').map(c => (c.kind === 'avoid' ? '− ' : '') + c.term).join(', ') }}
-                    </p>
+                        <div class="mt-2">
+                            <button v-if="checking === item.artwork_id" class="btn btn-sm" @click="cancelVision">{{ t('Отменить','Cancel') }}</button>
+                            <button v-else class="btn btn-sm btn-outline" :disabled="!!checking" @click="verify(item)">{{ t('Проверить по изображению','Check image') }}</button>
+                            <p v-if="observed[item.artwork_id]?.error" role="alert">{{ t('Проверка недоступна. Повторите позже (до трёх запросов в минуту).','Check unavailable. Retry later (three per minute).') }}</p>
+                            <div v-else-if="observed[item.artwork_id]" class="mt-2 break-words rounded-xl bg-base-200 p-3">
+                                <b>{{ t('Вывод модели · отдельно от данных каталога','Model observation · separate from catalog data') }}</b>
+                                <p>{{ observed[item.artwork_id].summary }}</p>
+                                <p v-for="c in observed[item.artwork_id].checks" :key="c.kind+c.term">
+                                    {{ c.kind === 'avoid' ? '− ' : '+ ' }}{{ c.term }} · {{ c.state === 'confirmed' ? t('Подтверждено','Supported') : c.state === 'contradicted' ? t('Противоречие','Conflict') : t('Мало данных','Unknown') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
                 </details>
             </section>
         </main>
