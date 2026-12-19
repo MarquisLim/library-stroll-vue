@@ -1,0 +1,114 @@
+[
+  {
+    "group": "boats",
+    "type": "count",
+    "ru": "Два парусника у причала без людей",
+    "en": "Two sailboats at a pier without people",
+    "required": "Ровно два парусника, у причала, люди отсутствуют.",
+    "sample": "pilot"
+  },
+  {
+    "group": "bike",
+    "type": "relation",
+    "ru": "Красный велосипед слева от двери",
+    "en": "Red bicycle to the left of a door",
+    "required": "Красный велосипед расположен слева от двери с точки зрения зрителя.",
+    "sample": "pilot"
+  },
+  {
+    "group": "city",
+    "type": "paraphrase",
+    "ru": "Ночной город в отражении лужи",
+    "en": "Night city reflected in a puddle",
+    "required": "Город ночью и его отражение именно в луже.",
+    "sample": "pilot"
+  },
+  {
+    "group": "title",
+    "type": "title",
+    "ru": "Работа с названием «The Harvesters»",
+    "en": "Work titled The Harvesters",
+    "required": "Точное название The Harvesters по каталогу.",
+    "sample": "extension"
+  },
+  {
+    "group": "author",
+    "type": "author",
+    "ru": "Работы художника Winslow Homer",
+    "en": "Works by the artist Winslow Homer",
+    "required": "Автор оригинала по каталогу. Не путать с владельцем.",
+    "sample": "extension"
+  },
+  {
+    "group": "owl",
+    "type": "object",
+    "ru": "Сова",
+    "en": "Owl",
+    "required": "Различима сова.",
+    "sample": "extension"
+  },
+  {
+    "group": "moor",
+    "type": "paraphrase",
+    "ru": "Лодка, привязанная канатом к берегу",
+    "en": "A boat moored to the shore by a rope",
+    "required": "Лодка связана с берегом видимым канатом.",
+    "sample": "extension"
+  },
+  {
+    "group": "flower",
+    "type": "background",
+    "ru": "Цветок на чёрном фоне",
+    "en": "Flower on a black background",
+    "required": "Цветок и именно чёрный фон.",
+    "sample": "extension"
+  },
+  {
+    "group": "train",
+    "type": "format",
+    "ru": "Фотография поезда",
+    "en": "Photograph of a train",
+    "required": "Поезд, формат фотографии.",
+    "sample": "extension"
+  },
+  {
+    "group": "tower",
+    "type": "relation",
+    "ru": "Мост перед башней",
+    "en": "Bridge in front of a tower",
+    "required": "Мост и башня, мост на переднем плане относительно башни.",
+    "sample": "extension"
+  },
+  {
+    "group": "dogs",
+    "type": "count",
+    "ru": "Три собаки без поводков",
+    "en": "Three dogs without leashes",
+    "required": "Ровно три собаки, ни у одной нет поводка.",
+    "sample": "extension"
+  },
+  {
+    "group": "edit",
+    "type": "dialogue",
+    "ru": "Покажи горы → Теперь только фотографии. Покажи ещё",
+    "en": "Show mountains → Now only photos. Show more",
+    "required": "Сохранить горы, применить формат и исключить повторы.",
+    "sample": "development"
+  },
+  {
+    "group": "lakes",
+    "type": "collection",
+    "ru": "Горные озёра без людей",
+    "en": "Mountain lakes without people",
+    "required": "Явная связь с горами и отсутствие людей на всей работе.",
+    "sample": "development"
+  },
+  {
+    "group": "birds",
+    "type": "collection",
+    "ru": "Птицы",
+    "en": "Birds",
+    "required": "Присутствует птица. Контроль непустого пула.",
+    "sample": "development"
+  }
+]

@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibraryStroll · Оценка работ</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#173a32;background:#f3f6f2;margin:0}
+header,main{max-width:1340px;margin:auto;padding:20px 4%;display:flex;gap:20px;align-items:center}
+header{justify-content:space-between}header a{color:#12634e}progress{accent-color:#12634e;width:100%;height:10px}
+main{display:grid;grid-template-columns:1.5fr 1fr;align-items:start}
+figure,form{padding:22px;margin:0;background:white;border-radius:20px}figure{position:sticky;top:8px}
+img{display:block;width:100%;height:65vh;object-fit:contain}h1{font-size:24px;line-height:1.2}
+small,figcaption{color:#48655d}fieldset{border:none;padding:0;margin:15px 0}
+legend,b{font-weight:650}button,input,textarea,select{font:inherit;padding:11px;border:1px solid #adcac1;border-radius:10px;max-width:100%}
+input:not([type=radio]),textarea,button,select{width:100%}label{display:block;margin-top:8px}
+fieldset label{border:1px solid #dfe6e2;border-radius:10px;padding:11px;cursor:pointer}
+fieldset label:has(:checked){background:#e0f3e9;border-color:#137155}input{accent-color:#137155}
+button{background:#12634e;color:white;cursor:pointer;margin-top:14px}button:disabled{opacity:.5}
+[role=alert]{color:#973f1c}a{color:inherit} [hidden]{display:none}
+@media(max-width:800px){main{grid-template-columns:1fr}figure{position:static}img{height:36vh}}
+</style>
+<header><strong>LibraryStroll · Независимая оценка</strong><a href="export" download="labels.json">Скачать ответы ↓</a></header>
+<main><figure><a target="_blank" rel="noopener" id="full"><img id="photo" alt="Оцениваемая работа"></a>
+<figcaption>Открыть оригинал в новой вкладке ↗</figcaption><p id="credit"></p></figure>
+<form><small id="counter"></small><progress></progress><h1 id="query"></h1><p id="required"></p>
+<label>Псевдоним <input name="alias" pattern="[A-Za-z0-9_-]{2,24}" placeholder="Например, reviewer01" required></label>
+<fieldset><legend>Ваша оценка</legend><div id="grades"></div></fieldset>
+<label id="conditions">Все обязательные условия выполнены?
+<select name="condition"><option value="unknown">Нет уверенности</option><option value="yes">Да</option><option value="no">Нет</option></select></label>
+<label>Основание или причина сомнения<textarea name="reason" maxlength="400" rows="2"></textarea></label>
+<button disabled>Сохранить и продолжить →</button><p role="alert"></p>
+<small>Ответ фиксируется сразу. Для перерыва закройте вкладку. Порядок и ответы сохранятся локально.</small></form>
+</main><script>
+const el=s=>document.querySelector(s), form=el('form'), img=el('img'), button=el('button')
+let task
+async function next(){
+    const state=await (await fetch('next')).json()
+    task=state.task
+    if(!task){el('main').textContent='Очередь завершена. Скачайте ответы по ссылке выше.';return}
+    form.reset()
+    el('[role=alert]').textContent=''
+    el('#counter').textContent='Оценщик '+state.role+' · Готово '+state.done+' из '+state.total
+    el('progress').max=state.total;el('progress').value=state.done
+    el('#query').textContent=task.query;el('#required').textContent=task.required
+    el('#credit').textContent=task.credit?'Поле каталога · '+task.credit:''
+    form.elements.alias.value=state.alias||'';form.elements.alias.readOnly=!!state.alias
+    el('#conditions').hidden=task.kind==='lake'
+    const options=task.kind==='lake'?[['visible','Люди видны'],['absent','Людей не видно'],['unsure','Невозможно определить']]:
+        [['2','2 · Полностью подходит'],['1','1 · Частично подходит'],['0','0 · Не подходит'],['unsure','Не уверен']]
+    el('#grades').innerHTML=options.map(([v,s])=>'<label><input required type="radio" name="grade" value="'+v+'"> '+s+'</label>').join('')
+    button.disabled=true
+    img.onload=()=>button.disabled=false
+    img.onerror=()=>el('[role=alert]').textContent='Не удалось подтвердить ревизию или доступ. Не ставьте оценку.'
+    img.src=el('#full').href='image/'+task.key
+    scrollTo(0,0)
+}
+form.onsubmit=async event=>{
+    event.preventDefault()
+    const data=Object.fromEntries(new FormData(form)); data.key=task.key
+    if(task.kind==='lake')data.condition=({visible:'no',absent:'yes',unsure:'unknown'})[data.grade]
+    else if(data.grade!=='unsure')data.grade=Number(data.grade)
+    button.disabled=true
+    try{
+        const r=await fetch('save',{method:'POST',body:JSON.stringify(data)})
+        if(!r.ok)throw Error(await r.json())
+        await next()
+    }catch(e){el('[role=alert]').textContent=e.message;button.disabled=false}
+}
+next()
+</script></html>
