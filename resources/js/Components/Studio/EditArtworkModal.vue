@@ -2,6 +2,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import axios from 'axios'
+import ArtworkSuggestions from './ArtworkSuggestions.vue'
 import TagInput from '@/Components/Tags/TagInput.vue'
 
 const props = defineProps({
@@ -11,6 +12,8 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'close'])
 
 const dialogRef = ref(null)
+const saving = ref(false)
+const saveError = ref('')
 const title = ref('')
 const description = ref('')
 const is_private = ref(false)
@@ -41,6 +44,7 @@ watch(
     () => props.open,
     (v) => {
         if (v && props.artwork) {
+            saveError.value = ''
             title.value = props.artwork.title || ''
             description.value = props.artwork.description || ''
             is_adult.value = props.artwork.is_adult
@@ -75,38 +79,33 @@ function onFile(e) {
     preview.value = f.type.startsWith('image') ? URL.createObjectURL(f) : ''
 }
 
-async function save() {
-    if (!canSave.value) return
-    const { data } = await axios.patch(`/studio/artworks/${props.artwork.id}`, {
-        title: title.value,
-        description: description.value,
-        is_private: is_private.value,
-        is_adult: is_adult.value,
-        has_ai: has_ai.value,
-        allow_download: allow_download.value,
-        allow_comments: allow_comments.value,
-        tags: tags.value
-    })
-    Object.assign(props.artwork, data.artwork)
-    if (file.value && !props.artwork.is_published) {
-        const fd = new FormData()
-        fd.append('file', file.value)
-        fd.append('draftId', props.artwork.id)
-        await axios.post('/studio/upload-file', fd)
-    }
-    emit('saved')
-    emit('close')
-}
-
-async function publish() {
-    if (!canSave.value) return
+async function save(publishAfter = false) {
+    if (!canSave.value || saving.value) return
+    saving.value = true
+    saveError.value = ''
+    const work = props.artwork
     try {
-        await axios.post(`/studio/publish/${props.artwork.id}`)
+        const { data } = await axios.patch(`/studio/artworks/${work.id}`, {
+            title: title.value, description: description.value, is_private: is_private.value,
+            is_adult: is_adult.value, has_ai: has_ai.value, allow_download: allow_download.value,
+            allow_comments: allow_comments.value, tags: tags.value, edit_revision: work.edit_revision,
+            ...(!work.is_published ? { draft_only: true, draft_version: work.draft_version } : {}),
+        })
+        let version = data.artwork.draft_version
+        if (file.value && !work.is_published) {
+            const fd = new FormData()
+            fd.append('file', file.value)
+            fd.append('draftId', work.id)
+            fd.append('draft_version', version)
+            const uploaded = await axios.post('/studio/upload-file', fd)
+            version = uploaded.data.artwork.draft_version
+        }
+        if (publishAfter === true) await axios.post('/studio/publish/' + work.id, { draft_version: version })
         emit('saved')
         emit('close')
     } catch (e) {
-        window.$toast?.error(e.response?.data?.error || 'Ошибка публикации')
-    }
+        saveError.value = e.response?.data?.error || e.response?.data?.message || 'Проверьте соединение и повторите сохранение.'
+    } finally { saving.value = false }
 }
 
 function onBgClick(e) {
@@ -212,6 +211,10 @@ function onBgClick(e) {
                         <span class="label-text">Комментарии</span>
                     </label>
                 </div>
+                <ArtworkSuggestions v-if="open && artwork.can_suggest && artwork.type === 'image'" :key="artwork.id"
+                    :id="artwork.id" :version="artwork.draft_version" :revision="artwork.edit_revision"
+                    :tags="tags" :description="description" :disabled="!!file || saving"
+                    @apply="values => { description = values.description; tags = values.tags }" />
                 <TagInput
                     :initial-tags="tags"
                     :suggestions="suggestions"
@@ -219,14 +222,15 @@ function onBgClick(e) {
                     @search="searchTags"
                 />
             </div>
-            <div class="flex justify-end gap-2 pt-4" v-if="props.artwork">
+            <p v-if="saveError" role="alert" class="text-error">{{ saveError }}</p>
+            <div class="flex flex-wrap justify-end gap-2 pt-4" v-if="props.artwork">
                 <button class="btn" @click="emit('close')">Отмена</button>
-                <button class="btn btn-primary" :disabled="!canSave" @click="save">Сохранить</button>
+                <button class="btn btn-primary" :disabled="!canSave || saving" @click="save()">Сохранить</button>
                 <button
                     v-if="!props.artwork.is_published"
                     class="btn btn-success"
-                    :disabled="!canSave"
-                    @click="publish"
+                    :disabled="!canSave || saving"
+                    @click="save(true)"
                 >
                     Опубликовать
                 </button>

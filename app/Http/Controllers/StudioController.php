@@ -116,6 +116,20 @@ class StudioController extends Controller
         return response()->json(['message' => 'Работа обновлена', 'artwork' => $artwork]);
     }
 
+    public function suggestions(Request $request, int $artwork, \App\Services\ArtworkSuggestions $suggestions)
+    {
+        $work = Artwork::where('user_id', $request->user()->id)->with(['media', 'tags', 'aiMetadata'])->findOrFail($artwork);
+        $this->authorize('update', $work);
+        if (! $work->is_published) {
+            $work->checkDraftVersion($request->integer('draft_version', -1));
+        }
+        if ($request->filled('revision')) {
+            abort_unless($request->input('revision') === $suggestions::revision($work), 409, 'Работа изменилась в другой вкладке.');
+        }
+
+        return response()->json($suggestions->forAuthor($work))->header('Cache-Control', 'private, no-store');
+    }
+
     public function updateArtwork(
         UpdateArtworkRequest $request,
         $artwork,
@@ -242,6 +256,9 @@ class StudioController extends Controller
                         .($tags->count()>2 ? ' +' . ($tags->count()-2) : ''),
                     'thumb_url'     => $a->thumb_url,
                     'original_url'     => $a->original_url,
+                    'edit_revision'    => \App\Services\ArtworkSuggestions::revision($a),
+                    'draft_version'    => (int) $a->draft_version,
+                    'can_suggest'      => $a->user_id === Auth::id(),
                     'updated_date'     => $a->updated_at,
                 ];
             });

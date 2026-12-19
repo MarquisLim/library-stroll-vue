@@ -124,6 +124,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
             Route::post('/upload-file', [StudioController::class, 'uploadFile'])->name('uploadFile');
             Route::post('/update-draft/{id}', [StudioController::class, 'updateDraft'])->name('updateDraft');
             Route::post('/publish/{id}', [StudioController::class, 'publish'])->name('publish');
+            Route::post('/artworks/{artwork}/suggestions', [StudioController::class, 'suggestions'])
+                ->whereNumber('artwork')->middleware('throttle:10,1')->name('artworks.suggestions');
             Route::patch('/artworks/{artwork}', [StudioController::class, 'updateArtwork'])->name('artworks.update');
             Route::delete('/draft/{id}', [StudioController::class, 'destroyDraft'])->name('destroyDraft');
             Route::delete('/artworks/{artwork}', [StudioController::class, 'destroyArtwork'])->name('artworks.destroy');

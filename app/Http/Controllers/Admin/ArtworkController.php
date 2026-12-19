@@ -48,6 +48,9 @@ class ArtworkController extends Controller
                 'ai_status'     => $a->aiMetadata?->status,
                 'ai_processed_at' => $a->aiMetadata?->processed_at?->toISOString(),
                 'ai_indexed_at' => $a->aiMetadata?->indexed_at?->toISOString(),
+                'edit_revision' => \App\Services\ArtworkSuggestions::revision($a),
+                'draft_version' => (int) $a->draft_version,
+                'can_suggest' => $a->user_id === $r->user()->id,
                 'updated_date' => $a->updated_at,
             ]);
 

@@ -344,6 +344,7 @@ onMounted(() => {
                 <section aria-label="Редактор работы" class="ui-panel min-w-0 w-full p-5 sm:p-7 flex-1 relative">
                     <StudioDraftForm
                         :selectedDraftId="selectedDraftId"
+                        :draftVersion="versionFor(selectedDraftId)"
                         :validateFile="validateFile"
                         :previewUrl="previewUrl"
                         :fileType="fileType"

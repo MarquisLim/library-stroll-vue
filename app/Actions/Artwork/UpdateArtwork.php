@@ -15,6 +15,10 @@ class UpdateArtwork
     {
         return DB::transaction(function () use ($artwork, $actor, $data) {
             $artwork = Artwork::withoutGlobalScopes()->lockForUpdate()->findOrFail($artwork->id);
+            if (isset($data['edit_revision'])) {
+                abort_unless(\App\Services\ArtworkSuggestions::revision($artwork) === $data['edit_revision'],
+                    409, 'Текст или файл изменились. Скопируйте свои правки перед обновлением страницы.');
+            }
             if (($data['draft_only'] ?? false) || isset($data['draft_version'])) {
                 $artwork->checkDraftVersion($data['draft_version'] ?? null);
             }
@@ -32,6 +36,7 @@ class UpdateArtwork
             ];
 
             $artwork->fill(collect($data)->only($fields)->all());
+            $reindex = $artwork->isDirty(['title', 'description', 'has_ai']);
             $artwork->save();
 
             if (array_key_exists('tags', $data)) {
@@ -42,7 +47,8 @@ class UpdateArtwork
                     ->map(fn ($name) => Tag::firstOrCreate(['name' => $name])->id)
                     ->all();
 
-                $artwork->tags()->sync($tagIds);
+                $changes = $artwork->tags()->sync($tagIds);
+                $reindex = $reindex || $changes['attached'] || $changes['detached'];
             }
 
             if (array_key_exists('collections', $data)) {
@@ -51,29 +57,15 @@ class UpdateArtwork
 
             $artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', $actor->id)]);
 
-            $this->maybeDispatchReindex($artwork, $data);
+            if ($reindex && $artwork->is_published && config('ai.enabled') && config('ai.auto_reindex_on_update')
+                && ! $artwork->wasChanged('is_private')) {
+                app(ArtworkIndexVisibility::class)->indexAfterCommit($artwork);
+            }
+            if (isset($data['edit_revision'])) {
+                $artwork->setAttribute('edit_revision', \App\Services\ArtworkSuggestions::revision($artwork));
+            }
 
             return $artwork;
         });
-    }
-
-    private function maybeDispatchReindex(Artwork $artwork, array $data): void
-    {
-        if (! config('ai.enabled') || ! config('ai.auto_reindex_on_update')) {
-            return;
-        }
-
-        if (! $artwork->is_published) {
-            return;
-        }
-
-        $relevantKeys = ['title', 'description', 'tags', 'has_ai'];
-        $hasRelevantChange = collect($relevantKeys)->contains(fn ($key) => array_key_exists($key, $data));
-
-        if (! $hasRelevantChange) {
-            return;
-        }
-
-        app(ArtworkIndexVisibility::class)->indexAfterCommit($artwork);
     }
 }

@@ -1,9 +1,11 @@
 <script setup>
 import { ref } from 'vue'
+import ArtworkSuggestions from './ArtworkSuggestions.vue'
 import TagInput from '@/Components/Tags/TagInput.vue'
 
 const props = defineProps({
     selectedDraftId: Number,
+    draftVersion: Number,
     previewUrl: String,
     fileType: String,
     title: String,
@@ -118,6 +120,9 @@ defineExpose({ fileInput })
                 <label class="block text-sm font-semibold">История работы
                     <textarea :value="description" @input="emitUpdateDescription($event.target.value)" placeholder="Расскажите об идее, настроении или процессе создания…" rows="4" class="textarea mt-2 w-full" :disabled="!previewUrl" />
                 </label>
+                <ArtworkSuggestions v-if="selectedDraftId && previewUrl && fileType !== 'video'" :key="selectedDraftId"
+                    :id="selectedDraftId" :version="draftVersion" :description="description" :tags="tags"
+                    :disabled="!!(locked || isDirty || isSaving)" @apply="values => { emitUpdateDescription(values.description); emitTagsUpdated(values.tags) }" />
                 <div><p class="mb-2 text-sm font-semibold">Теги</p><TagInput :key="selectedDraftId" :initial-tags="tags" :suggestions="tagSuggestions" @tagsUpdated="emitTagsUpdated" @search="emitSearchTags" :class="!previewUrl ? 'opacity-50 pointer-events-none' : ''" /></div>
                 <div><p class="mb-3 text-sm font-semibold">Публикация и доступ</p>
                     <div class="space-y-2">
