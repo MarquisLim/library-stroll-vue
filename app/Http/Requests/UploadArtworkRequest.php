@@ -12,6 +12,7 @@ class UploadArtworkRequest extends FormRequest
     {
         return [
             'file'    => 'required|file|max:20480|mimes:jpg,jpeg,png,gif,mp4,mov,avi,webm',
+            'draft_version' => 'sometimes|integer|min:0',
             'draftId' => 'nullable|integer|exists:artworks,id,user_id,'.auth()->id(),
         ];
     }

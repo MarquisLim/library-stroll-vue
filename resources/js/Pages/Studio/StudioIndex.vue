@@ -1,6 +1,6 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
-import { usePage, Head } from '@inertiajs/vue3'
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { usePage, Head, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { useDraftSaves } from '@/composables/useDraftSaves'
 
@@ -51,16 +51,40 @@ const fileType = ref(null)
 
 // file upload state
 const tempFile = ref(null)
-const isUploading = ref(false)
+const uploadTarget = ref(null)
+const isUploading = computed(() => uploadTarget.value !== null)
+const replacing = computed(() => isUploading.value && uploadTarget.value === selectedDraftId.value)
+const deleting = ref(null)
 const uploadProgress = ref(0)
 
-const { schedule, flush, discard, isSaving, isDirty, failed, payloadFor } = useDraftSaves(selectedDraftId, updateDraftInLocal)
+const versionFor = id => drafts.value.find(d => d.id === id)?.draft_version ?? 0
+const { schedule, flush, flushAll, discard, isSaving, isDirty, failed, payloadFor,
+    publish, publishing, busy, pending, error: saveError } = useDraftSaves(selectedDraftId, updateDraftInLocal, versionFor)
+const locked = computed(() => publishing.value || replacing.value || (deleting.value && deleting.value === selectedDraftId.value))
+const hasPending = () => pending.value || isUploading.value || deleting.value
+function preventUnload(event) {
+    if (!hasPending()) return
+    event.preventDefault()
+    event.returnValue = ''
+}
+const stopVisit = router.on('before', event => {
+    if (!hasPending()) return
+    if (!window.confirm('Есть незавершённые изменения. Уйти со страницы? Выберите «Отмена», чтобы остаться и сохранить текст.')) {
+        event.preventDefault()
+        flushAll()
+    }
+})
+onMounted(() => window.addEventListener('beforeunload', preventUnload))
+onBeforeUnmount(() => {
+    stopVisit()
+    window.removeEventListener('beforeunload', preventUnload)
+})
 const deleteId = ref(null)
 let hydrating = false
 
 // Capture values synchronously, before a different draft can populate the form.
 watch([title, description, is_adult, has_ai, is_private, allow_download, allow_comments, tags, selectedCollections], () => {
-    if (hydrating || !selectedDraftId.value) return
+    if (hydrating || !selectedDraftId.value || locked.value) return
     schedule(selectedDraftId.value, {
         title: title.value, description: description.value,
         is_adult: is_adult.value, has_ai: has_ai.value, is_private: is_private.value,
@@ -71,6 +95,7 @@ watch([title, description, is_adult, has_ai, is_private, allow_download, allow_c
 
 // helper to update local drafts array
 function updateDraftInLocal(artwork) {
+    if (artwork.is_published || busy(artwork.id)) return
     const idx = drafts.value.findIndex(d => d.id === artwork.id)
     if (idx > -1) drafts.value.splice(idx, 1, artwork)
     else drafts.value.push(artwork)
@@ -124,8 +149,9 @@ function onFileChangeCreate(e) {
     if (validateFile(file)) tempFile.value = file
 }
 async function createArtFromFile() {
-    if (!tempFile.value) return
-    isUploading.value = true
+    if (!tempFile.value || isUploading.value) return
+    const previous = selectedDraftId.value
+    uploadTarget.value = 'new'
     uploadProgress.value = 0
     const formData = new FormData()
     formData.append('file', tempFile.value)
@@ -135,13 +161,13 @@ async function createArtFromFile() {
         })
         artworkStore.notify(res.data.message)
         updateDraftInLocal(res.data.artwork)
-        selectDraft(res.data.artwork.id)
+        if (selectedDraftId.value === previous) selectDraft(res.data.artwork.id)
         showCreateModal.value = false
         tempFile.value = null
     } catch (err) {
-        artworkStore.notify('Ошибка загрузки файла', 'error')
+        artworkStore.notify(err.response?.data?.message || 'Ошибка загрузки файла', 'error')
     } finally {
-        isUploading.value = false
+        uploadTarget.value = null
         uploadProgress.value = 0
     }
 }
@@ -150,40 +176,58 @@ async function createArtFromFile() {
 async function destroyDraft() {
     confirmingDraftDeletion.value = false
     const id = deleteId.value
+    if (busy(id) || uploadTarget.value === id || deleting.value) return
+    if (payloadFor(id)) {
+        await flush(id)
+        if (payloadFor(id) || busy(id)) return
+    }
+    deleting.value = id
     try {
-        const res = await axios.delete('/studio/artworks/' + id)
+        const res = await axios.delete('/studio/draft/' + id, { data: { draft_version: versionFor(id) } })
         discard(id)
         artworkStore.notify(res.data.message)
         drafts.value = drafts.value.filter(d => d.id !== id)
         if (selectedDraftId.value === id) resetFields()
     } catch (err) {
-        artworkStore.notify('Ошибка удаления', 'error')
+        artworkStore.notify(err.response?.data?.message || 'Ошибка удаления', 'error')
+    } finally {
+        deleting.value = null
     }
 }
 
 // publish draft
 async function publishDraft() {
     const id = selectedDraftId.value
-    if (!id || isDirty.value || isUploading.value) return
+    if (!id || isDirty.value || locked.value) return
     try {
-        const res = await axios.post('/studio/publish/' + id)
-        artworkStore.notify(res.data.message)
+        if (!await publish(id)) return
+        artworkStore.notify('Работа опубликована')
         drafts.value = drafts.value.filter(d => d.id !== id)
         if (selectedDraftId.value === id) resetFields()
     } catch (err) {
-        artworkStore.notify(err.response?.data.error || 'Ошибка публикации', 'error')
+        artworkStore.notify(err.response?.data?.error || err.response?.data?.message || 'Ошибка публикации', 'error')
     }
 }
 
 // upload file to existing draft
 async function uploadFile(file) {
-    if (!validateFile(file)) return
-    isUploading.value = true
+    if (isUploading.value || locked.value || !validateFile(file)) return
+    const id = selectedDraftId.value
+    if (id && payloadFor(id)) {
+        await flush(id)
+        if (payloadFor(id) || busy(id) || isUploading.value || selectedDraftId.value !== id) {
+            artworkStore.notify('Завершите сохранение текста и повторите загрузку.', 'info')
+            return
+        }
+    }
+    uploadTarget.value = id ?? 'new'
     uploadProgress.value = 0
     const formData = new FormData()
     formData.append('file', file)
-    const id = selectedDraftId.value
-    if (id) formData.append('draftId', id)
+    if (id) {
+        formData.append('draftId', id)
+        formData.append('draft_version', versionFor(id))
+    }
     try {
         const res = await axios.post('/studio/upload-file', formData, {
             onUploadProgress: ev => (uploadProgress.value = Math.round(ev.loaded / ev.total * 100))
@@ -192,9 +236,9 @@ async function uploadFile(file) {
         updateDraftInLocal(res.data.artwork)
         if (selectedDraftId.value === id) selectDraft(res.data.artwork.id)
     } catch (err) {
-        artworkStore.notify('Ошибка загрузки файла', 'error')
+        artworkStore.notify(err.response?.data?.message || 'Ошибка загрузки файла', 'error')
     } finally {
-        isUploading.value = false
+        uploadTarget.value = null
         uploadProgress.value = 0
     }
 }
@@ -291,7 +335,7 @@ onMounted(() => {
                         :drafts="drafts"
                         :selected-draft-id="selectedDraftId"
                         @selectDraft="selectDraft"
-                        @confirmDeleteDraft="id => { deleteId = id; confirmingDraftDeletion = true }"
+                        @confirmDeleteDraft="id => { if (!busy(id) && uploadTarget !== id) { deleteId = id; confirmingDraftDeletion = true } }"
                         @reorderDrafts="reorderDrafts"
                     />
                 </aside>
@@ -314,7 +358,10 @@ onMounted(() => {
                         :tagSuggestions="tagSuggestions"
                         :collectionSuggestions="collectionSuggestions"
                         :collections="collections"
-                        :isUploading="isUploading"
+                        :isUploading="replacing"
+                        :locked="!!locked"
+                        :publishing="publishing"
+                        :saveError="saveError"
                         :uploadProgress="uploadProgress"
                         :errorMessages="errorMessages"
                         :isDirty="isDirty"
@@ -355,8 +402,8 @@ onMounted(() => {
                                   :value="uploadProgress" max="100" />
                     </div>
                     <div class="modal-action">
-                        <button class="btn" @click="showCreateModal = false">Отмена</button>
-                        <button class="btn btn-primary" @click="createArtFromFile" :disabled="!tempFile">
+                        <button class="btn" @click="showCreateModal = false" :disabled="isUploading">Отмена</button>
+                        <button class="btn btn-primary" @click="createArtFromFile" :disabled="!tempFile || isUploading">
                             Создать
                         </button>
                     </div>

@@ -14,7 +14,7 @@ const defaults = { category: 'all', ai: '', tag: '', sort: 'popular', q: '', tab
 const query = ref(props.filters.q)
 const topicSearch = ref('')
 const grid = ref()
-const { targetPage, remember, restore, refreshFirstPage } = useGalleryPosition(grid)
+const { targetPage, remember, restore, progress, refreshFirstPage } = useGalleryPosition(grid)
 // Inertia can replay the first page from history after access or memberships change.
 const items = ref(refreshFirstPage ? [] : [...props.artworks])
 useArtworkActions().setCollections(props.collections)
@@ -84,7 +84,7 @@ const loadUrl = computed(() => '/gallery/load-more?' + new URLSearchParams(param
         <div ref="grid" class="gallery-results mx-auto max-w-screen-2xl sm:px-4" @click.capture="remember">
             <MasonryGrid v-if="items.length || refreshFirstPage" :items="items" :start-page="refreshFirstPage ? 0 : 1"
                          :target-page="targetPage" :has-more="refreshFirstPage || hasMore"
-                         :load-more-url="loadUrl" @update:items="items = $event" @ready="restore">
+                         :load-more-url="loadUrl" @update:items="items = $event" @ready="restore" @progress="progress">
                 <template #default="{ item }"><ArtworkCard :art="item" /></template>
             </MasonryGrid>
             <div v-else class="mx-4 py-20 text-center">

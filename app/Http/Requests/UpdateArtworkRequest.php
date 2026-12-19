@@ -15,6 +15,8 @@ class UpdateArtworkRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'draft_only' => ['sometimes', 'boolean'],
+            'draft_version' => ['sometimes', 'integer', 'min:0'],
             'title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'is_adult' => ['sometimes', 'boolean'],

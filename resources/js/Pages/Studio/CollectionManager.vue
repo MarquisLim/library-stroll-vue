@@ -3,7 +3,7 @@ import WorkspaceHeader from '@/Components/Workspace/WorkspaceHeader.vue'
 import WorkspaceEmptyState from '@/Components/Workspace/WorkspaceEmptyState.vue'
 import WorkspacePagination from '@/Components/Workspace/WorkspacePagination.vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import {ref, watch, computed, defineComponent, h} from 'vue'
+import {ref, computed, defineComponent, h} from 'vue'
 import DashboardLayout from '@/Layouts/DashboardLayout.vue'
 
 import CreateCollectionModal from '@/Components/Collections/CreateCollectionModal.vue'
@@ -11,7 +11,9 @@ import EditModal   from '@/Components/Collections/EditCollectionModal.vue'
 import DeleteModal from '@/Components/Collections/ConfirmDeleteModal.vue'
 import axios from "axios";
 
+import { useListReturn } from '@/composables/useListReturn'
 defineOptions({ layout: DashboardLayout })
+const rememberRow = useListReturn()
 
 // -------- props --------
 const props = defineProps({
@@ -39,9 +41,8 @@ function fetch(page = 1) {
         search    : search.value || undefined,
         sort      : sort.value,
         dir       : dir.value,
-    }, { preserveState:true, preserveScroll:true, replace:true })
+    }, { preserveState: false, preserveScroll:true, })
 }
-watch(visibility, () => fetch())
 
 function toggle(col) {
     if (sort.value === col) {
@@ -79,16 +80,16 @@ const saved   = () => fetch(props.collections.current_page)
 <template>
     <Head title="Коллекции"/>
 
-    <div class="workspace-page">
+    <div class="workspace-page" @click.capture="rememberRow">
 
         <!-- Заголовок -->
         <WorkspaceHeader eyebrow="Ваша студия" title="Коллекции" :count="props.collections.total" description="Личные подборки, любимые работы и идеи, к которым хочется вернуться."><template #actions><button class="btn btn-primary" @click="createOpen = true"><i class="mdi mdi-folder-plus-outline" /> Создать коллекцию</button></template></WorkspaceHeader>
 
         <!-- Фильтры -->
-        <section class="workspace-toolbar sm:grid-cols-3">
+        <section class="workspace-toolbar sm:grid-cols-2 xl:grid-cols-4">
             <div>
                 <label class="label"><span class="label-text text-sm">Доступ</span></label>
-                <select v-model="visibility" class="select select-bordered w-full">
+                <select aria-label="Доступ" v-model="visibility" @change="fetch()" class="select select-bordered w-full">
                     <option value="all">Все</option>
                     <option value="public">Публичные</option>
                     <option value="private">Приватные</option>
@@ -98,7 +99,7 @@ const saved   = () => fetch(props.collections.current_page)
             <div class="sm:col-span-2">
                 <label class="label"><span class="label-text text-sm">Поиск</span></label>
                 <div class="relative">
-                    <input v-model="search"
+                    <input v-model="search" aria-label="Поиск по названию"
                            @keyup.enter="fetch()"
                            placeholder="Название…"
                            class="input input-bordered w-full pr-10" />
@@ -108,9 +109,22 @@ const saved   = () => fetch(props.collections.current_page)
                     </button>
                 </div>
             </div>
+            <div class="min-w-0 sm:col-span-2">
+                <span class="label text-sm">Сортировка</span>
+                <span class="flex gap-2">
+                    <select v-model="sort" aria-label="Сортировка" class="select select-bordered min-w-0 flex-1" @change="fetch()">
+                        <option value="created">По дате создания</option>
+                        <option value="updated">По обновлению</option>
+                        <option value="items">По числу работ</option>
+                    </select>
+                    <button class="btn btn-square" :aria-label="dir === 'asc' ? 'Сейчас по возрастанию, изменить' : 'Сейчас по убыванию, изменить'" @click="toggle(sort)">
+                        <i :class="dir === 'asc' ? 'mdi mdi-arrow-up' : 'mdi mdi-arrow-down'" />
+                    </button>
+                </span>
+            </div>
         </section>
         <button v-if="hasActiveFilters"
-                @click="resetFilters"
+                aria-label="Сброс" @click="resetFilters"
                 class="btn btn-sm btn-ghost self-end">
             <i class="mdi mdi-filter-remove-outline mr-1"></i>Сброс
         </button>
@@ -119,7 +133,7 @@ const saved   = () => fetch(props.collections.current_page)
 <!-- Таблица -->
         <div v-if="props.collections.data.length" class="space-y-3 md:hidden">
             <article v-for="collection in props.collections.data" :key="collection.id" class="workspace-mobile-card">
-                <div class="flex items-center gap-3"><img v-if="collection.thumb" :src="collection.thumb" alt="" class="h-14 w-14 rounded-xl object-cover" /><span v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl text-primary"><i class="mdi mdi-folder-multiple-outline" /></span><div class="min-w-0"><Link :href="route('collections.show', collection.id)" class="block font-semibold">{{ collection.name }}</Link><p class="ui-muted mt-1 text-xs">Работ: {{ collection.artworks_count }} · {{ collection.is_private ? 'Приватная' : 'Публичная' }}</p></div></div>
+                <div class="flex items-center gap-3"><img v-if="collection.thumb" :src="collection.thumb" alt="" class="h-14 w-14 rounded-xl object-cover" /><span v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl text-primary"><i class="mdi mdi-folder-multiple-outline" /></span><div class="min-w-0"><Link :data-row="collection.id" :href="route('collections.show', collection.id)" class="block font-semibold">{{ collection.name }}</Link><p class="ui-muted mt-1 text-xs">Работ: {{ collection.artworks_count }} · {{ collection.is_private ? 'Приватная' : 'Публичная' }}</p></div></div>
                 <div class="mt-4 flex justify-end gap-2 border-t border-base-300 pt-3"><button class="btn btn-sm btn-ghost" @click="editCol = collection"><i class="mdi mdi-pencil-outline" /> Изменить</button><button class="btn btn-sm btn-ghost text-error" aria-label="Удалить коллекцию" @click="delCol = collection"><i class="mdi mdi-trash-can-outline" /></button></div>
             </article>
         </div>
@@ -130,13 +144,13 @@ const saved   = () => fetch(props.collections.current_page)
                     <th>#</th>
                     <th>Превью</th>
                     <th class="text-left">Название</th>
-                    <th @click="toggle('items')" class="cursor-pointer text-center">
-                        Работ <i v-if="sort==='items'" :class="dir==='desc' ? 'mdi mdi-chevron-down' : 'mdi mdi-chevron-up'"/>
+                    <th class="text-center" :aria-sort="sort === 'items' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Число работ" @click="toggle('items')">Работ <i v-if="sort==='items'" :class="dir==='desc' ? 'mdi mdi-chevron-down' : 'mdi mdi-chevron-up'"/></button>
                     </th>
                     <th class="text-center">Доступ</th>
-                    <th @click="toggle('updated')" class="text-center cursor-pointer">
-                        Дата обновления
-                        <SortIcon v-if="sort==='updated'" :dir="dir"/>
+                    <th class="text-center" :aria-sort="sort === 'updated' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Дата обновления" @click="toggle('updated')">Дата обновления
+                        <SortIcon v-if="sort==='updated'" :dir="dir"/></button>
                     </th>
                     <th></th>
                 </tr>
@@ -154,7 +168,7 @@ const saved   = () => fetch(props.collections.current_page)
                         </div>
                     </td>
                     <td class="text-left">
-                        <Link :href="route('collections.show', c.id)" class="link">
+                        <Link :data-row="c.id" :href="route('collections.show', c.id)" class="link">
                             {{ c.name }}
                         </Link>
                     </td>

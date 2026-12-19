@@ -47,7 +47,19 @@ final class AssistantAdaptiveUnderstanding
                     if ($precise) {
                         $structure['precise_headwear'] = true;
                     }
-                    return [...$result, 'structure' => $structure, 'canonical' => $wire['canonical'], 'issue' => null];
+                    // Prefer a known source span over a conflicting model translation.
+                    // A conflicting rewrite must not be used for a second dense search.
+                    $canonical = $wire['canonical'];
+                    foreach ($structure['objects'] as &$object) {
+                        $forms = AssistantConstraintTerms::forms('object', $object['name']);
+                        if (count($forms) > 1 && ! in_array($object['concept'], $forms, true)) {
+                            $object['concept'] = $forms[0];
+                            $canonical = null;
+                        }
+                    }
+                    unset($object);
+
+                    return [...$result, 'structure' => $structure, 'canonical' => $canonical, 'issue' => null];
                 }
             }
             $result['issue'] = $issue;

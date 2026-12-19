@@ -23,7 +23,7 @@ final class AssistantCatalogSearch
 
     public function parse(string $query): ?array
     {
-        $text = trim(AssistantQueryRules::content($query), " \t.!?…");
+        $text = mb_trim(AssistantQueryRules::content($query), " \t.!?…");
         $roles = '(?<role>автор(?:а|у|ом)?|художник(?:а|у|ом)?|artist|author|creator|by|куратор(?:а|у|ом)?|пользовател(?:ь|я|ю|ем)|curator|user|posted by|published by)';
         if (preg_match('~\A(?:(?<visual>.+?)\s+(?:среди работ|among (?:the )?works(?: of)?)\s+)?(?:работ\pL*\s+|(?:art)?works?\s+(?:of\s+)?)?'.$roles.'\s+(?<name>'.self::PERSON.')\z~iu', $text, $match)) {
             $kind = preg_match('~\A(?:куратор|пользовател|curator|user|posted|published)~iu', $match['role']) ? 'curator' : 'artist';
@@ -58,7 +58,7 @@ final class AssistantCatalogSearch
 
     private function filter(string $kind, string $value, string $visual = ''): ?array
     {
-        $value = trim($value, " \t«»“”\"");
+        $value = mb_trim($value, " \t«»„“”\"");
 
         return $value === '' ? null : ['kind' => $kind, 'value' => $value, 'visual' => trim($visual)];
     }

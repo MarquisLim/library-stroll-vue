@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Artwork\DeleteArtwork;
+use App\Actions\Artwork\ReplaceMedia;
 use App\Actions\Artwork\UpdateArtwork;
 use App\Http\Requests\UploadArtworkRequest;
 use App\Http\Requests\UpdateArtworkRequest;
@@ -60,40 +61,43 @@ class StudioController extends Controller
     }
 
     /* --- Загрузка файла --- */
-    public function uploadFile(UploadArtworkRequest $request)
+    public function uploadFile(UploadArtworkRequest $request, ReplaceMedia $replacement)
     {
-        if ($request->filled('draftId')) {
-            $artwork = Artwork::where('user_id', $request->user()->id)
-                ->findOrFail($request->integer('draftId'));
-            $this->authorize('update', $artwork);
-            abort_if($artwork->is_published, 422, 'Медиа опубликованной работы нельзя заменить этим маршрутом');
-        } else {
-            $artwork = Artwork::create([
-                'user_id' => $request->user()->id,
-                'is_published' => false,
-                'allow_comments' => true,
-            ]);
-        }
+        $artwork = DB::transaction(function () use ($request, $replacement) {
+            if ($request->filled('draftId')) {
+                $artwork = Artwork::where('user_id', $request->user()->id)
+                    ->lockForUpdate()->findOrFail($request->integer('draftId'));
+                $this->authorize('update', $artwork);
+                abort_if($artwork->is_published, 422, 'Медиа опубликованной работы нельзя заменить этим маршрутом');
+                $artwork->checkDraftVersion($request->validated('draft_version'));
+            } else {
+                $artwork = Artwork::create([
+                    'user_id' => $request->user()->id,
+                    'is_published' => false,
+                    'allow_comments' => true,
+                ]);
+            }
 
-        $artwork->clearMediaCollection('artworks');
-        $artwork->clearMediaCollection('preview');
+            $file = $request->file('file');
+            $artwork->type = explode('/', $file->getMimeType())[0];
+            $artwork->draft_version = (int) $artwork->draft_version + 1;
+            $artwork->save();
+            try {
+                $media = $replacement->handle($artwork, $file);
+            } catch (\Throwable $error) {
+                report($error);
+                abort(503, 'Не удалось записать файл. Повторите загрузку.');
+            }
+            if ($artwork->type === 'video') {
+                ProcessVideoPreviewJob::dispatch($media)->afterCommit();
+            }
 
-        $media = $artwork
-            ->addMedia($request->file('file'))
-            ->usingFileName(Str::random(10).'.'.$request->file('file')->getClientOriginalExtension())
-            ->toMediaCollection('artworks');
-
-        $artwork->type = explode('/', $media->mime_type)[0];
-        $artwork->save();
-
-        /* --- Условие для превью видео --- */
-        if ($artwork->type === 'video') {
-            ProcessVideoPreviewJob::dispatch($media);
-        }
+            return $artwork;
+        });
 
         return response()->json([
-            'message'=>'Файл загружен',
-            'artwork'=>$artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())])->append(['thumb_url','preview_url','video_duration_formatted']),
+            'message' => 'Файл загружен',
+            'artwork' => $artwork->load(['media', 'tags', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())]),
         ]);
     }
 
@@ -130,11 +134,18 @@ class StudioController extends Controller
     {
         $user = Auth::user();
 
-        return DB::transaction(function () use ($user, $id) {
+        $version = $request->validate(['draft_version' => 'sometimes|integer|min:0'])['draft_version'] ?? null;
+
+        return DB::transaction(function () use ($user, $id, $version) {
             $art = Artwork::when(! $user->hasAnyRole(['Admin', 'SuperAdmin']), function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })->lockForUpdate()->findOrFail($id);
             $this->authorize('update', $art);
+
+            if ($art->is_published) {
+                return response()->json(['message' => 'Работа уже опубликована']);
+            }
+            $art->checkDraftVersion($version);
 
             if (! $art->getFirstMediaUrl('artworks')) {
                 return response()->json(['error' => 'Сначала загрузите файл'], 422);
@@ -151,11 +162,12 @@ class StudioController extends Controller
     }
 
     /* --- Удаление черновика --- */
-    public function destroyDraft($id, DeleteArtwork $deleteArtwork)
+    public function destroyDraft(Request $request, $id, DeleteArtwork $deleteArtwork)
     {
         $artwork = $this->findManageableArtwork($id, Auth::user());
         $this->authorize('delete', $artwork);
-        $deleteArtwork->handle($artwork);
+        $version = $request->validate(['draft_version' => 'sometimes|integer|min:0'])['draft_version'] ?? null;
+        $deleteArtwork->handle($artwork, draftOnly: true, version: $version);
 
         return response()->json(['message' => 'Работа удалена']);
     }
@@ -203,34 +215,8 @@ class StudioController extends Controller
         $u  = $r->user();
         $q  = Artwork::where('user_id',$u->id);
 
-        /* ---------- фильтры ---------- */
-        if ($r->status === 'published') $q->where('is_published',true);
-        if ($r->status === 'draft')     $q->where('is_published',false);
+        $filters = \App\Services\ArtworkList::apply($q, $r, 'created');
 
-        /* видимость */
-        if ($r->visibility === 'public')  $q->where('is_private',false);
-        if ($r->visibility === 'private') $q->where('is_private',true);
-
-        /* тип */
-        if ($r->type === 'image' || $r->type === 'video')
-            $q->where('type',$r->type);
-
-        /* поиск */
-        if ($r->filled('search'))
-            $q->where('title','like','%'.$r->search.'%');
-
-        /* ---------- сортировка ---------- */
-        $sort = in_array($r->sort,['views','likes', 'updated']) ? $r->sort : 'created';
-        $dir  = $r->dir === 'asc' ? 'asc' : 'desc';
-
-        match ($sort) {
-            'views'     => $q->orderBy('views_count',$dir),
-            'likes'     => $q->orderBy('likes_count',$dir),
-            'updated'   => $q->orderBy('updated_at',$dir),
-            default => $q->orderBy('created_at',$dir),
-        };
-
-        /* ---------- пагинация ---------- */
         $artworks = $q->with(['media','tags:id,name', 'collections' => fn ($q) => $q->where('collections.user_id', Auth::id())->select('collections.id', 'name')])
             ->withCount('likes')
             ->paginate(20)
@@ -262,8 +248,7 @@ class StudioController extends Controller
 
         return inertia('Studio/Manager', [
             'artworks' => $artworks,
-            'filters'  => $r->only('visibility','type','search','status','sort','dir')
-                + ['visibility'=>'all','type'=>'all','status'=>'all','sort'=>'created','dir'=>'desc'],
+            'filters'  => $filters,
             'collections'=> Collection::where('user_id',$u->id)->orderBy('name')->get(['id','name']),
         ]);
     }
@@ -290,7 +275,7 @@ class StudioController extends Controller
             $query->where('is_private', $visibility === 'private');
         }
 
-        if (!empty($filters['search'])) {
+        if (($filters['search'] ?? '') !== '') {
             $query->where('name', 'like', '%'.$filters['search'].'%');
         }
 
@@ -303,7 +288,7 @@ class StudioController extends Controller
             default   => $query->orderBy('created_at',      $dir),
         };
 
-        $collections = $query
+        $collections = $query->orderBy('collections.id', $dir)
             ->paginate(10)
             ->withQueryString()
             ->through(function ($c) {

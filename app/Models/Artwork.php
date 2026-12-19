@@ -80,6 +80,13 @@ class Artwork extends Model implements HasMedia
         return $this->collections()->where('collections.user_id', Auth::id());
     }
 
+    // Called after lockForUpdate so a concurrent publication cannot slip past the check.
+    public function checkDraftVersion(?int $version): void
+    {
+        abort_if($this->is_published || ($version !== null && $version !== (int) $this->draft_version),
+            409, 'Работа опубликована или изменена в другой вкладке. Скопируйте текст перед обновлением страницы.');
+    }
+
     public function isOwnedBy(?User $user): bool
     {
         return $user !== null && $this->user_id === $user->id;
@@ -227,7 +234,6 @@ class Artwork extends Model implements HasMedia
 
         $this
             ->addMediaCollection('preview')
-            ->singleFile()
             ->useDisk('public');
     }
 

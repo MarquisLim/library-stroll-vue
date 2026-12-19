@@ -11,12 +11,16 @@ use Illuminate\Support\Facades\Log;
 
 class DeleteArtwork
 {
-    public function handle(Artwork $artwork): void
+    public function handle(Artwork $artwork, bool $draftOnly = false, ?int $version = null): void
     {
-        DB::transaction(function () use ($artwork) {
+        DB::transaction(function () use ($artwork, $draftOnly, $version) {
             $artwork = Artwork::withoutGlobalScopes()->lockForUpdate()->find($artwork->id);
             if (! $artwork) {
                 return;
+            }
+
+            if ($draftOnly) {
+                $artwork->checkDraftVersion($version);
             }
 
             $context = [

@@ -52,7 +52,7 @@ final class AssistantSearchTopic
 
     public static function edit(string $query, ?array $topic = null): ?array
     {
-        $text = trim(Str::squish($query), " \t.,!?…");
+        $text = mb_trim(Str::squish($query), " \t.,!?…");
         $removals = [
             'color' => 'любой цвет|цвет не важен|убери(?:те)? условие цвета|any colo[u]?r|remove the colo[u]?r (?:restriction|requirement)|colo[u]?r does not matter',
             'background' => 'любой фон|фон не важен|убери(?:те)? условие фона|any background|remove the background (?:restriction|requirement)|background does not matter',

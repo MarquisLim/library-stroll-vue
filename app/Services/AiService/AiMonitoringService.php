@@ -5,7 +5,6 @@ namespace App\Services\AiService;
 use App\Models\AiProcessingRun;
 use App\Models\Artwork;
 use App\Models\ArtworkAiMetadata;
-use Illuminate\Support\Str;
 
 class AiMonitoringService
 {
@@ -25,7 +24,7 @@ class AiMonitoringService
         } elseif (! empty($filters['status'])) {
             $query->whereHas('aiMetadata', fn ($metadata) => $metadata->where('status', $filters['status']));
         }
-        if ($search = trim($filters['search'] ?? '')) {
+        if (($search = trim($filters['search'] ?? '')) !== '') {
             $query->where(fn ($item) => $item->where('title', 'like', '%'.$search.'%')
                 ->when(ctype_digit($search), fn ($item) => $item->orWhere('artworks.id', (int) $search)));
         }
@@ -45,10 +44,16 @@ class AiMonitoringService
             ];
         });
 
+        $selection = null;
+        if ($id = $filters['selected'] ?? null) {
+            $work = (clone $published)->with('aiMetadata')->find($id);
+            $selection = $work ? ($work->aiMetadata?->status ?? 'missing') : 'unavailable';
+        }
+
         $history = AiProcessingRun::with(['artwork' => fn ($q) => $q->withoutGlobalScopes()])->latest('id')->limit(20)->get()->map(fn ($run) => $this->run($run));
 
         return [
-            'checked_at' => now()->toISOString(), 'enabled' => (bool) config('ai.enabled'), 'stats' => $stats,
+            'selection' => $selection, 'checked_at' => now()->toISOString(), 'enabled' => (bool) config('ai.enabled'), 'stats' => $stats,
             'artworks' => $artworks, 'active_runs' => $running->take(20)->map(fn ($run) => $this->run($run))->values(), 'history' => $history,
             'settings' => ['queue' => config('ai.queue'), 'queue_connection' => config('queue.default'),
                 'queue_driver' => config('queue.connections.'.config('queue.default').'.driver'),
@@ -76,11 +81,13 @@ class AiMonitoringService
         if (! $error) {
             return null;
         }
-        $error = preg_replace('#(https?://)[^\s/@]+:[^\s/@]+@#i', '$1[redacted]@', $error);
-        foreach (array_filter([config('ai.api_key')]) as $secret) {
-            $error = str_replace($secret, '[redacted]', $error);
-        }
-
-        return Str::limit($error, 500);
+        // Never return fragments of upstream exceptions, paths, tokens or prompts.
+        return match (true) {
+            (bool) preg_match('/timeout|timed out|cURL error 28/i', $error) => 'Истекло время ожидания ответа.',
+            (bool) preg_match('/50[234]|unavailable|connection refused/i', $error) => 'Сервис временно недоступен.',
+            (bool) preg_match('/401|403|unauthorized|forbidden/i', $error) => 'Сервис отклонил доступ.',
+            (bool) preg_match('/file not found|missing media/i', $error) => 'Исходный файл недоступен.',
+            default => 'Подробности доступны в серверном журнале.',
+        };
     }
 }

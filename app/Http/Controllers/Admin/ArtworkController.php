@@ -18,30 +18,9 @@ class ArtworkController extends Controller
     {
         $q = Artwork::query();
 
-        if ($r->status === 'published') $q->where('is_published', true);
-        if ($r->status === 'draft')     $q->where('is_published', false);
+        $filters = \App\Services\ArtworkList::apply($q, $r, 'updated');
 
-        if ($r->visibility === 'public')  $q->where('is_private', false);
-        if ($r->visibility === 'private') $q->where('is_private', true);
-
-        if (in_array($r->type, ['image','video'])) {
-            $q->where('type', $r->type);
-        }
-
-        if ($r->filled('search')) {
-            $q->where('title', 'like', '%'.$r->search.'%');
-        }
-
-        $sort = in_array($r->sort, ['views','likes']) ? $r->sort : 'updated';
-        $dir  = $r->dir === 'asc' ? 'asc' : 'desc';
-
-        match ($sort) {
-            'views' => $q->orderBy('views_count', $dir),
-            'likes' => $q->orderBy('likes_count', $dir),
-            default => $q->orderBy('updated_at', $dir),
-        };
-
-        $artworks = $q->with(['media','tags:id,name','collections:id,name','aiMetadata'])
+        $artworks = $q->with(['media','tags:id,name','aiMetadata', 'collections' => fn ($q) => $q->where('collections.user_id', $r->user()->id)->select('collections.id', 'name')])
             ->withCount('likes')
             ->withoutGlobalScopes()
             ->paginate(20)
@@ -69,19 +48,10 @@ class ArtworkController extends Controller
                 'ai_status'     => $a->aiMetadata?->status,
                 'ai_processed_at' => $a->aiMetadata?->processed_at?->toISOString(),
                 'ai_indexed_at' => $a->aiMetadata?->indexed_at?->toISOString(),
-                'ai_last_error' => $a->aiMetadata?->last_error,
+                'updated_date' => $a->updated_at,
             ]);
 
-        $filters = [
-            'visibility' => $r->visibility   ?: 'all',
-            'type'       => $r->type         ?: 'all',
-            'status'     => $r->status       ?: 'all',
-            'sort'       => $r->sort         ?: 'updated',
-            'dir'        => $r->dir          ?: 'desc',
-            'search'     => $r->search       ?: '',
-        ];
-
-        $collections = Collection::orderBy('name')
+        $collections = Collection::where('user_id', $r->user()->id)->orderBy('name')
             ->get(['id','name']);
 
         return Inertia::render('Studio/Manager', [

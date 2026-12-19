@@ -8,6 +8,21 @@ use Tests\TestCase;
 
 class AssistantAdaptiveUnderstandingTest extends TestCase
 {
+    public function test_model_cannot_replace_a_known_subject_by_an_unrelated_translation(): void
+    {
+        config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);
+        Http::fake(['http://ai.test/*' => Http::response([
+            'canonical' => 'dove on a stem',
+            'objects' => [['text' => 'Воробей', 'concept' => 'dove'], ['text' => 'стебле', 'concept' => 'stem']],
+            'conditions' => [],
+        ], 200, ['X-Assistant-Model-Calls' => '1'])]);
+
+        $result = app(AssistantAdaptiveUnderstanding::class)->plan('Воробей на стебле', canRepair: false);
+        $this->assertSame('sparrow', $result['structure']['objects'][0]['concept']);
+        $this->assertSame('stem', $result['structure']['objects'][1]['concept']);
+        $this->assertNull($result['canonical']);
+    }
+
     public function test_model_timeout_is_reported_without_a_contract_repair(): void
     {
         config(['ai.api_key' => 'test-key', 'ai.service_url' => 'http://ai.test']);

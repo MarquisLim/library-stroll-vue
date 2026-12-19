@@ -802,6 +802,42 @@ class AssistantTurnTest extends TestCase
         ];
     }
 
+    public function test_cap_refinement_excludes_hat_and_unconfirmed_person_from_mixed_candidates(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => '1.2']]);
+        $hat = $this->vision('First', 'A man wearing a top hat.', ['man', 'hat']);
+        $cap = $this->vision('Second', 'A man wearing a blue cap.', ['man', 'cap']);
+        $unknown = $this->vision('Third', 'A man on the street.', ['man']);
+        $second = $this->vision('Fourth', 'A man wearing a red cap.', ['man', 'cap']);
+        $this->mock(AiServiceClient::class)->shouldReceive('search')
+            ->andReturn($this->vectorResult($hat, $cap, $unknown, $second));
+        Http::fake();
+        $this->actingAs($this->owner);
+        foreach (['Найди мужчин в кепках', 'Нет, нужны именно кепки, а не шляпы'] as $i => $query) {
+            $response = $this->postJson($this->url(), ['semantic_policy' => 'auto-v1', 'query' => $query])->assertCreated();
+            $this->assertEqualsCanonicalizing([$cap->id, $second->id], array_column($response->json('sources'), 'artwork_id'));
+            if ($i) {
+                $response->assertJsonPath('applied_query', 'Найди мужчин в кепках');
+            }
+        }
+    }
+
+    public function test_unicode_title_quotes_do_not_break_dialogue_json(): void
+    {
+        $this->enableProfiles();
+        config(['ai.assistant_preset' => ['id' => 'grounded-v1', 'version' => '1.2']]);
+        $work = $this->image('Mountain Lake Scene');
+        Http::fake();
+        $this->neverSearch();
+        $this->actingAs($this->owner);
+        foreach (['„Mountain Lake Scene“', '«Mountain Lake Scene»', '“Mountain Lake Scene”'] as $title) {
+            $this->postJson($this->url(), ['semantic_policy' => 'auto-v1', 'query' => "Покажи работу с названием $title"])
+                ->assertCreated()->assertJsonPath('sources.0.artwork_id', $work->id);
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_exact_title_uses_public_title_evidence_and_requires_an_explicit_visual_condition(): void
     {
         $this->enableProfiles();

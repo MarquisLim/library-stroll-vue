@@ -25,7 +25,16 @@ export const useNotifications = defineStore('notifications', () => {
     /* --- api --- */
     async function load() {
         if (!hasMore.value) return
-        const { data } = await axios.get(`/notifications?page=${page.value}`)
+        const { data, status } = await axios.get(`/notifications?page=${page.value}`, {
+            validateStatus: status => status === 200 || status === 401,
+        })
+        if (status === 401) {
+            // The session may have ended in another tab.
+            list.value = []
+            unread.value = 0
+            hasMore.value = false
+            return
+        }
         list.value.push(...data.data)
         hasMore.value = !!data.next_page_url
         page.value++

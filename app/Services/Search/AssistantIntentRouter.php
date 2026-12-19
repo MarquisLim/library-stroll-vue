@@ -36,7 +36,7 @@ class AssistantIntentRouter
 
     public function dialogueRule(string $query): ?AssistantIntent
     {
-        $text = trim(Str::squish($query), " \t.!?…");
+        $text = mb_trim(Str::squish($query), " \t.!?…");
         $recovery = config('ai.assistant_query_recovery_enabled');
         $request = $recovery ? preg_replace('~\A(?:'.AssistantQueryRules::SWITCH_CUE.')[,\s]+~iu', '', $text) : $text;
         $subject = preg_replace('~\A(?:'.self::GREETING.')\b[\s,!.—-]+~iu', '', $request);
@@ -78,7 +78,7 @@ class AssistantIntentRouter
 
     public function independentRequest(string $query): bool
     {
-        $text = trim(Str::squish($query), " \t.!?…");
+        $text = mb_trim(Str::squish($query), " \t.!?…");
         $text = preg_replace('~\A(?:'.AssistantQueryRules::SWITCH_CUE.')[,\s]+~iu', '', $text);
 
         return preg_match('~\A(?:(?:пожалуйста|please)[,\s]+)?(?:'.self::REQUEST.')[,\s]+\S~iu', $text) === 1;

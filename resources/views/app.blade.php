@@ -17,6 +17,7 @@
             })();
         </script>
         <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicons/lamp.svg') }}">
+        <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/favicons/apple.png') }}">
 
         <!-- Scripts -->

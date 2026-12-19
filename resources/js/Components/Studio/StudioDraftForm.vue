@@ -23,6 +23,9 @@ const props = defineProps({
     isSaving      : Boolean,
     isDirty       : Boolean,
     saveFailed    : Boolean,
+    locked: Boolean,
+    publishing: Boolean,
+    saveError: String,
 })
 
 const emit = defineEmits([
@@ -45,13 +48,14 @@ const emit = defineEmits([
 
 const fileInput = ref(null)
 
-function browseFile()      { fileInput.value.click() }
+function browseFile()      { if (!props.locked) fileInput.value.click() }
 function onFileChange(e)   {
     const f = e.target.files[0]
     if (!f) return
     if (props.validateFile(f)) emit('uploadFile', f)
 }
 function onDrop(e) {
+    if (props.locked) return
     const f = e.dataTransfer.files[0]
     if (!f) return
     if (props.validateFile(f)) emit('uploadFile', f)
@@ -79,7 +83,7 @@ defineExpose({ fileInput })
 </script>
 
 <template>
-    <div class="space-y-6">
+    <fieldset :disabled="locked" class="min-w-0 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-5">
             <div><p class="ui-eyebrow">Редактор</p><h2 class="mt-2 text-xl">{{ title || 'Новая работа' }}</h2></div>
             <span class="workspace-status bg-base-200 text-base-content/60">Черновик</span>
@@ -125,16 +129,18 @@ defineExpose({ fileInput })
                 </div>
             </div>
         </div>
+        <p v-if="saveFailed" role="alert" class="rounded-xl bg-error/10 p-3 text-sm text-error">{{ saveError }}</p>
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-5">
             <button class="btn border-base-300 bg-base-100" @click="emitShowCollectionModal(true)" :disabled="!previewUrl"><i class="mdi mdi-folder-plus-outline" /> Выбрать коллекции</button>
             <span role="status" class="ml-auto text-sm">
-                <span v-if="isUploading">Загрузка · {{ uploadProgress }}%</span>
+                <span v-if="publishing">Публикуем…</span>
+                <span v-else-if="isUploading">Загрузка · {{ uploadProgress }}%</span>
                 <span v-else-if="isSaving" class="text-primary">Сохраняем…</span>
                 <button v-else-if="saveFailed" class="btn btn-sm text-error" @click="emit('retry')">Ошибка записи · Повторить</button>
                 <span v-else-if="isDirty" class="text-warning">Есть изменения</span>
                 <span v-else-if="selectedDraftId" class="text-success">Сохранено</span>
             </span>
-            <button class="btn btn-primary" @click="emitPublish" :disabled="!(title || '').trim() || !previewUrl || props.isDirty || props.isSaving || isUploading"><i class="mdi mdi-arrow-top-right" /> Опубликовать работу</button>
+            <button class="btn btn-primary" @click="emitPublish" :disabled="locked || !(title || '').trim() || !previewUrl || props.isDirty || props.isSaving || isUploading"><i class="mdi mdi-arrow-top-right" /> Опубликовать работу</button>
         </div>
-    </div>
+    </fieldset>
 </template>

@@ -4,14 +4,16 @@ import WorkspaceEmptyState from '@/Components/Workspace/WorkspaceEmptyState.vue'
 import WorkspacePagination from '@/Components/Workspace/WorkspacePagination.vue'
 import axios             from 'axios'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { ref, watch, computed } from 'vue'
+import { ref, computed } from 'vue'
 
 import EditModal from '@/Components/Studio/EditArtworkModal.vue'
 import DeleteModal from '@/Components/Studio/ConfirmDeleteModal.vue'
 import DashboardLayout from '@/Layouts/DashboardLayout.vue'
 import { useArtworkActions } from '@/stores/useArtworkActions'
 
+import { useListReturn } from '@/composables/useListReturn'
 defineOptions({ layout: DashboardLayout })
+const rememberRow = useListReturn()
 
 const props = defineProps({
     artworks: Object,
@@ -27,12 +29,13 @@ const sort       = ref(props.filters.sort)
 const dir        = ref(props.filters.dir)
 const page       = usePage()
 
+const defaultSort = page.props.isAdminView ? 'updated' : 'created'
 const hasActiveFilters = computed(() =>
     Boolean(search.value?.trim()) ||
     visibility.value !== 'all' ||
     type.value       !== 'all' ||
     status.value     !== 'all' ||
-    sort.value       !== 'created' ||
+    sort.value       !== defaultSort ||
     dir.value        !== 'desc'
 )
 
@@ -58,14 +61,12 @@ function fetch(pageNum = 1) {
             dir:        dir.value,
         },
         {
-            preserveState:  true,
+            preserveState: false,
             preserveScroll: true,
-            replace:        true,
         }
     )
 }
 
-watch([visibility, type, status], () => fetch())
 
 function toggle(col) {
     if (sort.value === col) {
@@ -82,7 +83,7 @@ function resetFilters() {
     type.value       = 'all'
     status.value     = 'all'
     search.value     = ''
-    sort.value       = 'created'
+    sort.value       = defaultSort
     dir.value        = 'desc'
     fetch()
 }
@@ -97,7 +98,7 @@ const saved = () => fetch(props.artworks.current_page)
 <template>
     <Head :title="isAdmin ? 'Все работы' : 'Мои работы'"/>
 
-    <div class="workspace-page">
+    <div class="workspace-page" @click.capture="rememberRow">
         <!-- Header -->
         <WorkspaceHeader :eyebrow="isAdmin ? 'Администрирование' : 'Ваша студия'" :title="isAdmin ? 'Все работы' : 'Мои работы'" :count="props.artworks.total" :description="isAdmin ? 'Контент сообщества: просматривайте, проверяйте и управляйте публикациями.' : 'Все ваши идеи в одном месте. Управляйте публикациями и возвращайтесь к черновикам.'">
  <template v-if="!isAdmin" #actions><Link :href="route('studio.index')" class="btn btn-primary"><i class="mdi mdi-plus" /> Создать работу</Link></template>
@@ -107,7 +108,7 @@ const saved = () => fetch(props.artworks.current_page)
         <section class="workspace-toolbar sm:grid-cols-2 xl:grid-cols-6">
             <div>
                 <label class="label"><span class="label-text text-sm">Доступ</span></label>
-                <select v-model="visibility" class="select select-bordered w-full">
+                <select aria-label="Доступ" v-model="visibility" @change="fetch()" class="select select-bordered w-full">
                     <option value="all">Все</option>
                     <option value="public">Публичные</option>
                     <option value="private">Приватные</option>
@@ -115,7 +116,7 @@ const saved = () => fetch(props.artworks.current_page)
             </div>
             <div>
                 <label class="label"><span class="label-text text-sm">Тип</span></label>
-                <select v-model="type" class="select select-bordered w-full">
+                <select aria-label="Тип работы" v-model="type" @change="fetch()" class="select select-bordered w-full">
                     <option value="all">Все</option>
                     <option value="image">Изображения</option>
                     <option value="video">Видео</option>
@@ -123,7 +124,7 @@ const saved = () => fetch(props.artworks.current_page)
             </div>
             <div>
                 <label class="label"><span class="label-text text-sm">Статус</span></label>
-                <select v-model="status" class="select select-bordered w-full">
+                <select aria-label="Статус" v-model="status" @change="fetch()" class="select select-bordered w-full">
                     <option value="all">Все</option>
                     <option value="published">Опубликованные</option>
                     <option value="draft">Черновик</option>
@@ -133,7 +134,7 @@ const saved = () => fetch(props.artworks.current_page)
                 <label class="label"><span class="label-text text-sm">Поиск</span></label>
                 <div class="relative">
                     <input
-                        v-model="search"
+                        v-model="search" aria-label="Поиск по названию"
                         @keyup.enter="fetch()"
                         placeholder="Название…"
                         class="input input-bordered w-full pr-10"
@@ -146,12 +147,27 @@ const saved = () => fetch(props.artworks.current_page)
                     </button>
                 </div>
             </div>
+            <div class="min-w-0 sm:col-span-2">
+                <span class="label text-sm">Сортировка</span>
+                <span class="flex gap-2">
+                    <select v-model="sort" aria-label="Сортировка" class="select select-bordered min-w-0 flex-1" @change="fetch()">
+                        <option value="created">По дате создания</option>
+                        <option value="updated">По обновлению</option>
+                        <option value="type">По типу</option>
+                        <option value="views">По просмотрам</option>
+                        <option value="likes">По отметкам «Нравится»</option>
+                    </select>
+                    <button class="btn btn-square" :aria-label="dir === 'asc' ? 'Сейчас по возрастанию, изменить' : 'Сейчас по убыванию, изменить'" @click="toggle(sort)">
+                        <i :class="dir === 'asc' ? 'mdi mdi-arrow-up' : 'mdi mdi-arrow-down'" />
+                    </button>
+                </span>
+            </div>
         </section>
 
         <div>
             <button
                 v-if="hasActiveFilters"
-                @click="resetFilters"
+                aria-label="Сброс" @click="resetFilters"
                 class="btn btn-sm btn-ghost text-base-content/70"
             >
                 <i class="mdi mdi-filter-remove-outline mr-1"></i>Сброс
@@ -169,8 +185,8 @@ const saved = () => fetch(props.artworks.current_page)
                 <div class="flex items-center p-4">
                     <img v-if="a.thumb_url" :src="a.thumb_url" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover mr-4"/>
                     <span v-else class="mr-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl text-primary"><i class="mdi mdi-image-outline" /></span>
-                    <div class="flex-1">
-                        <h2 class="font-semibold">{{ a.title || '—' }}</h2>
+                    <div class="min-w-0 flex-1">
+                        <Link :data-row="a.id" :href="a.is_published ? route('artworks.show', a.id) : route('studio.index')" class="font-semibold break-words">{{ a.title || 'Без названия' }}</Link>
                         <div class="text-sm opacity-70">
                             {{ a.type==='image' ? 'Изобр.' : 'Видео' }} ·
                             {{ a.is_private ? 'Приват' : 'Публично' }}
@@ -205,22 +221,22 @@ const saved = () => fetch(props.artworks.current_page)
                     <th class="text-center">Превью</th>
                     <th class="text-left">Название</th>
                     <th class="text-left">Теги</th>
-                    <th @click="toggle('type')" class="text-center cursor-pointer">
-                        Тип <i v-if="sort==='type'" :class="dir==='desc' ? 'mdi mdi-chevron-down' : 'mdi mdi-chevron-up'"/>
+                    <th class="text-center" :aria-sort="sort === 'type' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Тип" @click="toggle('type')">Тип <i v-if="sort==='type'" :class="dir==='desc' ? 'mdi mdi-chevron-down' : 'mdi mdi-chevron-up'"/></button>
                     </th>
                     <th class="text-center">Доступ</th>
-                    <th @click="toggle('views')" class="text-center cursor-pointer">
-                        <i class="mdi mdi-eye-outline"></i>
-                        <SortIcon v-if="sort==='views'" :dir="dir"/>
+                    <th class="text-center" :aria-sort="sort === 'views' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Просмотры" @click="toggle('views')"><i class="mdi mdi-eye-outline"></i>
+                        <SortIcon v-if="sort==='views'" :dir="dir"/></button>
                     </th>
-                    <th @click="toggle('likes')" class="text-center cursor-pointer">
-                        <i class="mdi mdi-heart-outline"></i>
-                        <SortIcon v-if="sort==='likes'" :dir="dir"/>
+                    <th class="text-center" :aria-sort="sort === 'likes' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Нравится" @click="toggle('likes')"><i class="mdi mdi-heart-outline"></i>
+                        <SortIcon v-if="sort==='likes'" :dir="dir"/></button>
                     </th>
                     <th class="text-center">Статус</th>
-                    <th @click="toggle('updated')" class="text-center cursor-pointer">
-                        Дата обновления
-                        <SortIcon v-if="sort==='updated'" :dir="dir"/>
+                    <th class="text-center" :aria-sort="sort === 'updated' ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        <button class="btn btn-ghost btn-sm" aria-label="Дата обновления" @click="toggle('updated')">Дата обновления
+                        <SortIcon v-if="sort==='updated'" :dir="dir"/></button>
                     </th>
                     <th></th>
                 </tr>
@@ -234,7 +250,7 @@ const saved = () => fetch(props.artworks.current_page)
                     <td>{{ props.artworks.from + i }}</td>
                     <td><img v-if="a.thumb_url" :src="a.thumb_url" alt="" class="h-12 w-12 rounded-xl mx-auto object-cover bg-base-200"/><span v-else class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary"><i class="mdi mdi-image-outline" /></span></td>
                     <td class="text-left">
-                        <Link
+                        <Link :data-row="a.id"
                             :href="a.is_published ? route('artworks.show', a.id) : route('studio.index')"
                             class="link"
                         >

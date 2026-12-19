@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Head } from '@inertiajs/vue3'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Head, router, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import DashboardLayout from '@/Layouts/DashboardLayout.vue'
 import WorkspaceHeader from '@/Components/Workspace/WorkspaceHeader.vue'
@@ -8,20 +8,19 @@ defineOptions({ layout: DashboardLayout })
 const props = defineProps({ initial: Object })
 const data = ref(props.initial)
 const diagnostics = ref(null)
+const page = usePage()
 const tab = ref('overview')
+const notice = ref('')
+const navigating = ref(false)
 const automatic = ref(true)
 const loading = ref(false)
 const checking = ref(false)
 const error = ref('')
 const actionMessage = ref('')
 const retrying = ref(null)
-const status = ref(
-    new URLSearchParams(window.location.search).get('status') || ''
-)
-const search = ref(
-    new URLSearchParams(window.location.search).get('search') || ''
-)
-const appliedFilters = ref({ status: status.value, search: search.value })
+const status = ref('')
+const search = ref('')
+const appliedFilters = ref({})
 const query = ref('')
 const searching = ref(false)
 const searchResult = ref(null)
@@ -86,26 +85,67 @@ const tone = (value) =>
         : 'text-base-content/65'
 let timer, controller
 let lastCheck = 0
+let poll
+function stopPoll() {
+    poll?.abort()
+    loading.value = false
+}
+
+watch([() => props.initial, () => page.url], () => {
+    stopPoll()
+    const params = new URL(page.url, location.origin).searchParams
+    const name = params.get('tab')
+    tab.value = ['index', 'history', 'guide'].includes(name) ? name : 'overview'
+    status.value = params.get('status') || ''
+    search.value = params.get('search') || ''
+    appliedFilters.value = { status: status.value, search: search.value }
+    selected.value = null
+    notice.value = ''
+    error.value = ''
+    data.value = props.initial
+}, { immediate: true })
+
+function visit(name, number, filters = appliedFilters.value) {
+    stopPoll()
+    navigating.value = true
+    router.get(route('admin.ai.index'), {
+        tab: name, page: number, status: filters.status || undefined, search: filters.search || undefined,
+    }, {
+        only: ['initial'], preserveState: true, preserveScroll: true,
+        onFinish: () => { navigating.value = false },
+    })
+}
 async function refresh(page = data.value.artworks.current_page) {
-    if (loading.value) return
+    if (loading.value || navigating.value) return
+    const request = new AbortController()
+    poll = request
+    const id = selected.value
     loading.value = true
     error.value = ''
     try {
         const response = await axios.get(route('admin.ai.data'), {
             params: {
-                page,
+                page, selected: id || undefined,
                 status: appliedFilters.value.status || undefined,
                 search: appliedFilters.value.search || undefined,
             },
-            signal: controller.signal,
+            signal: request.signal,
         })
+        if (request.signal.aborted) return
         data.value = response.data
+        if (id && selected.value === id && !response.data.artworks.data.some(row => row.id === id)) {
+            const state = response.data.selection
+            notice.value = state === 'unavailable'
+                ? `Работа №${id} удалена или снята с публикации.`
+                : `Работа №${id} больше не на этой странице. Текущий статус — ${labels[state] || 'неизвестен'}.`
+            selected.value = null
+        }
     } catch (e) {
-        if (e.code !== 'ERR_CANCELED')
+        if (!request.signal.aborted && e.code !== 'ERR_CANCELED')
             error.value =
                 'Не удалось обновить данные. На экране последняя успешная загрузка.'
     } finally {
-        loading.value = false
+        if (poll === request) loading.value = false
     }
 }
 async function check() {
@@ -129,10 +169,7 @@ async function check() {
     }
 }
 function applyFilters() {
-    if (loading.value) return
-    appliedFilters.value = { status: status.value, search: search.value }
-    selected.value = null
-    refresh(1)
+    visit('index', 1, { status: status.value, search: search.value.trim() })
 }
 async function retry(item) {
     if (retrying.value) return
@@ -204,6 +241,7 @@ onMounted(() => {
     document.addEventListener('visibilitychange', visible)
 })
 onUnmounted(() => {
+    stopPoll()
     clearInterval(timer)
     controller?.abort()
     document.removeEventListener('visibilitychange', visible)
@@ -264,7 +302,7 @@ onUnmounted(() => {
         class="mb-4 rounded-xl border border-error/25 bg-error/5 p-4 text-sm"
         role="alert"
     >
-        {{ error }}
+        {{ error }} <button class="btn btn-sm" @click="refreshAll">Повторить</button>
     </p>
     <p
         v-if="!data.enabled"
@@ -292,7 +330,7 @@ onUnmounted(() => {
                     : 'text-base-content/60 hover:text-base-content'
             "
             :aria-current="tab === item.id ? 'page' : undefined"
-            @click="tab = item.id"
+            @click="visit(item.id, data.artworks.current_page)"
         >
             {{ item.name }}
         </button>
@@ -588,7 +626,7 @@ onUnmounted(() => {
             class="monitor-panel flex flex-wrap gap-3 p-4"
             @submit.prevent="applyFilters"
         >
-            <label class="min-w-0 flex-1"
+            <label class="min-w-0 basis-full sm:flex-1"
                 ><span class="sr-only">Название или ID работы</span
                 ><input
                     v-model="search"
@@ -609,10 +647,10 @@ onUnmounted(() => {
                         {{ label }}
                     </option>
                 </select></label
-            ><button class="btn btn-primary" :disabled="loading">
-                Применить
-            </button>
+            ><button class="btn btn-primary" :disabled="navigating">Применить</button>
+            <button type="button" class="btn btn-ghost" :disabled="navigating" @click="visit('index', 1, {})">Сброс</button>
         </form>
+        <p v-if="notice" role="status">{{ notice }}</p>
         <p
             v-if="actionMessage"
             role="status"
@@ -645,13 +683,13 @@ onUnmounted(() => {
             >
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <button
-                        class="min-w-0 flex-1 text-left"
+                        class="min-w-0 basis-48 flex-grow break-words text-left"
                         :aria-expanded="selected === item.id"
                         @click="
                             selected = selected === item.id ? null : item.id
                         "
                     >
-                        <span class="text-xs text-base-content/50"
+                        <span class="text-xs text-base-content/70"
                             >#{{ item.id
                             }}{{ item.is_private ? ' · Приватная' : '' }}</span
                         >
@@ -674,12 +712,10 @@ onUnmounted(() => {
                         }}
                     </button>
                 </div>
-                <p
-                    v-if="item.error"
-                    class="mt-3 break-words text-sm text-error"
-                >
+                <details v-if="item.error" class="mt-3 break-words text-sm">
+                    <summary class="cursor-pointer py-2 font-semibold text-error">Причина ошибки</summary>
                     {{ item.error }}
-                </p>
+                </details>
                 <div
                     v-if="selected === item.id"
                     class="mt-4 space-y-3 rounded-xl bg-base-200/60 p-4 text-sm"
@@ -730,7 +766,7 @@ onUnmounted(() => {
             <button
                 class="btn btn-ghost btn-sm"
                 :disabled="loading || data.artworks.current_page <= 1"
-                @click="refresh(data.artworks.current_page - 1)"
+                @click="visit('index', data.artworks.current_page - 1)"
             >
                 Назад</button
             ><span
@@ -742,7 +778,7 @@ onUnmounted(() => {
                     loading ||
                     data.artworks.current_page >= data.artworks.last_page
                 "
-                @click="refresh(data.artworks.current_page + 1)"
+                @click="visit('index', data.artworks.current_page + 1)"
             >
                 Далее
             </button>

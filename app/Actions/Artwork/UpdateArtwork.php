@@ -15,6 +15,12 @@ class UpdateArtwork
     {
         return DB::transaction(function () use ($artwork, $actor, $data) {
             $artwork = Artwork::withoutGlobalScopes()->lockForUpdate()->findOrFail($artwork->id);
+            if (($data['draft_only'] ?? false) || isset($data['draft_version'])) {
+                $artwork->checkDraftVersion($data['draft_version'] ?? null);
+            }
+            if (! $artwork->is_published) {
+                $artwork->draft_version++;
+            }
             $fields = [
                 'title',
                 'description',

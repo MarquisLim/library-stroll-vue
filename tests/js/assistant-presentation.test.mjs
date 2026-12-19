@@ -100,7 +100,7 @@ test('execution uses actual methods and turn metrics without borrowing teaching 
     assert.equal(view.searchName, 'Hybrid')
     assert.equal(view.answerName, 'Fast')
     assert.match(view.change, /Text → Intelligent/)
-    assert.deepEqual(view.fallback, ['Attribute search reached its limit. The base results were used.',
+    assert.deepEqual(view.fallback, ['Some works could not be checked in time. Base results may not match all conditions.',
         'The planner was unavailable. Fast mode produced the answer.'])
     assert.deepEqual(Object.fromEntries(view.details), { 'Server preset': 'grounded-v1', 'Turn action': 'Continue search', 'Processing time': '0 ms' })
     assert.equal(Object.fromEntries(view.searchDetails)['Rank fusion'], 'Hybrid RRF (k = 47)')

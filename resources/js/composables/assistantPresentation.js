@@ -60,7 +60,7 @@ const fallbackLabels = {
     dense_unavailable: ['Семантический поиск недоступен. Повторите запрос позже или выберите другой метод.', 'Semantic search was unavailable. Try again later or choose another method.'],
     title_lookup: ['Поиск по метаданным недоступен. Использованы названия.', 'Metadata search was unavailable. Titles were used.'],
     attribute_unavailable: ['Атрибутная ветка недоступна. Использована базовая выдача.', 'Attribute search was unavailable. The base results were used.'],
-    attribute_budget: ['Достигнут лимит атрибутной ветки. Использована базовая выдача.', 'Attribute search reached its limit. The base results were used.'],
+    attribute_budget: ['Не успели проверить признаки всех работ. Показана базовая выдача, часть условий может не совпасть.', 'Some works could not be checked in time. Base results may not match all conditions.'],
     attribute_query_unsupported: ['Для этого запроса атрибутная ветка пропущена.', 'Attribute search was skipped for this query.'],
     attribute_no_candidates: ['Атрибутная ветка не добавила кандидатов. Использована базовая выдача.', 'Attribute search added no candidates. The base results were used.'],
     qualification_unavailable: ['Не удалось проверить соответствие найденных работ.', 'The results could not be verified.'],

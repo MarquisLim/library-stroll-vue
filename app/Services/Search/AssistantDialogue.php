@@ -35,7 +35,7 @@ final class AssistantDialogue
         $plan = ['action' => 'clarify', 'classification' => null, 'reason' => null,
             'theme' => $state['theme'] ?? null, 'anchor' => $state !== [] ? ($state['anchor'] ?? null) : $this->legacyAnchor($recent)];
         $query = AssistantQueryRules::withoutSpeaker($query);
-        $text = trim(Str::squish($query), " \t.,!?…");
+        $text = mb_trim(Str::squish($query), " \t.,!?…");
         $rule = $this->router->dialogueRule($query);
         if ($auto && $rule === AssistantIntent::Capabilities) {
             $conversation = app(AssistantConversationReply::class)->route($query, $recent->first());

@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Actions\Artwork\ReplaceMedia;
+use Illuminate\Support\Facades\DB;
 use FFMpeg\Coordinate\TimeCode;
 use FFMpeg\FFMpeg;
 use FFMpeg\FFProbe;
@@ -50,7 +52,7 @@ class ProcessVideoPreviewJob implements ShouldQueue
             $media = Media::query()->find($mediaId);
 
             if ($media === null) {
-                throw new RuntimeException("Source media [{$mediaId}] no longer exists.");
+                return; // A later replacement retired the source before this job started.
             }
 
             if ($media->collection_name !== 'artworks') {
@@ -144,25 +146,22 @@ class ProcessVideoPreviewJob implements ShouldQueue
 
                 $video->save($format, $tmpFile);
 
-                $model->refresh();
-                if ((string) $model->getFirstMedia('artworks')?->getKey() !== (string) $mediaId) {
-                    Log::info('Discarding preview generated for replaced media.', [
-                        'media_id' => $mediaId,
-                        'model_type' => $media->model_type,
-                        'model_id' => $media->model_id,
-                    ]);
-
-                    return;
-                }
-
-                $model->addMedia($tmpFile)
-                    ->usingName('preview')
-                    ->withCustomProperties(['source_media_id' => $mediaId])
-                    ->toMediaCollection('preview');
             }
 
-            $media->setCustomProperty('duration', (int) round($duration));
-            $media->save();
+            // Encoding happens outside the lock. Check the source again under the
+            // same lock as upload before installing the preview or duration.
+            DB::transaction(function () use ($model, $mediaId, $tmpFile, $duration) {
+                $locked = $model->newQueryWithoutScopes()->lockForUpdate()->find($model->getKey());
+                $source = $locked?->getFirstMedia('artworks');
+                if (! $source || (string) $source->getKey() !== (string) $mediaId) {
+                    return;
+                }
+                $source->setCustomProperty('duration', (int) round($duration));
+                $source->save();
+                if ($tmpFile !== null) {
+                    app(ReplaceMedia::class)->handle($locked, $tmpFile, $mediaId);
+                }
+            });
         } catch (Throwable $exception) {
             throw new RuntimeException(
                 "Video preview processing failed for media [{$mediaId}]: {$exception->getMessage()}",

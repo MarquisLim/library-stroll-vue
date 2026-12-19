@@ -12,10 +12,10 @@
         <!-- FOOTER ----------------------------------------------------------->
         <div class="text-center py-4">
             <div v-if="loading">
-                <div class="loader"></div>
-                <p class="ui-muted mt-2">Загружаем работы…</p>
+                <span class="loading loading-spinner text-primary" aria-hidden="true"></span>
+                <p role="status" class="ui-muted mt-2">Загружаем работы…</p>
             </div>
-            <button v-else-if="failed" class="btn" @click="loadMore">Ошибка загрузки. Повторить</button>
+            <button v-else-if="failed" data-gallery-retry class="btn" @click="loadMore">Ошибка загрузки. Повторить</button>
             <p v-else-if="noMoreItems && !items.length" class="ui-muted">Нет доступных работ</p>
             <p v-else-if="noMoreItems && loadMoreUrl" class="ui-muted text-sm">Вы посмотрели все работы. Вдохновение обязательно продолжится.</p>
         </div>
@@ -37,13 +37,13 @@ const props = defineProps({
     hasMore: { type: Boolean, default: true },
     perPage: { type: Number, default: 20 },
 })
-const emit = defineEmits(['update:items', 'ready'])
+const emit = defineEmits(['update:items', 'ready', 'progress'])
 const grid = ref(null)
 const sentinel = ref(null)
 const loading = ref(false)
 const failed = ref(false)
 const noMoreItems = ref(!props.hasMore)
-const controller = new AbortController()
+let controller, disposed = false
 let page = props.startPage
 let masonry, observer, resize
 
@@ -55,6 +55,7 @@ function layout() {
 
 async function loadMore() {
     if (loading.value || noMoreItems.value || !props.loadMoreUrl) return
+    controller = new AbortController()
     loading.value = true
     failed.value = false
     try {
@@ -74,10 +75,11 @@ async function loadMore() {
         loading.value = false
     }
     await nextTick()
-    if (!failed.value && !controller.signal.aborted) advance()
+    if (!failed.value && !disposed) advance()
 }
 
 function advance() {
+    emit('progress', page)
     if (page >= props.targetPage || noMoreItems.value) emit('ready', page)
     if (page < props.targetPage || sentinel.value.getBoundingClientRect().top < innerHeight) loadMore()
 }
@@ -98,8 +100,14 @@ onMounted(() => {
     advance()
 })
 watch(() => props.items.map(item => item.id), layout, { flush: 'post' })
+watch(() => props.targetPage, (next, previous) => {
+    if (next < previous && page > 0 && sentinel.value.getBoundingClientRect().top >= innerHeight) {
+        controller?.abort()
+    }
+})
 onBeforeUnmount(() => {
-    controller.abort()
+    disposed = true
+    controller?.abort()
     observer?.disconnect()
     resize?.disconnect()
     masonry?.destroy()
@@ -115,14 +123,4 @@ onBeforeUnmount(() => {
 @media (max-width: 539px) { .grid-sizer, .grid-item { width: 100% } }
 .grid-item { padding: 0 6px 16px }
 
-/* индикатор загрузки */
-.loader{
-    border:4px solid var(--tw-prose-body);
-    border-top:4px solid var(--tw-prose-pre-bg);
-    border-radius:50%;
-    width:36px; height:36px;
-    animation:spin 1s linear infinite;
-    margin:0 auto;
-}
-@keyframes spin{ to{ transform:rotate(360deg) } }
 </style>

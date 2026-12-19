@@ -49,6 +49,6 @@ class AiMonitorController extends Controller
     private function filters(Request $request): array
     {
         return $request->validate(['status' => ['nullable', Rule::in([...ArtworkAiMetadata::STATUSES, 'missing'])],
-            'search' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:1000000']);
+            'selected' => 'nullable|integer|min:1', 'search' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:1000000']);
     }
 }

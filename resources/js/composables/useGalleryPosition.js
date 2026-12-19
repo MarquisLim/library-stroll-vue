@@ -1,19 +1,53 @@
-import { onBeforeUnmount, onMounted } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 
 // Inertia clears remembered state on F5. Keep only IDs and geometry in this tab,
 // never artwork data. A fresh navigation to a shared URL starts at the top.
 export function useGalleryPosition(grid) {
-    const key = 'gallery:' + location.pathname + location.search
+    const viewer = usePage().props.auth?.user?.id ?? 'guest'
+    const key = ['gallery', viewer, location.pathname + location.search].join(':')
+    const entry = window.navigation?.currentEntry?.key ?? 'tab'
+    const storageKey = key + ':' + entry
+    const viewerKey = ['gallery-viewer', location.pathname + location.search, entry].join(':')
     const navigation = performance.getEntriesByType('navigation')[0]?.type
     let saved = router.restore(key)
     if (!saved && ['reload', 'back_forward'].includes(navigation)) {
-        try { saved = JSON.parse(sessionStorage.getItem(key)) } catch { /* storage disabled */ }
+        try { saved = JSON.parse(sessionStorage.getItem(storageKey)) } catch { /* storage disabled */ }
     }
-    const targetPage = saved?.page || 1
+    // Even without our snapshot the browser can replay an absolute scrollY
+    // for another account. Cancel that jump with the same interruptible path.
+    try {
+        const previous = sessionStorage.getItem(viewerKey)
+        if (previous !== null && previous !== String(viewer)) {
+            saved = { top: true }
+            router.remember(null, key)
+            sessionStorage.removeItem(storageKey)
+        }
+        sessionStorage.setItem(viewerKey, String(viewer))
+    } catch { /* storage disabled */ }
+    const targetPage = ref(saved?.page || 1)
     let loadedPage = 1
     const cards = () => [...(grid.value?.querySelectorAll('[data-work]') ?? [])]
     let timer, frame, clicked, disposed, restoring
+
+    // Scroll events alone may be browser/Inertia restoration. Only explicit input
+    // cancels the target, and regular infinite scrolling remains enabled.
+    const intent = new AbortController()
+    function cancel(event) {
+        if (!saved) return
+        if (event.type === 'keydown' && !['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+            'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+        // Retrying the interrupted load explicitly continues the same return.
+        if (['pointerdown', 'focusin'].includes(event.type) && event.target.closest?.('[data-gallery-retry]')) return
+        if (event.type === 'focusin' && event.target === document.body) return
+        intent.abort()
+        cancelAnimationFrame(frame)
+        saved = null
+        targetPage.value = 1
+        router.remember(null, key)
+        try { sessionStorage.removeItem(storageKey) } catch { /* storage disabled */ }
+        scroll()
+    }
 
     function remember(event) {
         if (saved || !grid.value) return
@@ -29,7 +63,7 @@ export function useGalleryPosition(grid) {
         if (!active) {
             if (window.scrollY === 0) {
                 router.remember(null, key)
-                try { sessionStorage.removeItem(key) } catch { /* storage disabled */ }
+                try { sessionStorage.removeItem(storageKey) } catch { /* storage disabled */ }
             }
             return
         }
@@ -42,7 +76,7 @@ export function useGalleryPosition(grid) {
         if (link) clicked = true
         clearTimeout(timer)
         router.remember(snapshot, key)
-        try { sessionStorage.setItem(key, JSON.stringify(snapshot)) } catch { /* optional */ }
+        try { sessionStorage.setItem(storageKey, JSON.stringify(snapshot)) } catch { /* optional */ }
     }
 
     function restore(page) {
@@ -53,16 +87,22 @@ export function useGalleryPosition(grid) {
         // Wait for that jump and the final font metrics before positioning the card.
         async function align() {
             await document.fonts?.ready
-            if (disposed) return
+            if (disposed || !saved) return
             frame = requestAnimationFrame(() => {
                 frame = requestAnimationFrame(position)
             })
         }
         if (document.readyState === 'complete') align()
-        else window.addEventListener('load', align, { once: true })
+        else window.addEventListener('load', align, { once: true, signal: intent.signal })
 
         function position() {
             if (!saved) return
+            intent.abort()
+            if (saved.top) {
+                window.scrollTo({ top: 0, behavior: 'instant' })
+                saved = null
+                return
+            }
             const links = cards()
             const match = [saved.id, saved.next, saved.previous].map(id => links.find(el => el.dataset.work === id)).find(Boolean)
                 || links[Math.min(saved.index, links.length - 1)]
@@ -87,17 +127,23 @@ export function useGalleryPosition(grid) {
         if (event.persisted) location.reload()
     }
     onMounted(() => {
+        if (saved) {
+            for (const event of ['wheel', 'touchmove', 'pointerdown', 'keydown', 'focusin']) {
+                window.addEventListener(event, cancel, { capture: true, passive: true, signal: intent.signal })
+            }
+        }
         window.addEventListener('scroll', scroll, { passive: true })
         window.addEventListener('pagehide', hide)
         window.addEventListener('pageshow', show)
     })
     onBeforeUnmount(() => {
         disposed = true
+        intent.abort()
         clearTimeout(timer)
         cancelAnimationFrame(frame)
         window.removeEventListener('scroll', scroll)
         window.removeEventListener('pagehide', hide)
         window.removeEventListener('pageshow', show)
     })
-    return { targetPage, remember, restore, refreshFirstPage: !!saved && navigation === 'back_forward' }
+    return { targetPage, remember, restore, progress: page => { loadedPage = page }, refreshFirstPage: !!saved && navigation === 'back_forward' }
 }
