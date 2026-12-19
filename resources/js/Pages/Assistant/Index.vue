@@ -29,6 +29,7 @@ const chat = computed(() => props.dialogueEnabled ? history : local)
 const readOnly = computed(() => !!history.activeId && !props.dialogueEnabled)
 const turns = computed(() => readOnly.value ? history.turns : chat.value.turns)
 const draft = computed({ get: () => chat.value.draft, set: value => { chat.value.draft = value } })
+const collectionLink = (topic) => '/assistant/collections#' + new URLSearchParams({ topic, lang: locale })
 const composer = ref(null)
 const conversation = ref(null)
 const drawer = ref(null)
@@ -256,6 +257,9 @@ const sidebarProps = computed(() => ({
                                 <button v-if="!history.notice.refreshRequired" type="button" class="btn btn-ghost min-h-10 px-2 text-xs text-primary" @click="history.restoreDraft(); composer?.focus()">Вернуть запрос в поле</button>
                             </div>
                         </div>
+                        <a class="btn btn-sm btn-ghost mb-1 text-primary" :href="collectionLink(draft || turns.at(-1)?.reply?.appliedQuery || turns.at(-1)?.query || '')">
+                            <i class="mdi mdi-folder-plus-outline"></i>{{ locale === 'en' ? 'Build a collection' : 'Собрать коллекцию' }}
+                        </a>
                         <AssistantComposer v-if="!readOnly" ref="composer" v-model="draft" :locale="locale"
                                            :limit="dialogueEnabled ? dialogueQueryLimit : 500" :pending="chat.pending" :can-send="chat.canSend"
                                            @send="send" @cancel="cancelWait">

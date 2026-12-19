@@ -10,6 +10,7 @@ use App\Http\Controllers\AssistantConversationController;
 use App\Http\Controllers\AssistantSearchController;
 use App\Http\Controllers\AssistantTurnController;
 use App\Http\Controllers\CollectionController;
+use App\Http\Controllers\CollectionProposalController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\DashboardController;
@@ -60,6 +61,11 @@ Route::get('/privacy', function () {
 Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'auth:web', AuthorizeAssistantSearch::class])
     ->group(function () {
 
+        Route::prefix('assistant/collections')->name('assistant.collections.')->group(function () {
+            Route::get('/{id?}', [CollectionProposalController::class, 'form'])->whereUuid('id')->name('form');
+            Route::post('/', [CollectionProposalController::class, 'store'])->name('store');
+            Route::get('/{id}/data', [CollectionProposalController::class, 'show'])->whereUuid('id')->name('data');
+        });
         Route::get('/assistant', fn () => Inertia::render('Assistant/Index', [
             'historyEnabled' => config('ai.assistant_history_enabled'),
             'dialogueEnabled' => config('ai.assistant_history_enabled') && config('ai.assistant_rag_enabled'),

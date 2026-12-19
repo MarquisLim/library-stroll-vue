@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services\Search;
+
+use App\Models\CollectionProposal;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Throwable;
+
+final class ProposalService
+{
+    public function __construct(private CollectionCandidatePool $search) {}
+
+    public function create(User $owner, array $criteria): CollectionProposal
+    {
+        $start = hrtime(true);
+        $size = (int) $criteria['size'];
+        try {
+            $result = $this->search->retrieve($criteria['search'], $owner, $size, expanded: true);
+        } catch (Throwable $e) {
+            report($e);
+            abort(503, 'Поиск временно недоступен. / Search unavailable.');
+        }
+        $pool = [];
+        $selected = [];
+        foreach ($result['candidates'] as $row) {
+            $decision = CollectionCriteria::check($criteria, $row['facts']);
+            $pool[] = Arr::except($row, ['image', 'title', 'url', 'facts', 'summary']) + $decision;
+            if ($decision['state'] === 'confirmed') {
+                $selected[] = $row['artwork_id'];
+            }
+        }
+        $metrics = Arr::except($result, ['candidates']) + [
+            'confirmed' => count($selected), 'shortfall' => max(0, $size - count($selected)),
+            'unknown' => count(array_filter($pool, fn ($item) => $item['state'] === 'unknown')),
+            'contradicted' => count(array_filter($pool, fn ($item) => $item['state'] === 'contradicted')),
+            'conditions' => count($criteria['must']) + count($criteria['avoid']),
+            'elapsed_ms' => round((hrtime(true) - $start) / 1e6, 2),
+        ];
+
+        return CollectionProposal::create([
+            'user_id' => $owner->id, 'criteria' => $criteria, 'pool' => $pool,
+            'selection' => array_slice($selected, 0, $size), 'metrics' => $metrics,
+            'version' => 1, 'expires_at' => now()->addDay(),
+        ]);
+    }
+
+    // Re-read rights, source, media and evidence even for a previously valid proposal.
+    public function current(CollectionProposal $proposal, User $user): array
+    {
+        $ids = collect(array_column($proposal->pool, 'artwork_id'));
+        $result = $this->search->snapshot($ids, $user, $proposal->criteria['size']);
+        $fresh = array_column($result['candidates'], null, 'artwork_id');
+        $cards = [];
+        foreach ($proposal->pool as $entry) {
+            $id = $entry['artwork_id'];
+            $row = $fresh[$id] ?? null;
+            if ($row && $row['fingerprint'] === $entry['fingerprint'] && $row['identities'] === $entry['identities']) {
+                $cards[$id] = $entry + $row;
+            }
+        }
+
+        return $cards;
+    }
+
+    public function present(CollectionProposal $proposal, User $user): array
+    {
+        $cards = $this->current($proposal, $user);
+        $public = fn ($card) => Arr::only($card, ['artwork_id', 'title', 'url', 'image', 'summary', 'checks', 'rank', 'state']);
+        $selected = array_map(fn ($id) => isset($cards[$id]) ? $public($cards[$id]) : null, $proposal->selection);
+        $unused = collect($cards)->except($proposal->selection);
+
+        return $proposal->only(['id', 'version', 'criteria', 'metrics', 'expires_at', 'editor']) + [
+            'selected' => $selected,
+            'possible' => $unused->where('state', 'unknown')->map($public)->values(),
+            'reserve' => $unused->where('state', 'confirmed')->map($public)->values(),
+        ];
+    }
+}

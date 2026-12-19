@@ -23,10 +23,19 @@ final class CollectionCandidatePool
         }
         $budget = $target * 2;
         $options = $expanded && $budget > config('ai.search.semantic_limit', 50) ? ['semanticCandidateLimit' => $budget] : [];
+        $execution = $expanded ? new AssistantSearchExplanation(new AssistantProfileOptions) : null;
         $result = $this->search->search($query, ['type' => 'image'], ...[
-            'perPage' => $budget, 'allowSemanticRerank' => false, ...$options,
+            'perPage' => $budget, 'execution' => $execution, 'allowSemanticRerank' => false, ...$options,
         ]);
         $ranked = $result['artworks']->pluck('id');
+        return $this->snapshot($ranked, $user, $target) + [
+            'limited' => ! config('ai.enabled') || $execution?->denseUnavailable(),
+        ];
+    }
+
+    public function snapshot(\Illuminate\Support\Collection $ranked, User $user, int $target): array
+    {
+        $budget = $target * 2;
         $visible = $this->visibility->visible($ranked->unique()->values(), $user);
         (new Collection($visible->all()))->load([
             'aiMetadata' => fn ($query) => $query->useWritePdo(),
@@ -35,7 +44,8 @@ final class CollectionCandidatePool
         ]);
         $keys = [];
         $candidates = [];
-        $stale = $duplicates = 0;
+        $stale = 0;
+        $duplicates = $ranked->count() - $ranked->unique()->count();
         foreach ($visible as $work) {
             $display = $this->context->visualSnapshot($work);
             $media = $work->getFirstMedia('artworks');
@@ -51,9 +61,10 @@ final class CollectionCandidatePool
             }
             $provenance = $work->provenance;
             $identities = ['work:'.$work->id, 'media:'.$media->uuid];
-            $sha = $provenance?->media_sha256 ?? $provenance?->image_sha256;
-            if (is_string($sha) && preg_match('/\A[a-f0-9]{64}\z/i', $sha)) {
-                $identities[] = 'sha:'.strtolower($sha);
+            foreach ([$provenance?->media_sha256, $provenance?->image_sha256] as $sha) {
+                if (is_string($sha) && preg_match('/\A[a-f0-9]{64}\z/i', $sha)) {
+                    $identities[] = 'sha:'.strtolower($sha);
+                }
             }
             if ($provenance?->source && $provenance->external_id) {
                 $identities[] = 'source:'.json_encode([$provenance->source, $provenance->external_id], JSON_THROW_ON_ERROR);
@@ -72,6 +83,13 @@ final class CollectionCandidatePool
                 'metadata_schema_version' => $canonical['metadata_schema'],
                 'vision_prompt_version' => $canonical['prompt_version'],
                 'vision_model' => $canonical['vision_model'],
+                'identities' => array_keys($identities),
+                'fingerprint' => AssistantCanonicalEvidence::fingerprint($canonical),
+                'facts' => array_merge(...array_values(array_column($canonical['facts'], 'units'))),
+                'summary' => mb_substr(AssistantRagContext::plainText($work->aiMetadata->summary), 0, 240),
+                'image' => $work->thumb_url,
+                // Legacy clients labelled the Vision summary f2. It has always been f3.
+                'f3_summary_hash' => AssistantCanonicalEvidence::factHash($summary),
                 'f2_summary_hash' => AssistantCanonicalEvidence::factHash($summary),
             ];
         }

@@ -1,7 +1,7 @@
 <script setup>
 import { ArrowPathIcon, ArrowDownIcon, AdjustmentsHorizontalIcon, DocumentTextIcon, RectangleGroupIcon,
     MagnifyingGlassIcon, FolderPlusIcon, SparklesIcon } from '@heroicons/vue/24/outline'
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import AssistantArtworkCard from './AssistantArtworkCard.vue'
 import AssistantExecution from './AssistantExecution.vue'
 import AssistantSearchTrace from './AssistantSearchTrace.vue'
@@ -18,8 +18,6 @@ const language = computed(() => reply.naturalAnswer?.locale ?? reply.locale ?? l
 const en = computed(() => language.value === 'en')
 const actions = computed(() => assistantQuickActions(reply, language.value, actionsEnabled && !pending))
 const refineHint = ref(false)
-const collectionTheme = ref(null)
-const collectionField = ref(null)
 const canPrepareCollection = computed(() => actionsEnabled && !pending && reply.results?.length
     && ['new_search', 'refine_search'].includes(reply.execution?.action))
 function draftAction(action) {
@@ -30,8 +28,7 @@ function draftSimilar(number) {
     emit('draft', en.value ? `Find metadata matches for image #${number}` : `Найди похожие по метаданным на работу #${number}`)
 }
 function prepareCollection() {
-    collectionTheme.value = reply.appliedQuery ?? query ?? ''
-    void nextTick(() => collectionField.value?.focus())
+    location.assign('/assistant/collections#' + new URLSearchParams({ topic: reply.appliedQuery || query || '', lang: language.value }))
 }
 const trace = computed(() => visibleAssistantDiagnostics(reply, debug))
 const actionIcons = { continue: ArrowDownIcon, refine: AdjustmentsHorizontalIcon, describe: DocumentTextIcon, compare: RectangleGroupIcon }
@@ -175,16 +172,12 @@ const summary = computed(() => {
                         class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-base-300 bg-base-100 px-2.5 text-left text-xs font-semibold text-primary hover:border-primary/50"
                         @click="prepareCollection">
                     <FolderPlusIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {{ en ? 'Draft a collection topic' : 'Подготовить тему коллекции' }}
+                    {{ en ? 'Build a collection' : 'Собрать коллекцию' }}
                 </button>
             </div>
             <p v-if="refineHint && actionsEnabled" class="mt-2 text-xs text-base-content/75">
                 {{ en ? 'Add a color, background, style, or count.' : 'Добавьте цвет, фон, стиль или количество.' }}
             </p>
-            <label v-if="collectionTheme !== null && actionsEnabled" class="mt-2 flex max-w-lg flex-col gap-1 text-xs text-base-content/75">
-                {{ en ? 'Topic for a future collection' : 'Тема будущей коллекции' }}
-                <input ref="collectionField" v-model="collectionTheme" class="input input-bordered w-full" maxlength="500" />
-            </label>
             <AssistantExecution v-if="reply.execution" :execution="reply.execution" :registry="registry" :locale="language" :result-count="reply.results?.length" />
             <AssistantSearchTrace v-if="trace" :trace="trace" :execution="reply.execution" :registry="registry" :locale="language" />
         </div>

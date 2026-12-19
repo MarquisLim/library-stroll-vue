@@ -27,6 +27,11 @@ class AuthorizeAssistantSearch
         }
 
         abort_unless(config('ai.assistant_enabled'), 404);
+        if ($request->routeIs('assistant.collections.*')) {
+            return $request->routeIs('assistant.collections.store') && ! $request->boolean('interpret')
+                ? $this->throttle->handle($request, $next, 10, 1, 'collection-search:')
+                : $this->throttle->handle($request, $next, 120, 1, 'collection-editor:');
+        }
         if ($request->routeIs('assistant.index', 'assistant.artworks.preview')) {
             return $next($request);
         }
