@@ -186,7 +186,17 @@ export function orderedAssistantCards(reply, locale, chosen = []) {
 export function collectionSeed(text, lang) {
     const [subject, ...negatives] = text.trim().split(/\s+(?:без|without|excluding|исключая)\s+/iu)
     const [topic, ...required] = subject.split(/\s*[,;]\s*/u)
-    return new URLSearchParams({ topic, lang, required: required.join(', '), excluded: negatives.join(', ') })
+    const excluded = []
+    for (const group of negatives) {
+        const [term, ...rest] = group.split(/\s*[,;]\s*/u)
+        excluded.push(term)
+        // The dialogue appends edits to the whole subject, including its negative clause.
+        for (const part of rest) {
+            if (/^(?:фото(?:графии)?|photos?|photographs?|на \p{L}+ фоне|(?:on |against )?(?:a |the )?\p{L}+ (?:background|backdrop))$/iu.test(part)) required.push(part)
+            else excluded.push(part)
+        }
+    }
+    return new URLSearchParams({ topic, lang, required: required.join(', '), excluded: excluded.join(', ') })
 }
 
 export function assistantQuickActions(reply, locale, enabled, chosen = []) {

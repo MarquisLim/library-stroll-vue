@@ -82,15 +82,16 @@ final class AssistantConversationExport
         $references = [...$citations, ...AssistantNaturalAnswer::dependencies($natural)];
         $fallback = $turn->fallback_source_ids ?? [];
         $displayed = $turn->context_state['displayed'] ?? null;
-        $ids = collect([...array_column($references, 'artwork_id'), ...$fallback, ...array_column($displayed ?? [], 'id'), ...array_column($trace['candidates'] ?? [], 'artwork_id')])
+        $anchor = $turn->context_state['similar_anchor'] ?? null;
+        $ids = collect([...array_column([$anchor ?? []], 'id'), ...array_column($references, 'artwork_id'), ...$fallback, ...array_column($displayed ?? [], 'id'), ...array_column($trace['candidates'] ?? [], 'artwork_id')])
             ->unique()->values();
         $visible = $ids->isEmpty() ? collect() : $this->search->visible($ids, $user, withMetadata: $references !== [] || $displayed !== null)->keyBy('id');
         $resolved = $this->sources->resolve($references, $user, $visible);
-        $restored = $this->sources->restore($citations, $resolved, $turn->user_query, $displayed, $visible);
+        $restored = $this->sources->restore($citations, $resolved, $turn->user_query, $displayed, $visible, $anchor);
         if ($displayed === null && $fallback !== []) {
-            $restored['sources'] = $visible->only($fallback)->values()->map(
-                fn ($work, $index) => ['source_ref' => 's'.($index + 1), ...AssistantArtworkSearch::card($work)],
-            )->all();
+            $restored['sources'] = collect($fallback)->map(fn ($id) => $visible->get($id))->filter()->map(
+                fn ($work, $index) => ['source_ref' => 's'.($index + 1), 'position' => $index + 1, ...AssistantArtworkSearch::card($work)],
+            )->values()->all();
             $restored['source_status'] = match (count($restored['sources'])) {
                 0 => 'unavailable',
                 count($fallback) => 'available',

@@ -7,10 +7,25 @@ import { computed, ref } from 'vue'
 import { localized } from '../../composables/assistantPresentation.js'
 import AssistantTeachingDemo from './AssistantTeachingDemo.vue'
 
-const props = defineProps({ guide: Array, teaching: Object, locale: String })
+const props = defineProps({ guide: Array, teaching: Object, locale: String, canAsk: Boolean })
 const en = computed(() => props.locale === 'en')
 const sectionId = ref('start')
 const search = ref('')
+const emit = defineEmits(['ask'])
+const topic = ref(0)
+const topics = {
+    start: [[1, 'Первый запрос', 'First request'], [6, 'Действия с результатами', 'Result actions']],
+    search: [[1, 'Поисковые методы', 'Retrieval'], [7, 'Признаки и выбор метода', 'Attributes and selection']],
+    ai: [[1, 'Модели', 'Models'], [5, 'Представление данных', 'Data representation'], [9, 'Сервисы и диалог', 'Services and chat']],
+    math: [[1, 'Близость и ранг', 'Similarity and rank'], [5, 'Объединение', 'Fusion'], [8, 'Проверка', 'Verification']],
+    research: [[1, 'Цели', 'Goals'], [5, 'Метрики', 'Metrics'], [12, 'Эксперименты', 'Experiments']],
+    architecture: [[1, 'Компоненты', 'Components'], [6, 'Индексация и доступ', 'Indexing and access']],
+    limits: [[1, 'Результаты', 'Results'], [6, 'Ограничения', 'Limits'], [11, 'Примеры проверок', 'Verification examples']],
+}
+function inTopic(section, item) {
+    const index = Number(item.id.split('-').at(-1))
+    return !topic.value || topics[section.id]?.findLast(([start]) => index >= start)?.[0] === topic.value
+}
 const icons = {
     start: ChatBubbleLeftRightIcon, search: MagnifyingGlassIcon, ai: SparklesIcon, math: CalculatorIcon,
     research: AcademicCapIcon, architecture: CubeTransparentIcon, limits: ShieldCheckIcon,
@@ -19,7 +34,7 @@ const normalize = value => String(value ?? '').toLowerCase().replaceAll('ё', '�
 const terms = computed(() => normalize(search.value).trim().split(/\s+/u).filter(Boolean))
 const searching = computed(() => terms.value.length > 0)
 const visible = computed(() => (props.guide ?? []).flatMap(section => {
-    if (!searching.value) return section.id === sectionId.value ? [section] : []
+    if (!searching.value) return section.id === sectionId.value ? [{ ...section, questions: section.questions.filter(q => inTopic(section, q)) }] : []
     const questions = section.questions.filter(question => {
         const text = normalize([
             ...Object.values(section.name), ...Object.values(question.question), ...Object.values(question.answer),
@@ -38,6 +53,7 @@ const facilities = computed(() => en.value ? [
 ])
 
 function select(id) {
+    topic.value = 0
     sectionId.value = id
     search.value = ''
 }
@@ -59,6 +75,11 @@ function select(id) {
                 <component :is="icons[section.id] ?? Bars3BottomLeftIcon" class="h-4 w-4 shrink-0" aria-hidden="true" />
                 {{ localized(section.name, locale) }}
             </button>
+        </nav>
+        <nav v-if="!searching" class="flex flex-wrap gap-1" :aria-label="en ? 'Topics' : 'Темы'">
+            <button v-for="[id, ru, english] in [[0, 'Все вопросы', 'All questions'], ...(topics[sectionId] ?? [])]"
+                    :key="id" type="button" class="btn btn-sm min-h-11" :class="topic === id ? 'btn-primary' : 'btn-ghost'"
+                    :aria-pressed="topic === id" @click="topic = id">{{ en ? english : ru }}</button>
         </nav>
         <p v-if="!visible.length" role="status" class="rounded-xl bg-base-200 px-4 py-3 text-sm">
             {{ en ? 'No matching questions. Try a shorter term.' : 'Вопросов с таким текстом нет. Попробуйте более короткий термин.' }}
@@ -93,6 +114,10 @@ function select(id) {
                             <AssistantTeachingDemo v-if="item.demo" :kind="item.demo" :entry="teaching?.[item.demo] ?? item" :locale="locale" />
                         </div>
                     </details>
+                    <button v-if="canAsk" type="button" class="btn btn-outline btn-sm mr-3 min-h-11"
+                            @click="emit('ask', localized(item.question, locale))">
+                        {{ en ? 'Ask the assistant' : 'Спросить ассистента' }}
+                    </button>
                     <a :href="section.document" target="_blank" rel="noopener noreferrer"
                        class="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline">
                         {{ en ? 'Project report (Russian)' : 'Отчёт проекта' }}

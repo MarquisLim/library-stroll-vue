@@ -1,4 +1,5 @@
 <script setup>
+import RecommendationReason from '../RecommendationReason.vue'
 import { ArrowPathIcon, ArrowDownIcon, AdjustmentsHorizontalIcon, DocumentTextIcon, RectangleGroupIcon,
     MagnifyingGlassIcon, FolderPlusIcon, SparklesIcon } from '@heroicons/vue/24/outline'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -180,6 +181,7 @@ const summary = computed(() => {
                                 </button>
                             </template>
                         </AssistantArtworkCard>
+                        <RecommendationReason :reason="artwork.recommendation" :locale="language" />
                         <div class="rounded-b-xl bg-base-100">
                             <label v-if="artwork.number && reply.results.length > 1" class="flex min-h-11 items-center gap-2 px-3 text-sm">
                                 <input v-model="chosen" class="checkbox checkbox-sm checkbox-primary" type="checkbox" :value="artwork.number"

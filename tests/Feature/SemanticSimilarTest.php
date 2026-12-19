@@ -17,6 +17,55 @@ class SemanticSimilarTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_recommendations_keep_the_method_and_recheck_seen_cards(): void
+    {
+        config(['ai.enabled' => true]);
+        $anchor = $this->publishedArtwork();
+        $a = $this->publishedArtwork();
+        $b = $this->publishedArtwork();
+        $tag = Tag::create(['name' => 'sea']);
+        foreach ([$anchor, $a, $b] as $work) {
+            $work->tags()->attach($tag);
+        }
+        $anchor->aiMetadata()->create(['status' => ArtworkAiMetadata::STATUS_INDEXED]);
+        $this->mock(AiServiceClient::class)->shouldReceive('similar')->twice()
+            ->andReturnUsing(function () use ($anchor, $a, $b) {
+                static $calls = 0;
+                if ($calls++) {
+                    throw new \RuntimeException('Qdrant offline');
+                }
+
+                return new AiSearchResult(results: array_map(fn ($work) =>
+                    ['artwork_id' => $work->id, 'score' => 0.8, 'rank' => 1], [$anchor, $b, $b, $a]), model: 'test', latencyMs: 10);
+            });
+        $url = "/artworks/{$anchor->id}/similar?per_page=1";
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'artworks')
+            ->assertJsonPath('artworks.0.recommendation.method', 'vector')
+            ->assertJsonPath('artworks.0.recommendation.shared.0.value', 'sea')
+            ->assertJsonMissingPath('artworks.0.ai_metadata')->assertJsonPath('artworks.0.id', $b->id);
+        $this->getJson($url."&page=2&method=vector&seen[]={$b->id}")->assertStatus(503);
+        config(['ai.enabled' => false]);
+        $this->getJson($url)->assertOk()->assertJsonPath('artworks.0.id', $a->id)
+            ->assertJsonPath('artworks.0.recommendation.method', 'tag');
+        Artwork::withoutEvents(fn () => $a->update(['is_private' => true]));
+        $this->getJson($url."&page=2&method=tag&seen[]={$a->id}")->assertOk()
+            ->assertJsonPath('removed.0', $a->id)->assertJsonPath('artworks.0.id', $b->id);
+        Artwork::withoutEvents(fn () => $b->delete());
+        $this->getJson($url.'&method=tag')->assertOk()->assertJsonCount(0, 'artworks');
+    }
+
+    public function test_edited_source_rejects_a_stale_vector_and_matches_a_literal_title(): void
+    {
+        config(['ai.enabled' => true]);
+        $anchor = $this->publishedArtwork(['title' => 'Sea_1']);
+        $target = $this->publishedArtwork(['title' => 'Blue Sea_1']);
+        $this->publishedArtwork(['title' => 'SeaX1']);
+        $anchor->aiMetadata()->create(['status' => ArtworkAiMetadata::STATUS_INDEXED, 'content_hash' => str_repeat('a', 64)]);
+        $this->mock(AiServiceClient::class)->shouldNotReceive('similar');
+        $this->getJson("/artworks/{$anchor->id}/similar")->assertOk()->assertJsonCount(1, 'artworks')
+            ->assertJsonPath('artworks.0.id', $target->id)->assertJsonPath('artworks.0.recommendation.method', 'title');
+    }
+
     private function publishedArtwork(array $attrs = []): Artwork
     {
         return Artwork::factory()->create(array_merge([

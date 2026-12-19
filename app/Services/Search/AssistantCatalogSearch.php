@@ -37,6 +37,11 @@ final class AssistantCatalogSearch
                 return $this->filter('artist', $match['name'], $match['visual']);
             }
         }
+        // A bare name is an artist filter only if the public attribution directory knows it.
+        if (preg_match('~\A(?:работы|работу|works|Works)\s+(\p{Lu}[\pL.\x27-]*(?: +\p{Lu}[\pL.\x27-]*){1,4})\z~u', $text, $match)
+            && $this->identities('artist', $match[1]) !== []) {
+            return $this->filter('artist', $match[1]);
+        }
         $filters = [
             'id' => '(?:(?:работ[ауеы]?\s+(?:с\s+)?|artworks?\s+)?ids?(?: работ[ы]?)?|artwork\s*#|работ[ауеы]?\s*№)'
                 .'\s*[:#№]?\s*(?<value>[1-9]\d{0,9}(?:\s*,\s*[1-9]\d{0,9}){0,4})',

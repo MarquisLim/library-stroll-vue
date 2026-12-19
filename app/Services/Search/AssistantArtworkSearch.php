@@ -163,7 +163,8 @@ class AssistantArtworkSearch
 
             return AssistantDialogue::result('qualification_unavailable');
         }
-        $candidates = $this->visible(collect($ids)->unique()->reject(fn ($id) => $id === $anchor->id)->values(), $user);
+        $candidates = $this->visible(collect($ids)->unique()->reject(fn ($id) => $id === $anchor->id)->values(), $user, true)
+            ->filter(fn ($work) => ! $work->aiMetadata || app(ArtworkEvidence::class)->currentVector($work))->values();
         $execution?->branch('similar', $started, method: 'metadata_vector');
         $execution?->candidates($candidates->count());
         $trace?->stage('similar', $started, $candidates->count());
@@ -172,6 +173,7 @@ class AssistantArtworkSearch
         }
         $sources = $candidates->take(min($limit, 5))->map(fn ($work, $index) => [
             'source_ref' => 's'.($index + 1), 'match_group' => 'unverified', ...self::card($work),
+            'recommendation' => app(ArtworkEvidence::class)->recommendation($anchor, $work, 'vector'),
         ])->all();
 
         return ['sources' => $sources, 'similar_anchor' => ['id' => $anchor->id, 'revision' => $revision]]

@@ -16,6 +16,7 @@ import { HeartIcon as HeartSolidIcon } from "@heroicons/vue/24/solid";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import ArtworkViewer from "@/Components/Gallery/ArtworkViewer.vue";
 import UserAvatar from "@/Components/Workspace/UserAvatar.vue";
+import RecommendationReason from "@/Components/RecommendationReason.vue";
 import MasonryGrid from "@/Components/MasonryGrid.vue";
 import ArtworkCard from "@/Components/Gallery/ArtworkCard.vue";
 import CommentsSection from "@/Components/Comments/CommentsSection.vue";
@@ -457,9 +458,12 @@ watch(
                         :load-more-url="`/artworks/${artwork.id}/similar`"
                         :per-page="12"
                         @update:items="similarWorks = $event"
-                        ><template #default="{ item }"
-                            ><ArtworkCard :art="item" /></template
-                    ></MasonryGrid>
+                    >
+                        <template #default="{ item }">
+                            <ArtworkCard :art="item" />
+                            <RecommendationReason :reason="item.recommendation" />
+                        </template>
+                    </MasonryGrid>
                 </div>
             </section>
             <ComplaintModal

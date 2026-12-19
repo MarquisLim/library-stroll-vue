@@ -9,6 +9,7 @@ use App\Models\ArtworkAiMetadata;
 use App\Models\Collection;
 use App\Models\Models\Complaint\ComplaintType;
 use App\Notifications\ArtworkLiked;
+use App\Services\Search\ArtworkEvidence;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -64,92 +65,68 @@ class ArtworkController extends Controller
         ]);
     }
 
-    public function similar($id, Request $request)
+    public function similar($id, Request $request, ArtworkEvidence $evidence)
     {
-        $page = max(1, (int) $request->get('page', 1));
+        $request->validate(['method' => 'nullable|in:vector,tag,title,popularity',
+            'seen' => 'sometimes|array|max:250', 'seen.*' => 'integer|min:1']);
+        $method = $request->input('method');
+        $seen = array_map('intval', $request->input('seen', []));
         $perPage = max(1, min(50, (int) $request->get('per_page', 12)));
-
-        $art = Artwork::with('tags')->findOrFail($id);
+        $page = $seen ? 1 : max(1, (int) $request->get('page', 1));
+        $relations = ['tags' => fn ($q) => $q->orderBy('name'), 'aiMetadata', 'media', 'provenance'];
+        $art = Artwork::with($relations)->findOrFail($id);
         $this->authorize('view', $art);
 
-        $similar = $this->semanticSimilar($art, $perPage, $page);
-
-        if ($similar === null) {
-            $similar = $this->tagBasedSimilar($art, $perPage, $page);
-        }
-
-        return response()->json([
-            'artworks' => $similar['artworks'],
-            'hasMore' => $similar['hasMore'],
-        ]);
-    }
-
-    private function semanticSimilar(Artwork $art, int $perPage, int $page): ?array
-    {
-        if (! config('ai.enabled')) {
-            return null;
-        }
-
-        $metadata = $art->aiMetadata;
-        if (! $metadata || ! $metadata->isIndexed()) {
-            return null;
-        }
-
-        try {
-            $aiClient = app(AiServiceClient::class);
-            $result = $aiClient->similar($art->id, limit: 100);
-            $candidateIds = $result->artworkIds();
-
-            if (empty($candidateIds)) {
-                return null;
+        $ids = [];
+        if ((! $method || $method === 'vector') && config('ai.enabled') && $evidence->currentVector($art)) {
+            try {
+                $ids = app(AiServiceClient::class)->similar($art->id, limit: 100)->artworkIds();
+            } catch (\Throwable $error) {
+                Log::warning('Similarity service unavailable', ['artwork_id' => $art->id]);
             }
-
-            $artworks = Artwork::publiclyVisible()
-                ->whereIn('id', $candidateIds)
-                ->where('id', '!=', $art->id)
-                ->withCardData()
-                ->get()
-                ->sortBy(function ($artwork) use ($candidateIds) {
-                    return array_search($artwork->id, $candidateIds);
-                })
-                ->values();
-
-            return [
-                'artworks' => $artworks->forPage($page, $perPage)->values(),
-                'hasMore' => $artworks->count() > $page * $perPage,
-            ];
-        } catch (\Throwable $e) {
-            Log::warning('Semantic similar failed, falling back to tag-based.', [
-                'artwork_id' => $art->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            return null;
+            // The source can become private or change while waiting for the service.
+            $fresh = Artwork::with($relations)->findOrFail($id);
+            $this->authorize('view', $fresh);
+            if ($art->aiMetadata->content_hash !== $fresh->aiMetadata?->content_hash || ! $evidence->currentVector($fresh)) {
+                $ids = [];
+            }
+            $art = $fresh;
         }
+        abort_if($method === 'vector' && ! $ids, 503);
+        $query = Artwork::publiclyVisible()->whereKeyNot($art->id)->whereNotIn('id', $seen)
+            ->withCardData()->with($relations);
+        if ($ids) {
+            $method = 'vector';
+            $ranks = array_flip(array_unique($ids));
+            $results = $query->whereKey($ids)->where('ai_indexing_enabled', true)->get()
+                ->filter(fn ($work) => ! $work->aiMetadata || $evidence->currentVector($work))
+                ->sortBy(fn ($work) => $ranks[$work->id])->values()
+                ->slice(($page - 1) * $perPage, $perPage + 1);
+        } else {
+            $tags = $art->tags->modelKeys();
+            $fallback = $tags ? 'tag' : (trim($art->title ?? '') !== '' ? 'title' : 'popularity');
+            abort_if($method && $method !== $fallback, 409);
+            $method = $fallback;
+            if ($tags) {
+                $query->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $tags));
+            } elseif ($method === 'title') {
+                $query->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", [
+                    '%'.strtr($art->title, ['!' => '!!', '%' => '!%', '_' => '!_']).'%',
+                ]);
+            }
+            $results = $query->orderByDesc('likes_count')->orderBy('id')
+                ->skip(($page - 1) * $perPage)->take($perPage + 1)->get();
+        }
+
+        $cards = $results->take($perPage)->values()->map(function ($work) use ($art, $evidence, $method) {
+            $work->setAttribute('recommendation', $evidence->recommendation($art, $work, $method));
+
+            return $work->unsetRelation('aiMetadata')->unsetRelation('provenance')->unsetRelation('tags');
+        });
+
+        return response()->json(['artworks' => $cards, 'hasMore' => $results->count() > $perPage,
+            'removed' => $seen ? array_values(array_diff($seen, Artwork::publiclyVisible()->whereKey($seen)->pluck('id')->all())) : []]);
     }
-
-    private function tagBasedSimilar(Artwork $art, int $perPage, int $page): array
-    {
-        $tagIds = $art->tags->pluck('id');
-
-        $query = Artwork::publiclyVisible()
-            ->where('id', '!=', $art->id)
-            ->when($tagIds->count(), fn ($q) => $q->whereHas('tags', fn ($t) => $t->whereIn('tags.id', $tagIds)))
-            ->when(! $tagIds->count() && $art->title,
-                fn ($q) => $q->where('title', 'like', '%' . $art->title . '%'))
-            ->withCardData()
-            ->orderBy('likes_count', 'desc');
-
-        $total = $query->count();
-        $artworks = $query->skip(($page - 1) * $perPage)
-            ->take($perPage)->get();
-
-        return [
-            'artworks' => $artworks,
-            'hasMore' => $page * $perPage < $total,
-        ];
-    }
-
 
     public function like(Request $request, $id)
     {

@@ -9,6 +9,8 @@ const labels = computed(() => ({
     colors: t('Палитра','Palette'), objects: t('Объекты','Objects'), styles: t('Стиль','Style'),
     medium: t('Техника','Medium'), composition: t('Композиция','Composition'),
 }))
+const sources = computed(() => ({ ...labels.value, summary: t('Описание','Summary'), themes: t('Темы','Themes'),
+    tags_ru: t('Теги модели на русском','Model tags in Russian'), tags_en: t('Теги модели на английском','Model tags in English') }))
 const empty = computed(() => t('Нет сведений','No information'))
 const content = ref(null)
 const loading = ref(false)
@@ -84,7 +86,7 @@ function removeCondition(term) {
                 <p v-if="!content.cards[0].checks.length">{{ t('Для этого запроса нет отдельного разбора условий.', 'No separate condition breakdown is available.') }}</p>
                 <div v-for="(c,i) in content.cards[0].checks" :key="i" class="rounded-lg bg-base-200 p-2">
                     <b>{{ c.negative ? '− ' : '' }}{{ c.term }} · {{ status(c.state) }}</b>
-                    <p class="mt-1 text-xs">{{ c.excerpt || empty }}</p>
+                    <p class="mt-1 text-xs"><span v-if="sources[c.field]">{{ sources[c.field] }} · </span>{{ c.excerpt || empty }}</p>
                     <button v-if="c.state==='insufficient_evidence' && !c.negative && query?.toLowerCase().includes(c.term.toLowerCase())"
                         class="min-h-10 text-xs font-bold text-primary" @click="removeCondition(c.term)">{{ t('Подготовить запрос без этого условия','Draft without this condition') }}</button>
                 </div>

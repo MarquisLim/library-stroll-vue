@@ -32,8 +32,14 @@ final class VisualScope
             $negative = '(?:'.self::NEG.$term.'(?: (?:is |are )?(?:visible|present|shown|seen|depicted))?|'
                 .$term.' (?:нет|не видно|отсутствуют|отсутствует|не видны|(?:are |is )?(?:absent|not visible|not present))'
                 .($people ? '|(?:nobody|no one)(?: is)?(?: visible| present)?|никого нет' : '').')';
+            // A preceding place or object can restrict even an apparently complete final negative.
+            // Only accept frame-level prefixes for absence of people.
+            $prefix = $people
+                ? '^(?:'.self::GLOBAL.' )?(?:(?:there (?:are|is)|(?:the |this )?(?:image|scene|picture|frame|photo) (?:shows|contains)|'
+                    .'(?:an? |the )?(?:(?:mountain|alpine) )?(?:lake|landscape)|(?:горное )?озеро|пейзаж) )?(?:with )?'
+                : '\b';
             if (! preg_match('~\b'.self::LOCAL.'\b~u', $s)
-                && preg_match('~\b'.$negative.'(?: '.self::GLOBAL.')?$~u', $s)) {
+                && preg_match('~'.$prefix.$negative.'(?: '.self::GLOBAL.')?$~u', $s)) {
                 $absent = true;
             }
             $rest = preg_replace('~\b'.$negative.'\b~u', '', $s);

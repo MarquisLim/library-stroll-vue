@@ -69,6 +69,7 @@ export function ragReply(data, fromHistory = false, query = data.user_query ?? '
             const stable = Number.isInteger(source.position) && source.position >= 1 && source.position <= 20
             const group = ['confirmed', 'possible', 'unverified'].includes(source.match_group) ? source.match_group : null
             const card = { artwork_id: source.artwork_id, title: source.title, url: source.url,
+                ...(source.recommendation?.target_id === source.artwork_id ? { recommendation: source.recommendation } : {}),
                 number: stable ? source.position : sources.length + 1, ...(group ? { matchGroup: group } : {}) }
             references.set(source.source_ref, card)
             sources.push(card)

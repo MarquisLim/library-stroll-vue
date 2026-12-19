@@ -277,6 +277,7 @@ class AssistantTurnController extends Controller
             diagnostics: $diagnostics, replyCode: $reply, contextState: [
                 'theme' => $plan['theme'], 'anchor' => $plan['anchor'], 'searched' => $searched,
                 'action' => $action, 'notice' => $plan['reason'],
+                ...array_intersect_key($result, ['similar_anchor' => true]),
                 ...(in_array($action, ['refine_search', 'continue_search'], true) && $effective !== null
                     ? ['applied_query' => AssistantSearchDiagnostics::publicText($effective, 2000)] : []),
                 ...($natural === null ? [] : ['natural' => $natural]),

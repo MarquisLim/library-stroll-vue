@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assistantCardGroups, assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
+import { collectionSeed, assistantCardGroups, assistantQuickActions, executionView, visibleAssistantDiagnostics } from '../../resources/js/composables/assistantPresentation.js'
 import { assistantError, ragReply } from '../../resources/js/composables/assistantReplies.js'
-import { assistantPreferencePayload, availableProfiles, migrateAssistantPreferences, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
+import { createRenderer, ref } from 'vue'
+import { useAssistantPreferences, assistantPreferencePayload, availableProfiles, migrateAssistantPreferences, resolveAssistantPreferences } from '../../resources/js/composables/useAssistantPreferences.js'
 
 const registry = {
     search_profiles: [
@@ -12,6 +13,47 @@ const registry = {
     ],
     answer_modes: [{ id: 'deterministic', recommended: true, available: true }, { id: 'planned', available: false }],
 }
+
+test('keeps appended media and background edits out of excluded collection terms', () => {
+    assert.deepEqual(Object.fromEntries(collectionSeed('Два человека без очков, фотографии', 'ru')),
+        { topic: 'Два человека', required: 'фотографии', excluded: 'очков', lang: 'ru' })
+    assert.deepEqual(Object.fromEntries(collectionSeed('Lakes without people, boats, on a blue background', 'en')),
+        { topic: 'Lakes', required: 'on a blue background', excluded: 'people, boats', lang: 'en' })
+})
+
+test('restores only the current account preferences and respects revoked server capabilities', () => {
+    const memory = new Map()
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+        getItem: key => memory.get(key) ?? null,
+        setItem: (key, value) => memory.set(key, value),
+    } })
+    const user = ref(101)
+    const enabled = ref(true)
+    const capabilities = ref(structuredClone(registry))
+    let preferences
+    const renderer = createRenderer({ createComment: () => ({}), insert() {}, remove() {} })
+    const app = renderer.createApp({ setup() {
+        preferences = useAssistantPreferences(capabilities, user, enabled)
+        return () => null
+    } })
+    try {
+        app.mount({})
+        preferences.select('search_profile', 'lexical')
+        user.value = 102
+        assert.equal(preferences.payload().search_profile, 'intelligent')
+        user.value = 101
+        assert.equal(preferences.payload().search_profile, 'lexical')
+        capabilities.value.search_profiles[1].available = false
+        assert.equal(preferences.payload().search_profile, 'intelligent')
+        enabled.value = false
+        assert.deepEqual(preferences.payload(), {})
+    } finally {
+        app.unmount()
+        if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+        else delete globalThis.localStorage
+    }
+})
 
 test('keeps the effective refinement query and distinguishes unavailable parsing', () => {
     const refinement = ragReply({ status: 'insufficient_evidence', applied_query: 'птица, фиолетовый фон' })

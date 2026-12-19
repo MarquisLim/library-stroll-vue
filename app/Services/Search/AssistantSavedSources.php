@@ -91,11 +91,18 @@ class AssistantSavedSources
         return $ids->isEmpty() ? collect() : $this->search->visible($ids->unique()->values(), $user, withMetadata: true)->keyBy('id');
     }
 
-    public function restore(array $references, array $resolved, string $query = '', ?array $displayed = null, ?Collection $visible = null): array
+    public function restore(array $references, array $resolved, string $query = '', ?array $displayed = null,
+        ?Collection $visible = null, ?array $anchor = null): array
     {
         $answer = [];
         $sources = [];
         $invalidated = [];
+        $positions = array_flip(array_values(array_unique(array_column($references, 'artwork_id'))));
+        $origin = $anchor ? $visible?->get($anchor['id']) : null;
+        if ($origin && ($origin->aiMetadata?->content_hash !== $anchor['revision']
+            || $this->context->snapshot($origin)['revision'] !== $anchor['revision'])) {
+            $origin = null;
+        }
         foreach ($references as $ref) {
             if (is_int($ref['artwork_id'] ?? null) && (isset($ref['snapshot_sha256']) || isset($ref['catalog']) || array_key_exists('evidence_version', $ref))
                 && ! isset($resolved[$this->key($ref) ?? ''])) {
@@ -108,7 +115,8 @@ class AssistantSavedSources
                 if ($work !== null && ! isset($invalidated[$work->id])
                     && hash_equals($card['revision'], $this->context->snapshot($work)['revision'])) {
                     $sources[$work->id] = ['source_ref' => $card['ref'] ?? 's'.($index + 1), 'position' => $index + 1,
-                        ...array_intersect_key($card, ['match_group' => true]), ...AssistantArtworkSearch::card($work)];
+                        ...array_intersect_key($card, ['match_group' => true]), ...AssistantArtworkSearch::card($work),
+                        ...($origin ? ['recommendation' => app(ArtworkEvidence::class)->recommendation($origin, $work, 'vector')] : [])];
                 }
             }
         }
@@ -122,7 +130,8 @@ class AssistantSavedSources
                 continue;
             }
             $match = $ref['match'] ?? null;
-            $sources[$id] ??= ['source_ref' => 's'.(count($sources) + 1), ...AssistantArtworkSearch::card($entry['artwork'])];
+            $sources[$id] ??= ['source_ref' => 's'.($positions[$id] + 1),
+                ...($positions[$id] !== count($sources) ? ['position' => $positions[$id] + 1] : []), ...AssistantArtworkSearch::card($entry['artwork'])];
             $answer[] = [
                 'source_ref' => $sources[$id]['source_ref'],
                 'fact_ref' => $ref['fact_ref'],

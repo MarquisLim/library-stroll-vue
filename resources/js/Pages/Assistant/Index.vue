@@ -319,7 +319,7 @@ const sidebarProps = computed(() => ({
                             <template #tools>
                                 <AssistantTools :registry="assistantProfiles" :locale="locale" :selection="selection" :pending="chat.pending"
                                                 :enabled="dialogueEnabled && contextEnabled && contextActionsEnabled" :explicit="explicit"
-                                                :debug-available="debugAvailable" :debug="debug" @select="selectProfile"
+                                                :debug-available="debugAvailable" :debug="debug" @select="selectProfile" @ask="chooseExample"
                                                 @update:debug="value => { if (!chat.pending && debugAvailable) debug = value }" />
                             </template>
                         </AssistantComposer>

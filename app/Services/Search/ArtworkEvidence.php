@@ -21,12 +21,12 @@ final class ArtworkEvidence
         $checks = [];
         if ($query !== '' && ($plan = AssistantAdaptiveUnderstanding::local($query, true))) {
             $conditions = $this->rules->conditions($plan, true);
-            foreach ($this->rules->evaluateFacts($snapshot, $conditions) as $key => $result) {
+            foreach ($this->rules->evaluateFacts($snapshot, $conditions, withFragments: true) as $key => $result) {
                 $condition = $conditions[$key];
                 $ref = $result['evidence'][0]['fact_ref'] ?? null;
                 $checks[] = ['term' => $condition['text'], 'negative' => str_contains($condition['mode'], 'excluded'),
                     'state' => $result['state'], 'field' => $facts[$ref]['kind'] ?? null,
-                    'excerpt' => mb_substr(implode(' · ', $facts[$ref]['units'] ?? []), 0, 300)];
+                    'excerpt' => implode(' · ', array_column($result['evidence'], 'fragment'))];
             }
         }
         $medium = [];
@@ -46,6 +46,43 @@ final class ArtworkEvidence
                 'composition' => $composition ? [mb_substr($composition[0], 0, 240)] : [],
             ],
         ];
+    }
+
+    public function recommendation(Artwork $anchor, Artwork $target, string $method): array
+    {
+        $rows = ['tags' => ['shared' => array_values(array_intersect(
+            $anchor->tags->pluck('name')->all(), $target->tags->pluck('name')->all()
+        ))]];
+        if ($anchor->ai_indexing_enabled && $target->ai_indexing_enabled
+            && $anchor->aiMetadata?->isIndexed() && $target->aiMetadata?->isIndexed()) {
+            $rows += self::contrast($this->describe($anchor), $this->describe($target));
+        }
+        $shared = [];
+        $difference = null;
+        foreach ($rows as $field => $row) {
+            if ($difference === null && isset($row['left'][0], $row['right'][0])) {
+                $difference = ['field' => $field, 'left' => $row['left'][0], 'right' => $row['right'][0]];
+            }
+            foreach ($row['shared'] as $i => $value) {
+                // Prefer distinct fields when several observations are available.
+                $shared[$i][] = ['field' => $field, 'value' => $value];
+            }
+        }
+
+        return ['method' => $method, 'anchor_id' => $anchor->id, 'target_id' => $target->id,
+            'shared' => array_slice(array_merge(...array_values($shared)), 0, 2), 'difference' => $difference];
+    }
+
+    public function currentVector(Artwork $work): bool
+    {
+        $meta = $work->aiMetadata;
+        if (! $work->ai_indexing_enabled || ! $meta?->isIndexed()) {
+            return false;
+        }
+        // Older installations stored only the index status.
+        return ($meta->content_hash === null && $meta->source_media_uuid === null)
+            || ($meta->content_hash === $this->context->visualSnapshot($work)['revision']
+                && $meta->source_media_uuid && $meta->source_media_uuid === $work->getFirstMedia('artworks')?->uuid);
     }
 
     public static function contrast(array $first, array $second): array

@@ -167,6 +167,28 @@ class AssistantTurnTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_refining_media_preserves_object_count_exclusion_and_binding(): void
+    {
+        $plan = \App\Services\AiService\AssistantAdaptiveUnderstanding::local('Два человека без очков, фотографии', true);
+        $this->assertNotEmpty($plan['objects'][0]['count']);
+        $this->assertSame(['presence', 'media'], array_column($plan['conditions'], 'kind'));
+        $this->assertSame('excluded', $plan['conditions'][0]['mode']);
+        $this->assertContains('duck', \App\Services\Search\AssistantConstraintTerms::semanticObjects('водоплавающая птица'));
+        $this->assertNotContains('sparrow', \App\Services\Search\AssistantConstraintTerms::semanticObjects('водоплавающая птица'));
+    }
+
+    public function test_guide_keeps_bilingual_questions_and_interactive_examples(): void
+    {
+        $guide = app(\App\Services\Search\AssistantProfiles::class)->catalog()['guide'];
+        $questions = collect($guide)->pluck('questions')->flatten(1);
+        $this->assertCount(7, $guide);
+        $this->assertCount(80, $questions->unique('id'));
+        $this->assertCount(8, $questions->pluck('demo')->filter()->unique());
+        foreach (['ru', 'en'] as $language) {
+            $this->assertTrue($questions->every(fn ($row) => $row['question'][$language] && $row['answer'][$language]));
+        }
+    }
+
     public function test_auto_catalog_uses_original_credit_separately_from_curator_and_rechecks_ownership(): void
     {
         $this->enableProfiles();
@@ -187,6 +209,7 @@ class AssistantTurnTest extends TestCase
         $post('Покажи работы автора Вера Орлова')->assertJsonPath('status', 'no_results');
         $post('Покажи работы куратора Веры Орловой')->assertJsonPath('sources.0.artwork_id', $work->id);
         $post('Show works from 1895')->assertJsonPath('sources.0.artwork_id', $work->id);
+        $post('Покажи работы N. Reed')->assertJsonPath('sources.0.artwork_id', $work->id);
         $work->update(['user_id' => User::factory()->create()->id]);
         $turns = $this->getJson($this->url(false))->assertOk()->json('turns');
         $curatorTurn = collect($turns)->firstWhere('sequence', 3);
@@ -234,13 +257,21 @@ class AssistantTurnTest extends TestCase
         $this->postJson($this->url(), ['query' => 'Find metadata matches for image #1', 'semantic_policy' => 'open-v1'])
             ->assertCreated()->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.artwork_id', $other->id)
             ->assertJsonPath('sources.0.match_group', 'unverified')->assertJsonPath('answer', [])
-            ->assertJsonPath('execution.search.effective_profile', 'metadata_similar');
+            ->assertJsonPath('execution.search.effective_profile', 'metadata_similar')
+            ->assertJsonPath('sources.0.recommendation.method', 'vector')
+            ->assertJsonPath('sources.0.recommendation.anchor_id', $seed->id);
         $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.0.sources.0.artwork_id', $other->id)
-            ->assertJsonPath('turns.0.sources.0.match_group', 'unverified');
+            ->assertJsonPath('turns.0.sources.0.match_group', 'unverified')
+            ->assertJsonPath('turns.0.sources.0.recommendation.target_id', $other->id);
+        $export = fn () => json_decode($this->get($this->url(false).'/export')->assertOk()->streamedContent(), true);
+        $this->assertSame($seed->id, collect($export()['sources'])->flatten(1)->last()['recommendation']['anchor_id']);
         $this->postJson($this->url(), ['query' => 'Show more', 'semantic_policy' => 'open-v1'])->assertCreated()
             ->assertJsonPath('execution.action', 'continue_search')->assertJsonCount(1, 'sources')
             ->assertJsonPath('sources.0.artwork_id', $more->id);
         Http::assertSentCount(2);
+        Artwork::withoutEvents(fn () => $seed->update(['is_private' => true]));
+        $this->getJson($this->url(false))->assertOk()->assertJsonMissingPath('turns.1.sources.0.recommendation');
+        $this->assertStringNotContainsString('anchor_id', json_encode($export()['sources']));
         Artwork::withoutEvents(fn () => $other->update(['is_private' => true]));
         $this->getJson($this->url(false))->assertOk()->assertJsonPath('turns.1.sources', []);
     }
@@ -634,7 +665,9 @@ class AssistantTurnTest extends TestCase
         $input = ['ids' => [$b->id, $a->id], 'query' => 'Yellow background'];
         $this->postJson('/assistant/evidence', $input)->assertOk()->assertJsonPath('cards.0.id', $b->id)
             ->assertJsonPath('contrast.colors.shared.0', 'blue')->assertJsonPath('contrast.colors.left.0', 'green')
-            ->assertJsonPath('contrast.colors.right.0', 'red')->assertJsonPath('cards.1.checks.0.state', 'confirmed');
+            ->assertJsonPath('contrast.colors.right.0', 'red')->assertJsonPath('cards.1.checks.0.state', 'confirmed')
+            ->assertJsonPath('cards.1.checks.0.field', 'summary')
+            ->assertJsonPath('cards.1.checks.0.excerpt', 'a bird against a yellow background');
         $this->postJson('/assistant/evidence', ['ids' => [$a->id, $a->id]])->assertUnprocessable();
         $a->update(['is_private' => true]);
         $this->postJson('/assistant/evidence', $input)->assertNotFound()->assertDontSee('First');

@@ -41,6 +41,16 @@ final class AssistantAdaptiveUnderstanding
 
     public static function local(string $query, bool $precise): ?array
     {
+        // Dialogue edits append the medium after the existing subject and its conditions.
+        if (preg_match('~^([^,].*),\s*(фото(?:графии)?|photos?|photographs?)$~iu', $query, $edit)
+            && ! preg_match('~,\s*(?:фото(?:графии)?|photos?|photographs?)$~iu', $edit[1])) {
+            $plan = self::local(trim($edit[1]), $precise);
+            if ($plan && ! in_array('media', array_column($plan['conditions'], 'kind'), true)) {
+                $plan['conditions'][] = ['kind' => 'media', 'text' => $edit[2]];
+
+                return $plan;
+            }
+        }
         $local = ($precise ? AssistantHeadwear::local($query) : null) ?? self::boundScene($query) ?? AssistantQueryRules::parse($query);
         if ($local !== null) {
             foreach ($local['conditions'] as &$condition) {

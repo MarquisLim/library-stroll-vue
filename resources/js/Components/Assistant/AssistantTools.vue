@@ -12,12 +12,13 @@ const props = defineProps({
     registry: Object, selection: Object, explicit: Object, enabled: Boolean, pending: Boolean, locale: String,
     debug: Boolean, debugAvailable: Boolean,
 })
-const emit = defineEmits(['select', 'update:debug'])
+const emit = defineEmits(['select', 'update:debug', 'ask'])
 const en = computed(() => props.locale === 'en')
 const dialog = ref(null)
 const heading = ref(null)
 const panel = ref(null)
-let opener
+let opener, question
+let guideScroll = 0
 const search = computed(() => availableProfiles(props.registry, 'search_profile'))
 const auto = computed(() => props.explicit?.search_profile !== null
     && !search.value.some(entry => entry.id === props.explicit?.search_profile)
@@ -39,11 +40,14 @@ async function open(id, event) {
     if (!dialog.value?.isConnected) return
     dialog.value.showModal()
     heading.value?.focus()
+    dialog.value.scrollTop = id === 'guide' ? guideScroll : 0
 }
 
 function restoreFocus() {
     panel.value = null
-    opener?.focus()
+    if (question) emit('ask', question)
+    else opener?.focus()
+    question = null
 }
 
 function select(field, value) {
@@ -70,7 +74,7 @@ function select(field, value) {
             <dialog ref="dialog" aria-labelledby="assistant-tools-title"
                     class="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 mt-auto max-h-[min(88dvh,52rem)] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-base-300 bg-base-100 pb-safe-b text-base-content shadow-2xl backdrop:bg-base-content/45 sm:inset-y-0 sm:my-auto sm:w-[calc(100%-2rem)] sm:rounded-2xl"
                     :class="panel === 'guide' ? 'max-w-3xl' : 'max-w-lg'"
-                    @close="restoreFocus" @click.self="dialog.close()">
+                    @scroll="panel === 'guide' && (guideScroll = $event.target.scrollTop)" @close="restoreFocus" @click.self="dialog.close()">
                 <div class="min-w-0">
                     <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-base-300 bg-base-100 px-4 py-2 sm:px-5">
                         <h2 id="assistant-tools-title" ref="heading" tabindex="-1" class="text-lg font-extrabold outline-none">
@@ -81,8 +85,9 @@ function select(field, value) {
                             <XMarkIcon class="h-5 w-5" aria-hidden="true" />
                         </button>
                     </header>
-                    <AssistantGuide v-if="panel === 'guide'" :guide="registry.guide" :teaching="registry.teaching" :locale="locale" />
-                    <div v-else-if="panel === 'settings'" class="space-y-5 p-4 sm:p-5">
+                    <AssistantGuide v-if="registry?.guide" v-show="panel === 'guide'" :can-ask="!!selection && !pending"
+                                    @ask="value => { question = value; dialog.close() }" :guide="registry.guide" :teaching="registry.teaching" :locale="locale" />
+                    <div v-if="panel === 'settings'" class="space-y-5 p-4 sm:p-5">
                         <fieldset v-if="enabled && search.length" :disabled="pending" class="space-y-2">
                             <legend class="mb-2 font-bold">{{ en ? 'Search method' : 'Метод поиска' }}</legend>
                             <button type="button" class="flex min-h-11 w-full items-center gap-3 rounded-xl border border-base-300 px-3 py-2 text-left hover:bg-primary/5"

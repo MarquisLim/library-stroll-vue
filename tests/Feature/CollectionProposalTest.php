@@ -187,7 +187,10 @@ class CollectionProposalTest extends TestCase
         $ids = $draft->selection;
         $input = $this->preview($url);
         $id = $this->postJson($url.'/confirm', $input)->assertOk()->json('collection_id');
+        $this->travel(25)->hours();
+        $this->getJson($url)->assertStatus(410);
         $this->postJson($url.'/confirm', $input)->assertOk()->assertJsonPath('collection_id', $id);
+        $this->travelBack();
         $this->postJson($url.'/confirm', ['private' => false] + $input)->assertConflict();
         $this->assertDatabaseCount('collections', 1);
         $this->assertDatabaseCount('artwork_collection', 10);

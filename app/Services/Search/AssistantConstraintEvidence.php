@@ -143,7 +143,8 @@ class AssistantConstraintEvidence
     }
 
     /** Evaluate the same conditions against the revision-checked RAG facts. */
-    public function evaluateFacts(array $snapshot, array $conditions, ?array $excerpts = null, bool $visionV1Matching = false): array
+    public function evaluateFacts(array $snapshot, array $conditions, ?array $excerpts = null, bool $visionV1Matching = false,
+        bool $withFragments = false): array
     {
         if (! $snapshot['vision']) {
             return array_map(fn () => self::decision(self::UNKNOWN, 'stale_or_missing_vision'), $conditions);
@@ -155,16 +156,17 @@ class AssistantConstraintEvidence
             $value = $excerpts === null ? ($fact['value'] ?? '') : ($excerpts[$ref] ?? '');
             $units = ($excerpts === null ? ($fact['units'] ?? null) : null)
                 ?? AssistantCanonicalEvidence::units($ref, $value, clipped: str_ends_with($value, '…'));
-            $fields[$field] = array_map(fn ($unit) => [$unit, ''], $units);
+            $fields[$field] = array_map(fn ($unit) => [$unit, $withFragments ? $unit : ''], $units);
         }
 
-        return array_map(function (array $condition) use ($snapshot, $fields, $references, $visionV1Matching): array {
+        return array_map(function (array $condition) use ($snapshot, $fields, $references, $visionV1Matching, $withFragments): array {
             $result = $this->judge($condition, $fields['summary'], $fields, semantic: true, visionV1Matching: $visionV1Matching);
-            $result['evidence'] = array_map(function (array $entry) use ($snapshot, $references): array {
+            $result['evidence'] = array_map(function (array $entry) use ($snapshot, $references, $withFragments): array {
                 $ref = $references[$entry['field']];
                 $fact = $snapshot['facts'][$ref];
 
-                return ['fact_ref' => $ref, 'origin' => $fact['origin'], 'fact_sha256' => AssistantCanonicalEvidence::factHash($fact)];
+                return ['fact_ref' => $ref, 'origin' => $fact['origin'], 'fact_sha256' => AssistantCanonicalEvidence::factHash($fact),
+                    ...($withFragments ? ['fragment' => mb_substr($entry['fragment'], 0, 300)] : [])];
             }, $result['evidence']);
 
             return $result;

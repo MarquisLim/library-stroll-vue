@@ -61,7 +61,10 @@ class AssistantConversationController extends Controller
                 ...$turn->citations(), ...AssistantNaturalAnswer::dependencies($turn->context_state['natural'] ?? null),
             ]);
             $visible = $sources->visible($references->pluck('artwork_id')->concat(
-                $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => array_column($turn->context_state['displayed'] ?? [], 'id')),
+                $turns->getCollection()->flatMap(fn (AssistantTurn $turn) => [
+                    ...array_column($turn->context_state['displayed'] ?? [], 'id'),
+                    ...array_column([$turn->context_state['similar_anchor'] ?? []], 'id'),
+                ]),
             ), $request->user());
             $resolved = $sources->resolve($references->all(), $request->user(), $visible);
             $diagnostics = $debug ? $export->historyDiagnostics($turns->getCollection(), $request->user()) : [];
@@ -95,7 +98,8 @@ class AssistantConversationController extends Controller
 
     private function restored(AssistantTurn $turn, AssistantSavedSources $sources, array $resolved, Collection $visible): array
     {
-        $result = $sources->restore($turn->citations(), $resolved, $turn->user_query, $turn->context_state['displayed'] ?? null, $visible);
+        $result = $sources->restore($turn->citations(), $resolved, $turn->user_query, $turn->context_state['displayed'] ?? null, $visible,
+            $turn->context_state['similar_anchor'] ?? null);
 
         return $result + AssistantNaturalAnswer::render($turn->context_state['natural'] ?? null, $result, $resolved)
             + $turn->executionPayload($result['source_status']);

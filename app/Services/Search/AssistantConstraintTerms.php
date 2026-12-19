@@ -7,6 +7,7 @@ final class AssistantConstraintTerms
 {
     // Whole phrases only. The first alias is the English label used by Vision metadata.
     private const COMPOUND_SUBJECTS = [
+        'waterfowl|water bird|water birds|водоплавающая птица|водоплавающие птицы|водоплавающую птицу',
         'basketball hoop|basketball hoops|basketball rim|basketball rims|баскетбольное кольцо|баскетбольного кольца|баскетбольным кольцом|баскетбольном кольце|баскетбольные кольца',
         'traffic light|traffic lights|traffic signal|traffic signals|светофор|светофора|светофором|светофоры',
         'fire hydrant|fire hydrants|пожарный гидрант|пожарного гидранта|пожарным гидрантом|пожарные гидранты',
@@ -18,6 +19,7 @@ final class AssistantConstraintTerms
     ];
 
     private const SUBJECTS = [
+        'pond ponds пруд пруда пруде пруду пруды прудом',
         'stem stems стебель стебле стебля стебли', 'branch branches ветка ветке ветви ветку', 'rock rocks скала скале камень камне',
         'bird birds птица птицы птиц птицу', 'sparrow sparrows воробей воробья воробьев воробьи',
         'parrot parrots попугай попугая попугаев попугаи', 'cockatiel cockatiels корелла кореллы кореллу',
@@ -151,7 +153,11 @@ final class AssistantConstraintTerms
         foreach (self::COMPOUND_SUBJECTS as $group) {
             $aliases = explode('|', $group);
             if (in_array($label, $aliases, true)) {
-                return $aliases[0] === 'building' ? [...$aliases, 'skyscraper', 'skyscrapers'] : $aliases;
+                return match ($aliases[0]) {
+                    'building' => [...$aliases, 'skyscraper', 'skyscrapers'],
+                    'waterfowl' => [...$aliases, ...self::forms('object', 'duck'), ...self::semanticObjects('goose'), ...self::semanticObjects('swan')],
+                    default => $aliases,
+                };
             }
         }
         foreach (['goose geese гусь гуси гусей гуся', 'spoonbill spoonbills колпица колпицы колпиц',

@@ -59,13 +59,16 @@ async function loadMore() {
     loading.value = true
     failed.value = false
     try {
+        const method = props.items[0]?.recommendation?.method
+        const ids = props.items.map(item => item.id)
         const { data } = await axios.get(props.loadMoreUrl, {
-            params: { page: page + 1 }, signal: controller.signal,
+            params: { page: page + 1, method, seen: method && ids.length <= 250 ? ids : undefined }, signal: controller.signal,
         })
         if (controller.signal.aborted) return
         const more = data.artworks
-        const seen = new Set(props.items.map(item => item.id))
-        emit('update:items', [...props.items, ...more.filter(item => !seen.has(item.id))])
+        const seen = new Set(ids)
+        const retained = props.items.filter(item => !data.removed?.includes(item.id))
+        emit('update:items', [...retained, ...more.filter(item => !seen.has(item.id))])
         page++
         noMoreItems.value = !more.length || !(data.hasMore ?? more.length >= props.perPage)
         await nextTick()
