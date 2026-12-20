@@ -20,6 +20,7 @@ const groups = computed(() => [
     ...(isAdmin.value ? [{ title: 'Администрирование', links: [
         { title: 'Пользователи', name: 'admin.users', icon: 'mdi-account-group-outline', path: '/admin/users' },
         { title: 'Все работы', name: 'admin.artworks.manager', icon: 'mdi-image-search-outline', path: '/admin/artworks' },
+        { title: 'Исследования', name: 'admin.research.index', icon: 'mdi-chart-box-outline', path: '/admin/research', standalone: true },
         { title: 'AI и векторы', name: 'admin.ai.index', icon: 'mdi-brain', path: '/admin/ai' },
     ]}] : []),
 ])
@@ -37,9 +38,9 @@ const active = link => link.exact ? page.url.split('?')[0] === link.path : page.
             <section v-for="group in groups" :key="group.title">
                 <h2 class="workspace-nav-label">{{ group.title }}</h2>
                 <div class="space-y-1">
-                    <Link v-for="link in group.links" :key="link.name" :href="route(link.name)" class="workspace-nav-link" :aria-current="active(link) ? 'page' : undefined" @click="emit('update:open', false)">
+                    <component :is="link.standalone ? 'a' : Link" v-for="link in group.links" :key="link.name" :href="route(link.name)" class="workspace-nav-link" :aria-current="active(link) ? 'page' : undefined" @click="emit('update:open', false)">
                         <i :class="['mdi', link.icon]" aria-hidden="true" />{{ link.title }}
-                    </Link>
+                    </component>
                 </div>
             </section>
         </nav>

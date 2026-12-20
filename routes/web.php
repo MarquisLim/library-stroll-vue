@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ArtworkController as AdminArtworkController;
 use App\Http\Controllers\Admin\AiMonitorController;
+use App\Http\Controllers\Admin\ResearchController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\AssistantAnswerController;
@@ -192,6 +193,10 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
         // Admin only
         Route::middleware('role:Admin|SuperAdmin')
             ->prefix('admin')->name('admin.')->group(function () {
+                Route::get('research', [ResearchController::class, 'index'])->name('research.index');
+                Route::get('research/data', [ResearchController::class, 'data'])->name('research.data');
+                Route::get('research/export/{format}', [ResearchController::class, 'export'])
+                    ->whereIn('format', ['json', 'csv', 'html'])->name('research.export');
                 Route::get('ai', [AiMonitorController::class, 'index'])->name('ai.index');
                 Route::get('ai/data', [AiMonitorController::class, 'data'])->middleware('throttle:60,1')->name('ai.data');
                 Route::post('ai/diagnostics', [AiMonitorController::class, 'diagnostics'])->middleware('throttle:10,1')->name('ai.diagnostics');
