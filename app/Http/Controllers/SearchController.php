@@ -2,31 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Collection;
 use App\Models\Artwork;
+use App\Models\Collection;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Search\HybridSearchService;
+use App\Services\Search\LiteralPattern;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class SearchController extends Controller
 {
-    /* --- ajax для модального окна --- */
+    private const PAGE_SIZE = 24;
+
     public function suggestions(Request $request)
     {
-        $q    = trim($request->input('q',''));
-        $type = $request->input('type','all');
+        $input = $request->validate([
+            'q' => 'nullable|string|max:255',
+            'type' => 'nullable|string|in:all,tag,author,artwork',
+        ]);
+        $q = trim($input['q'] ?? '');
+        $type = $input['type'] ?? 'all';
 
         if ($q === '') {
             return response()->json(['suggestions' => []]);
         }
 
         $out = collect();
+        $term = LiteralPattern::contains($q);
 
         /* --- Теги --- */
         if (in_array($type,['all','tag'])) {
-            Tag::where('name','like',"%{$q}%")
+            Tag::whereRaw("name LIKE ? ESCAPE '!'", [$term])
                 ->whereHas('artworks', fn ($works) => $works->publiclyVisible())
                 ->take(6)
                 ->get()
@@ -39,7 +46,7 @@ class SearchController extends Controller
 
         /* --- Авторы --- */
         if (in_array($type,['all','author'])) {
-            User::where('name','like',"%{$q}%")
+            User::whereRaw("name LIKE ? ESCAPE '!'", [$term])
                 ->take(6)
                 ->get(['id','name','profile_photo_path'])
                 ->each(fn($u) => $out->push([
@@ -53,7 +60,7 @@ class SearchController extends Controller
         /* --- Артворки --- */
         if (in_array($type,['all','artwork'])) {
             Artwork::publiclyVisible()
-                ->where('title','like',"%{$q}%")
+                ->whereRaw("title LIKE ? ESCAPE '!'", [$term])
                 ->with('media')
                 ->take(6)
                 ->get()
@@ -71,7 +78,13 @@ class SearchController extends Controller
     /* --- Поиск ---  */
     public function index(Request $request, HybridSearchService $hybridSearch)
     {
-        $q = trim((string) $request->string('q'));
+        $input = $request->validate([
+            'q' => 'nullable|string|max:255',
+            'tag' => 'nullable|string|max:255',
+            'page' => 'nullable|integer|min:1|max:10000',
+        ]);
+        $q = trim($input['q'] ?? '');
+        $page = (int) ($input['page'] ?? 1);
         // Old overlay links used type for both a search tab and a media filter.
         $type = $request->query('type');
         $tab = match ($request->query('tab', $type)) {
@@ -84,33 +97,39 @@ class SearchController extends Controller
             'type' => in_array($type, ['image', 'video'], true) ? $type : null,
             'tag' => $request->query('tag'),
         ], fn ($value) => is_string($value) && $value !== '');
-        $artworks = $q !== ''
-            ? $hybridSearch->search($q, $filters, page: max(1, $request->integer('page', 1)), perPage: 60)['artworks']
-            : collect();
+        // Inertia can request just the selected tab. Share one ranking per full request.
+        $results = static function () use ($hybridSearch, $q, $filters, $page) {
+            static $result;
 
-        /* --- Авторы --- */
-        $authors = User::query()
-            ->when($q !== '', fn($qB)=>$qB->where('name','like',"%$q%"))
-            ->take(60)
-            ->get(['id','name','profile_photo_path']);
+            return $result ??= $q === ''
+                ? ['artworks' => collect(), 'total' => 0]
+                : $hybridSearch->search($q, $filters, page: $page, perPage: self::PAGE_SIZE);
+        };
+        $term = LiteralPattern::contains($q);
 
-        /* --- Теги --- */
-        $tags = Tag::query()
-            ->when($q !== '', fn($qb) => $qb->where('name','like',"%$q%"))
-            ->whereHas('artworks', fn ($works) => $works->publiclyVisible())
-            ->with(['artworks' => fn ($works) => $works->publiclyVisible()->withCardData()->limit(6)])
-            ->withCount(['artworks' => fn ($works) => $works->publiclyVisible()])
-            ->orderByDesc('artworks_count')
-            ->take(60)
-            ->get();
-
-        $recommended = $q === ''
-            ? Artwork::publiclyVisible()->withCardData()->inRandomOrder()->take(30)->get()
-            : collect();
-        $collections = Collection::choices();
-
-        return Inertia::render('Search/Index', compact(
-            'q', 'tab', 'artworks', 'authors', 'tags', 'recommended', 'collections'
-        ));
+        return Inertia::render('Search/Index', [
+            'q' => $q,
+            'tab' => $tab,
+            'artworks' => fn () => $results()['artworks'],
+            'pagination' => fn () => [
+                'page' => $page,
+                'perPage' => self::PAGE_SIZE,
+                'total' => $results()['total'] ?? count($results()['artworks']),
+            ],
+            'authors' => fn () => User::query()
+                ->when($q !== '', fn ($users) => $users->whereRaw("name LIKE ? ESCAPE '!'", [$term]))
+                ->orderBy('name')->orderBy('id')->take(60)
+                ->get(['id', 'name', 'profile_photo_path']),
+            'tags' => fn () => Tag::query()
+                ->when($q !== '', fn ($tags) => $tags->whereRaw("name LIKE ? ESCAPE '!'", [$term]))
+                ->whereHas('artworks', fn ($works) => $works->publiclyVisible())
+                ->with(['artworks' => fn ($works) => $works->publiclyVisible()->withCardData()->orderByDesc('artworks.id')->limit(6)])
+                ->withCount(['artworks' => fn ($works) => $works->publiclyVisible()])
+                ->orderByDesc('artworks_count')->orderBy('id')->take(60)->get(),
+            'recommended' => fn () => $q === ''
+                ? Artwork::publiclyVisible()->withCardData()->inRandomOrder()->take(30)->get()
+                : collect(),
+            'collections' => fn () => Collection::choices(),
+        ]);
     }
 }

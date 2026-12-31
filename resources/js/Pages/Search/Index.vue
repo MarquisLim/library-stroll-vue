@@ -3,15 +3,16 @@
     <AppLayout :title="query ? `Поиск – ${query}` : 'Поиск'">
         <div class="p-4 bg-base-100 dark:bg-base-900 text-base-content dark:text-base-content min-h-screen">
             <!-- Заголовок -->
-            <h1 class="text-2xl font-bold mb-6">
+            <h1 class="text-2xl font-bold mb-6 break-words">
                 {{ query ? `“${query}”` : 'Поиск' }}
             </h1>
 
             <!-- Вкладки -->
-            <div class="flex space-x-6 mb-6">
+            <div class="flex flex-wrap gap-x-5 gap-y-2 mb-6">
                 <button
                     v-for="t in tabs"
                     :key="t"
+                    :aria-pressed="current === t"
                     :class="current === t
             ? 'border-b-2 border-primary text-primary pb-1'
             : 'text-base-content/60 hover:text-base-content pb-1'"
@@ -37,8 +38,21 @@
                 </template>
             </MasonryGrid>
             <p v-else-if="current === 'artworks'" class="text-base-content/50 mb-8">
-                Работы не найдены
+                {{ pagination.page > 1 ? 'На этой странице больше нет работ.' : 'Работы не найдены' }}
             </p>
+            <nav v-if="current === 'artworks' && (lastPage > 1 || pagination.page > 1)"
+                 class="flex flex-wrap items-center justify-center gap-3 mb-8" aria-label="Страницы работ">
+                <Link v-if="pagination.page > 1" class="btn btn-sm"
+                      :href="pageLink(pagination.page > lastPage ? 1 : pagination.page - 1)"
+                      :only="['tab', 'artworks', 'pagination']">
+                    {{ pagination.page > lastPage ? 'На первую страницу' : 'Назад' }}
+                </Link>
+                <span v-if="pagination.page <= lastPage" aria-current="page">
+                    {{ pagination.page }} из {{ lastPage }}
+                </span>
+                <Link v-if="pagination.page < lastPage" class="btn btn-sm btn-primary"
+                      :href="pageLink(pagination.page + 1)" :only="['tab', 'artworks', 'pagination']">Далее</Link>
+            </nav>
 
             <!-- Теги -->
             <MasonryGrid
@@ -69,7 +83,7 @@
             </template>
 
             <!-- Рекомендации, если совсем ничего -->
-            <template v-if="!artworksRaw.length && !tagArtworks.length && !authors.length">
+            <template v-if="recommended.length && current === 'artworks' && !artworksRaw.length">
                 <h2 class="text-xl font-semibold mb-2 mt-8">Рекомендуем</h2>
                 <MasonryGrid :items="recommended">
                     <template #default="{ item }">
@@ -83,7 +97,7 @@
 
 <script setup>
 import { computed, onMounted } from 'vue'
-import { usePage, router } from '@inertiajs/vue3'
+import { Link, usePage, router } from '@inertiajs/vue3'
 import { useArtworkActions } from '@/stores/useArtworkActions'
 import AppLayout   from '@/Layouts/AppLayout.vue'
 import ArtworkCard from '@/Components/Gallery/ArtworkCard.vue'
@@ -93,7 +107,9 @@ import AuthorCard  from '@/Components/User/AuthorCard.vue'
 const page = usePage()
 const { props } = page
 const query       = props.q           ?? ''
-const artworksRaw = props.artworks    ?? []
+const artworksRaw = computed(() => page.props.artworks ?? [])
+const pagination = computed(() => page.props.pagination)
+const lastPage = computed(() => Math.ceil(pagination.value.total / pagination.value.perPage))
 const authors     = props.authors     ?? []
 const tags        = props.tags        ?? []
 const recommended = props.recommended ?? []
@@ -106,18 +122,26 @@ const tagArtworks = computed(() =>
 )
 
 const tabs    = ['artworks','tags','authors']
-const current = computed(() => page.props.tab || (artworksRaw.length ? 'artworks'
+const current = computed(() => page.props.tab || (pagination.value.total || pagination.value.page > 1 ? 'artworks'
     : tagArtworks.value.length ? 'tags' : authors.length ? 'authors' : 'artworks'))
 
+function pageLink(number) {
+    const params = new URLSearchParams(page.url.split('?')[1])
+    params.set('tab', 'artworks')
+    params.set('page', String(number))
+    return '/search?' + params
+}
+
 function selectTab(tab) {
+    if (current.value === tab) return
     const params = new URLSearchParams(location.search)
     if (!['image', 'video'].includes(params.get('type'))) params.delete('type')
     params.set('tab', tab)
-    router.get('/search?' + params, {}, { only: ['tab'], preserveScroll: true })
+    router.get('/search?' + params, {}, { only: ['tab'], preserveScroll: true, preserveState: true })
 }
 
 const counts = computed(() => ({
-    artworks: artworksRaw.length,
+    artworks: pagination.value.total,
     tags:     tagArtworks.value.length,
     authors:  authors.length
 }))

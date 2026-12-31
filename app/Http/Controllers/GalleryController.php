@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Artwork;
 use App\Models\Collection;
 use App\Models\Tag;
+use App\Services\Search\LiteralPattern;
 use Illuminate\Http\Request;
 
 class GalleryController extends Controller
@@ -19,7 +20,7 @@ class GalleryController extends Controller
             ...$this->cards($filters, 1),
             'filters' => $filters,
             'collections' => fn () => Collection::choices(),
-            'topics' => fn () => Tag::select('id', 'name')
+            'topics' => fn () => $filters['tab'] !== 'tags' ? [] : Tag::select('id', 'name')
                 ->whereHas('artworks', fn ($works) => $works->publiclyVisible())
                 ->withCount(['artworks' => fn ($works) => $works->publiclyVisible()])
                 ->orderByDesc('artworks_count')->orderBy('name')->get(),
@@ -68,9 +69,9 @@ class GalleryController extends Controller
             $query->whereHas('tags', fn ($tags) => $tags->where('name', $filters['tag']));
         }
         if ($filters['q'] !== '') {
-            $term = '%'.$filters['q'].'%';
-            $query->where(fn ($works) => $works->where('title', 'like', $term)
-                ->orWhereHas('tags', fn ($tags) => $tags->where('name', 'like', $term)));
+            $term = LiteralPattern::contains($filters['q']);
+            $query->where(fn ($works) => $works->whereRaw("title LIKE ? ESCAPE '!'", [$term])
+                ->orWhereHas('tags', fn ($tags) => $tags->whereRaw("name LIKE ? ESCAPE '!'", [$term])));
         }
 
         $order = match ($filters['sort']) {

@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { MagnifyingGlassIcon, HashtagIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { MagnifyingGlassIcon, HashtagIcon, LinkIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import MasonryGrid from '@/Components/MasonryGrid.vue'
 import ArtworkCard from '@/Components/Gallery/ArtworkCard.vue'
@@ -38,15 +38,45 @@ function apply(changes) {
     router.get('/gallery', params({ ...props.filters, ...changes }))
 }
 const loadUrl = computed(() => '/gallery/load-more?' + new URLSearchParams(params(props.filters)))
+const linkInput = ref(null)
+const manualLink = ref('')
+const copied = ref(false)
+let resetCopy
+
+async function copyFilters() {
+    const url = new URL('/gallery', window.location.origin)
+    url.search = new URLSearchParams(params(props.filters)).toString()
+    clearTimeout(resetCopy)
+    try {
+        await navigator.clipboard.writeText(url.href)
+        manualLink.value = ''
+        copied.value = true
+        resetCopy = setTimeout(() => { copied.value = false }, 2500)
+    } catch {
+        copied.value = false
+        manualLink.value = url.href
+        await nextTick()
+        linkInput.value?.select()
+    }
+}
+onBeforeUnmount(() => clearTimeout(resetCopy))
 </script>
 
 <template>
     <AppLayout title="Галерея">
         <div class="mx-auto max-w-screen-2xl px-4 pt-6 sm:px-8 sm:pt-10">
-            <div class="mb-5 flex items-baseline justify-between">
+            <div class="mb-5 flex flex-wrap items-baseline gap-2">
                 <h1 class="ui-page-title">Галерея</h1>
+                <button v-if="chips.length || filters.tab === 'tags'" class="btn btn-ghost btn-sm ml-auto gap-2" @click="copyFilters">
+                    <LinkIcon class="h-4 w-4" aria-hidden="true" />
+                    <span aria-live="polite">{{ copied ? 'Ссылка скопирована' : 'Ссылка на выборку' }}</span>
+                </button>
                 <button v-if="chips.length || filters.tab === 'tags'" class="btn btn-ghost btn-sm text-primary" @click="apply(defaults)">Сбросить всё</button>
             </div>
+            <label v-if="manualLink" class="block mb-4 text-sm">
+                Скопируйте ссылку на галерею с выбранными фильтрами
+                <input ref="linkInput" readonly class="input input-bordered mt-1 w-full" :value="manualLink" @click="$event.target.select()" />
+            </label>
             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <form role="search" class="relative w-full sm:w-auto sm:min-w-52 sm:flex-1" @submit.prevent="apply({ q: query.trim(), tab: 'artworks' })">
                     <input v-model="query" type="search" class="input w-full pr-12" maxlength="255" aria-label="Название или тег" placeholder="Название или тег" />

@@ -140,9 +140,8 @@ class HybridSearchService
 
         $artworks = $query_builder->get();
 
-        $sorted = $artworks->sortBy(function ($artwork) use ($fusedIds) {
-            return array_search($artwork->id, $fusedIds);
-        })->values();
+        $positions = array_flip($fusedIds);
+        $sorted = $artworks->sortBy(fn ($artwork) => $positions[$artwork->id])->values();
 
         $total = $sorted->count();
         $paged = $sorted->forPage($page, $perPage)->values();
@@ -205,13 +204,14 @@ class HybridSearchService
     private function lexicalSearch(string $query, array $filters, int $limit): array
     {
         $builder = Artwork::publiclyVisible()
-            ->where('title', 'like', "%{$query}%")
+            ->whereRaw("title LIKE ? ESCAPE '!'", [LiteralPattern::contains($query)])
             ->withCount('likes');
 
         $this->applyFilters($builder, $filters);
 
         return $builder
             ->orderByDesc('likes_count')
+            ->orderBy('id')
             ->limit($limit)
             ->pluck('id')
             ->all();

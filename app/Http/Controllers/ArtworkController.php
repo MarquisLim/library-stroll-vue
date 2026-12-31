@@ -10,6 +10,7 @@ use App\Models\Collection;
 use App\Models\Models\Complaint\ComplaintType;
 use App\Notifications\ArtworkLiked;
 use App\Services\Search\ArtworkEvidence;
+use App\Services\Search\LiteralPattern;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -111,7 +112,7 @@ class ArtworkController extends Controller
                 $query->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $tags));
             } elseif ($method === 'title') {
                 $query->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", [
-                    '%'.strtr($art->title, ['!' => '!!', '%' => '!%', '_' => '!_']).'%',
+                    LiteralPattern::contains($art->title),
                 ]);
             }
             $results = $query->orderByDesc('likes_count')->orderBy('id')

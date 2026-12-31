@@ -68,6 +68,7 @@ defineExpose({ open })
                     <input
                         v-model="q"
                         ref="inputRef"
+                        maxlength="255"
                         class="min-w-0 flex-1 input input-lg input-primary text-base sm:text-xl"
                         aria-label="Найти работы, авторов или теги"
                         placeholder="Что вас вдохновляет?"
