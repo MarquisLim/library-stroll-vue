@@ -6,6 +6,7 @@ use App\Events\MessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\Artwork;
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\MessageAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,17 +22,7 @@ class MessageController extends Controller
         $request->validate(['before_id' => 'nullable|integer|min:1']);
 
         $messages = $conversation->messages()
-            ->with([
-                'user',
-                'attachments',
-                'reactions',
-                'replyTo' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                'replyTo.user:id,name,profile_photo_path',
-                'replyTo.attachments',
-                'replyTo.artwork:id,title',
-                'replies' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                'artwork' => fn ($q) => $q->withCardData(),
-            ])
+            ->with(Message::chatRelations($conversation->id))
             ->where('id','<',$request->input('before_id', PHP_INT_MAX))
             ->take(50)
             ->latest('id')->get()->reverse()->values();
@@ -65,11 +56,7 @@ class MessageController extends Controller
                 'artwork_id'      => $data['artwork_id'] ?? null,
             ]);
 
-            $conversation->users()
-                ->updateExistingPivot($request->user()->id, [
-                    'last_read_id' => $msg->id,
-                    'last_read_at' => now(),
-                ]);
+            $conversation->markReadThrough($request->user()->id, $msg->id);
 
             if (!empty($data['attachments'])) {
                 $attached = MessageAttachment::whereIn('id', $data['attachments'])
@@ -82,22 +69,14 @@ class MessageController extends Controller
                 }
             }
 
-            $conversation->forceFill(['last_message_id' => $msg->id])->save();
+            Conversation::whereKey($conversation->id)
+                ->where(fn ($q) => $q->whereNull('last_message_id')->orWhere('last_message_id', '<', $msg->id))
+                ->update(['last_message_id' => $msg->id]);
 
             return $msg;
         });
 
-        $msg->load('user', 'attachments', 'reactions',
-            'artwork.media',
-            'replyTo.user:id,name,profile_photo_path',
-            'replyTo.attachments',
-            'replyTo.artwork:id,title',
-            'replies',
-            'artwork.user:id,name,profile_photo_path');
-
-        if (is_null($msg->attachments)) {
-            $msg->setRelation('attachments', collect());
-        }
+        $msg->load(Message::chatRelations($conversation->id));
 
         broadcast(new MessageSent($msg));
 

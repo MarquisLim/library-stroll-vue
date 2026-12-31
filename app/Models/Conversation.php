@@ -24,6 +24,13 @@ class Conversation extends Model
         return $this->hasMany(Message::class);
     }
 
+    public function markReadThrough(int $userId, int $messageId): void
+    {
+        $this->users()->newPivotQuery()->where('user_id', $userId)
+            ->where(fn ($pivot) => $pivot->whereNull('last_read_id')->orWhere('last_read_id', '<', $messageId))
+            ->update(['last_read_id' => $messageId, 'last_read_at' => now(), 'updated_at' => now()]);
+    }
+
     public function lastMessage()
     {
         return $this->belongsTo(Message::class,'last_message_id');

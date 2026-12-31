@@ -50,6 +50,45 @@ class MessengerAccessTest extends TestCase
         ]);
     }
 
+    public function test_read_markers_only_advance_and_count_same_second_messages_in_both_views(): void
+    {
+        $this->freezeTime();
+        [$reader, $writer] = User::factory()->count(2)->create();
+        $chat = $this->conversation($reader, $writer);
+        $first = $this->message($chat, $writer);
+        $second = $this->message($chat, $writer);
+        $this->message($chat, $writer);
+        $this->message($chat, $reader);
+        $this->actingAs($reader);
+        foreach ([$second, $first] as $message) {
+            $this->patchJson(route('messenger.conversations.read', $chat), ['message_id' => $message->id])->assertNoContent();
+        }
+        $this->get(route('messenger.index', $chat))->assertOk()->assertInertia(fn ($page) => $page
+            ->where('unreadCount', 1)->where('conversations.data.0.unread', 1)
+            ->where('conversation.pivot.last_read_id', $second->id)
+            ->missing('messages.0.user.email'));
+    }
+
+    public function test_shared_message_events_exclude_private_artwork_state_and_email(): void
+    {
+        [$sender, $reader] = User::factory()->count(2)->create();
+        $chat = $this->conversation($sender, $reader);
+        $work = Artwork::factory()->create(['is_published' => true, 'is_private' => false]);
+        $url = route('messenger.messages.store', $chat);
+        $id = $this->actingAs($sender)->postJson($url, ['artwork_id' => $work->id])
+            ->assertSuccessful()->assertJsonMissingPath('user.email')->json('id');
+        $this->postJson($url, ['body' => 'Reply', 'reply_to_id' => $id])
+            ->assertSuccessful()->assertJsonPath('reply_to.artwork', ['id' => $work->id, 'title' => $work->title]);
+        Event::assertDispatched(MessageSent::class, function ($event) use ($id) {
+            $data = $event->broadcastWith()['message'];
+
+            return $data['id'] === $id && isset($data['artwork']['id'])
+                && ! array_key_exists('email', $data['user'])
+                && ! array_key_exists('in_collections', $data['artwork'])
+                && ! array_key_exists('liked_by_user', $data['artwork']);
+        });
+    }
+
     public function test_group_member_cannot_delete_the_group_but_admin_can(): void
     {
         [$admin, $member] = User::factory()->count(2)->create();

@@ -6,10 +6,10 @@ use App\Models\Message;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;        // ← вот он
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Arr;
 
 class MessageSent implements ShouldBroadcastNow
 {
@@ -29,6 +29,11 @@ class MessageSent implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
-        return ['message' => $this->message->load('user','attachments','reactions')];
+        $message = $this->message->loadMissing(Message::chatRelations($this->message->conversation_id))->toArray();
+        // HTTP cards are personalized for the sender. A channel is shared by all members.
+        Arr::forget($message, ['artwork.in_collections', 'artwork.liked_by_user',
+            'reply_to.artwork.in_collections', 'reply_to.artwork.liked_by_user']);
+
+        return ['message' => $message];
     }
 }

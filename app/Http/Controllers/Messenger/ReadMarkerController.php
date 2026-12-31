@@ -18,13 +18,9 @@ class ReadMarkerController extends Controller
         ]);
         $msgId = $data['message_id'] ?? $conversation->last_message_id;
 
-        $conversation->users()->updateExistingPivot(
-            $request->user()->id,
-            [
-                'last_read_at' => now(),
-                'last_read_id' => $msgId ?: $conversation->last_message_id,
-            ]
-        );
+        if ($msgId) {
+            $conversation->markReadThrough($request->user()->id, $msgId);
+        }
 
         return response()->noContent();
     }

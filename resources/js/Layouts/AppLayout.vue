@@ -44,6 +44,7 @@ function resize() { isMobile.value = window.innerWidth < 640 }
 // Messages
 const subscribedConvs = new Map()
 const msgUnread     = ref(page.props.unreadCount || 0)
+defineExpose({ markMessagesRead: count => { msgUnread.value = Math.max(0, msgUnread.value - count) } })
 
 
 function subscribeToConversation(id) {
@@ -59,7 +60,6 @@ function subscribeToConversation(id) {
 let userChannel
 const onConversationCreated = ({ conversation }) => {
     subscribeToConversation(conversation.id)
-    msgUnread.value++
 }
 onUnmounted(() => {
     subscribedConvs.forEach(({ channel, listener }) => channel.stopListening('.MessageSent', listener))

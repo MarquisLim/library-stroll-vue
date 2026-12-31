@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Message extends Model
@@ -19,6 +20,31 @@ class Message extends Model
     public function conversation()
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    // The calling query joins conversation_user or correlates it through withCount.
+    public function scopeUnreadBy(Builder $query, int $userId): Builder
+    {
+        return $query->where('messages.user_id', '!=', $userId)
+            ->where(function ($unread) {
+                $unread->whereColumn('messages.id', '>', 'conversation_user.last_read_id')
+                    ->orWhere(fn ($legacy) => $legacy->whereNull('conversation_user.last_read_id')
+                        ->where(fn ($dates) => $dates->whereNull('conversation_user.last_read_at')
+                            ->orWhereColumn('messages.created_at', '>', 'conversation_user.last_read_at')));
+            });
+    }
+
+    public static function chatRelations(int $conversationId): array
+    {
+        return [
+            'user:id,name,profile_photo_path', 'attachments', 'reactions',
+            'replyTo' => fn ($query) => $query->where('conversation_id', $conversationId),
+            'replyTo.user:id,name,profile_photo_path', 'replyTo.attachments',
+            'replyTo.artwork' => fn ($query) => $query->select('id', 'title')
+                ->afterQuery(fn ($works) => $works->withoutAppends()),
+            'replies' => fn ($query) => $query->where('conversation_id', $conversationId),
+            'artwork' => fn ($query) => $query->withCardData(),
+        ];
     }
 
     public function user()

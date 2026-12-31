@@ -1,5 +1,5 @@
 <template>
-    <AppLayout title="Чат">
+    <AppLayout ref="layout" title="Чат">
         <div class="fixed inset-x-0 top-16 bottom-0 z-0 flex overflow-hidden bg-base-100">
 
             <!-- Sidebar -->
@@ -71,7 +71,7 @@
                                 >
                                     <!-- Если это диалог -->
                                     <template v-if="conversation.type === 'dialog'">
-                                        <li>
+                                        <li v-if="otherUser">
                                             <Link
                                                 :href="`/profile/${otherUser.id}`"
                                                 class="flex items-center gap-2 px-4 py-2 hover:bg-base-200 text-sm"
@@ -79,7 +79,7 @@
                                                 Профиль
                                             </Link>
                                         </li>
-                                        <li>
+                                        <li v-if="otherUser">
                                             <button
                                                 @click="toggleBlock"
                                                 class="flex items-center gap-2 px-4 py-2 hover:bg-base-200 text-sm"
@@ -111,7 +111,7 @@
                                                 Редактировать группу
                                             </button>
                                         </li>
-                                        <li>
+                                        <li v-if="conversation.pivot?.role !== 'admin'">
                                             <button
                                                 @click="leaveGroup"
                                                 class="flex items-center gap-2 w-full text-left px-4 py-2 hover:bg-base-200 text-red-600 text-sm"
@@ -128,6 +128,7 @@
                     </div>
                 </div>
                 <!-- /Header -->
+                <p v-if="actionError" class="p-3 text-sm text-error" role="alert">{{ actionError }}</p>
 
                 <!-- Chat body or placeholder -->
                 <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -202,8 +203,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import { reactive } from 'vue'
+import { ref, computed, onMounted, onUnmounted, reactive } from 'vue'
 import axios from 'axios'
 import { usePage, Link, router } from '@inertiajs/vue3'
 import { ChevronLeftIcon, EllipsisHorizontalIcon } from '@heroicons/vue/24/outline'
@@ -216,6 +216,8 @@ import NewChatModal from '@/Components/Messenger/NewChatModal.vue'
 import GroupSettingsModal from '@/Components/Messenger/GroupSettingsModal.vue'
 
 const page = usePage()
+const layout = ref(null)
+const actionError = ref('')
 const conversation = page.props.conversation
 const initMsgs = page.props.messages || []
 const newChatModal = ref(null)
@@ -268,10 +270,11 @@ const conversations = reactive(
     }))
 )
 
-function handleRead({ delta, newLastReadId }) {
+function handleRead({ newLastReadId }) {
     const conv = conversations.find((item) => item.id === conversation.id)
     if (conv) {
-        conv.unread = Math.max(conv.unread - delta, 0)
+        layout.value?.markMessagesRead(conv.unread)
+        conv.unread = 0
     }
     if (conversation?.pivot) {
         conversation.pivot.last_read_id = newLastReadId
@@ -289,6 +292,7 @@ function clearReply() {
 function onMessageSent(msg) {
     if (msg) {
         messagesListRef.value?.appendMessage(msg)
+        updatePreview(conversation.id, msg)
     }
     clearReply()
 }
@@ -312,74 +316,57 @@ const recentUsers = computed(() => {
 })
 
 async function leaveGroup() {
+    if (!window.confirm('Выйти из группы?')) return
+    actionError.value = ''
     try {
-        await axios.post(
-            route(`messenger.conversations.${conversation.id}.leave`),
-            {}
-        )
-        groupSettings.value.close()
+        await axios.post(route('messenger.conversations.leave', conversation.id))
         router.visit(route('messenger.index'))
-    } catch {}
+    } catch {
+        actionError.value = 'Не удалось выйти из группы. Обновите чат и попробуйте ещё раз.'
+    }
+}
+
+const listeners = new Map()
+let userChannel
+function updatePreview(id, message) {
+    const index = conversations.findIndex(item => item.id === id)
+    if (index < 0) return
+    const conv = conversations[index]
+    if (conv.last_message?.id >= message.id) return
+    conv.last_message = message
+    if (message.user_id !== authId) conv.unread++
+    if (index > 0) conversations.unshift(...conversations.splice(index, 1))
+}
+
+function subscribe(id) {
+    if (listeners.has(id)) return
+    const channel = window.Echo.private(`conversation.${id}`)
+    const listener = ({ message }) => {
+        if (conversation?.id === id) messagesListRef.value?.appendMessage(message)
+        updatePreview(id, message)
+    }
+    channel.listen('.MessageSent', listener)
+    listeners.set(id, { channel, listener })
+}
+
+function onCreated({ conversation: conv }) {
+    if (!conversations.some(item => item.id === conv.id)) {
+        conversations.unshift({ ...conv, unread: 0, last_message: conv.last_message ?? null })
+    }
+    subscribe(conv.id)
 }
 
 onMounted(() => {
     if (!window.Echo) return
-
-    const myId = authId
-
-    page.props.conversations.data.forEach((item) => {
-        window.Echo.private(`conversation.${item.id}`)
-            .listen('.MessageSent', ({ message }) => {
-                const conv = conversations.find(x => x.id === item.id)
-                if (!conv) return
-
-                conv.last_message = message
-
-                if (message.user_id !== myId && item.id !== conversation?.id) {
-                    conv.unread = (conv.unread || 0) + 1
-                }
-
-                const idx = conversations.indexOf(conv)
-                if (idx > 0) {
-                    conversations.splice(idx, 1)
-                    conversations.unshift(conv)
-                }
-            })
-    })
-    window.Echo.private(`user.${myId}`).listen(
-        '.ConversationCreated',
-        ({ conversation: conv }) => {
-            conversations.unshift({
-                ...conv,
-                unread: 0,
-                last_message: conv.lastMessage
-            })
-        }
-    )
+    conversations.forEach(item => subscribe(item.id))
+    if (conversation) subscribe(conversation.id)
+    userChannel = window.Echo.private(`user.${authId}`)
+    userChannel.listen('.ConversationCreated', onCreated)
 })
 
-watch(
-    () => conversation?.id,
-    async (newId) => {
-        if (!newId) return
-
-        const lastId = conversation.pivot?.last_read_id
-            ? conversation.pivot.last_read_id
-            : conversation.last_message_id
-
-        // PATCH /messenger/conversations/{conversation}/read
-        try {
-            await axios.patch(
-                route('messenger.conversations.read', conversation.id),
-                { message_id: lastId }
-            )
-            // локальное обнуление непрочитанных
-            const conv = conversations.find(c => c.id === conversation.id)
-            if (conv) conv.unread = 0
-        } catch (e) {
-            console.error('Не удалось пометить сообщения прочитанными', e)
-        }
-    },
-    { immediate: true }
-)
+onUnmounted(() => {
+    // AppLayout shares these channels. Remove only this page's callbacks.
+    listeners.forEach(({ channel, listener }) => channel.stopListening('.MessageSent', listener))
+    userChannel?.stopListening('.ConversationCreated', onCreated)
+})
 </script>

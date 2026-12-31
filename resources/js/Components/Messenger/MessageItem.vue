@@ -13,6 +13,7 @@
         class="absolute -left-3 top-2 w-2 h-2 rounded-full bg-primary"
     />
         <img
+            v-if="msg.user"
             :src="msg.user.profile_photo_url"
             class="w-8 h-8 rounded-full object-cover mr-2"
             :class="isMine ? 'ml-2' : ''"
@@ -25,7 +26,7 @@
           isMine ? 'text-right' : 'text-left'
         ]"
             >
-                {{ msg.user.name }}
+                {{ msg.user?.name || 'Пользователь недоступен' }}
             </div>
 
             <div

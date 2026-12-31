@@ -6,6 +6,7 @@ use App\Events\ConversationCreated;
 use App\Http\Controllers\Controller;
 use App\Models\Collection;
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,19 +28,12 @@ class ConversationController extends Controller
                     $q->with([
                         'user:id,name,profile_photo_path',
                         'attachments',
-                        'artwork.media',
-                        'artwork.user:id,name,profile_photo_path',
+                        'artwork' => fn ($query) => $query->withCardData(),
                     ]);
                 },
             ])
             ->withCount([
-                'messages as unread' => function ($q) use ($user) {
-                    $q->where('user_id', '!=', $user->id)
-                        ->where(function($q2) {
-                            $q2->whereColumn('created_at', '>', 'conversation_user.last_read_at')
-                                ->orWhereNull('conversation_user.last_read_at');
-                        });
-                }
+                'messages as unread' => fn ($q) => $q->unreadBy($user->id),
             ])
             ->orderByDesc('updated_at')
             ->paginate(20);
@@ -49,6 +43,7 @@ class ConversationController extends Controller
         if ($conversation) {
             $this->authorize('view', $conversation);
             $conversation->load('users:id,name,profile_photo_path');
+            $conversation->setRelation('pivot', $conversation->users->firstWhere('id', $user->id)?->pivot);
 
             $other = $conversation->users->firstWhere('id', '!=', $user->id);
             if ($other) {
@@ -57,17 +52,7 @@ class ConversationController extends Controller
             }
 
             $messages = $conversation->messages()
-                ->with([
-                    'user',
-                    'attachments',
-                    'reactions',
-                    'replyTo' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                    'replyTo.user:id,name,profile_photo_path',
-                    'replyTo.attachments',
-                    'replyTo.artwork:id,title',
-                    'replies' => fn ($query) => $query->where('conversation_id', $conversation->id),
-                    'artwork' => fn ($q) => $q->withCardData(),
-                ])
+                ->with(Message::chatRelations($conversation->id))
                 ->take(50)
                 ->latest('id')->get()->reverse()->values();
         }
@@ -130,7 +115,7 @@ class ConversationController extends Controller
             return $conv;
         });
 
-        $conv->load('users');
+        $conv->load('users:id,name,profile_photo_path');
 
         broadcast(new ConversationCreated($conv));
 

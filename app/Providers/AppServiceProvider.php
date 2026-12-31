@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Message;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
@@ -38,18 +39,9 @@ class AppServiceProvider extends ServiceProvider
                     return 0;
                 }
 
-                return $user
-                    ->conversations()
-                    ->withPivot('last_read_at')
-                    ->get()
-                    ->sum(function ($conv) use ($user) {
-                        return $conv->messages()
-                            ->where('user_id', '!=', $user->id)
-                            ->when($conv->pivot->last_read_at, function ($query, $dt) {
-                                return $query->where('created_at', '>', $dt);
-                            })
-                            ->count();
-                    });
+                return Message::join('conversation_user', 'conversation_user.conversation_id', '=', 'messages.conversation_id')
+                    ->where('conversation_user.user_id', $user->id)
+                    ->unreadBy($user->id)->count();
             },
             'unreadNotificationsCount' => fn () => auth()->user()?->unreadNotifications()->count() ?? 0,
         ]);
