@@ -218,6 +218,39 @@
         if (failure) note(box,'«Два человека без очков» · Недостаточно свидетельств. Показано работ — '+failure.displayed+
             '. Требуется подтвердить число людей и отсутствие очков у каждого. Отказ не доказывает, что подходящих работ в каталоге нет.','panel-note')
     }
+    function assessment() {
+        const a=data.annotations
+        const box=card('Независимая оценка','LS5 · Весь запуск',
+            'Обработано после разбора спорных ответов — '+fmt(a.resolved)+' из '+fmt(a.total)+'. Включены ответы «не уверен».')
+        table(box,'Ответы оценщиков',['Первая оценка','Вторая оценка','Расхождения','Разобрано','Ждут решения'],
+            [[a.primary,a.secondary,a.disagreements,a.adjudicated,a.disagreements-a.adjudicated]])
+        const p=data.participants
+        if (!p?.sessions) {
+            note(box,'Наблюдений участников пока нет. Автоматические проверки интерфейса не входят в эту выборку.','panel-note')
+            return
+        }
+        note(box,'Участников — '+fmt(p.participants)+'. Наблюдений — '+fmt(p.sessions)+'. Время приведено отдельно для каждого сценария.')
+        const tasks={gallery:'Галерея',refine:'Уточнение',compare:'Сравнение',...names}
+        const variants={...methods,manual:'Вручную',vector:'Векторы',tags:'Теги'}
+        const scenarios=p.scenarios??[]
+        const definitions={
+            U:['Задания интерфейса',['Успех','Понимание','Ошибок в среднем'],['success','understood','errors']],
+            C:['Работа с подборками',['Принятие','Замен в среднем'],['accepted','replacements']],
+            R:['Рекомендации',['Правдивость объяснения'],['truthful']],
+        }
+        for (const [series,[title,labels,keys]] of Object.entries(definitions)) {
+            const rows=scenarios.filter(row=>row.series===series)
+            if (!rows.length) continue
+            el('h3',box,title)
+            table(box,title,['Задача','Метод','N','p50, мс','p95, мс',...labels],rows.map(row=>[
+                [tasks[row.task]??row.task,row.size].filter(Boolean).join(' · '),variants[row.method]??row.method,
+                row.n,fmt(row.p50),fmt(row.p95),...keys.map(key=>{
+                    const value=row.metrics[key].average
+                    return ['errors','replacements'].includes(key)?fmt(value):fmt(value*100,1)+'%'
+                }),
+            ]))
+        }
+    }
     function render() {
         panel.replaceChildren()
         const archive=selected('run')==='stage4'
@@ -226,7 +259,7 @@
             [data.id,data.at,data.sha.slice(0,7),data.checksum.slice(0,12),data.model,'seed '+data.seed].join(' · ')
         if (archive) historical()
         else if (tab==='collections') collections()
-        else if (tab==='time') { durations(); diagnostics() }
+        else if (tab==='time') { durations(); diagnostics(); assessment() }
         else research()
     }
     function configure() {

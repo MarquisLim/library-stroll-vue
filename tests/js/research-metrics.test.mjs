@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {score,paired,tagScores,verification,quantile} from '../../scripts/research/stage5/metrics.mjs'
 import {documents} from '../../scripts/research/stage5/dense.mjs'
+import {summarizeSessions} from '../../scripts/research/stage5/participants.mjs'
 test('DCG uses pooled grades and binary measures use grade two',()=>{
     const p=new Map([[1,1],[2,0],[3,2]])
     const r=score([1,2,3],p,3)
@@ -41,4 +42,16 @@ test('only M3 reads the Vision fields, tied text features are deterministic',()=
     assert.deepEqual(make('secret').slice(0,3),make('other').slice(0,3))
     assert.ok(make('secret')[2].endsWith('alpha\nbeta'))
     assert.ok(make('secret')[3].includes('secret'))
+})
+test('participant timings stay separate and aliases do not reach aggregates',()=>{
+    const session={alias:'reviewerA',series:'U',task:'gallery',ms:100,success:true,errors:0,understood:true}
+    const summary=sessions=>summarizeSessions({version:1,run:'fixture',sessions},{id:'fixture'}, {}, [])
+    const result=summary([session,{...session,alias:'reviewerB',ms:300,success:false},{...session,task:'compare',ms:900}])
+    assert.equal(result.participants,2)
+    assert.equal(result.scenarios[0].metrics.success.average,.5)
+    assert.equal(result.scenarios[0].p95,300)
+    assert.equal(result.scenarios[1].p50,900)
+    assert.ok(!JSON.stringify(result).includes('reviewer'))
+    assert.throws(()=>summary([session,{...session,method:'extra'}]))
+    assert.throws(()=>summary([{...session,alias:undefined}]))
 })

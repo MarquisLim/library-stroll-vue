@@ -1,5 +1,5 @@
 import { digest, read, save, root } from './bridge.mjs'
-import { existsSync } from 'node:fs'
+import { closeSync, existsSync, openSync, unlinkSync } from 'node:fs'
 
 export function shuffle(rows, seed) {
     const copy = [...rows]
@@ -93,19 +93,39 @@ export function session(role) {
     const dev = read(root+'/development.json')
     if(dev.run!==run.id || digest(dev.rows)!==dev.digest)throw Error('Development mismatch')
     const all = pool(run,works,[...rows,...dev.rows],read(root+'/lakes.json').pool.filter(r=>r.repeat))
-    const records = {}
-    for (const slot of ['A','B','J']) {
-        const path = root+'/labels-'+slot+'.json'
-        const subset = assigned(all,slot,records.A,records.B)
-        records[slot] = existsSync(path) ? merge(run,subset,slot,[],read(path)) : []
+    function loadRecords() {
+        const records = {}
+        for (const slot of ['A','B','J']) {
+            const path = root+'/labels-'+slot+'.json'
+            const subset = assigned(all,slot,records.A,records.B)
+            records[slot] = existsSync(path) ? merge(run,subset,slot,[],read(path)) : []
+        }
+        if (records.A.length && records.A[0].alias===records.B[0]?.alias) throw Error('Нужен другой оценщик')
+        return records
     }
+    const records = loadRecords()
     const tasks = assigned(all,role,records.A,records.B)
     function accept(file) {
-        const answers = merge(run,tasks,role,records[role],file)
-        if (['A','B'].includes(role) && answers.length && records[role==='A'?'B':'A'][0]?.alias===answers[0].alias)
-            throw Error('Нужен другой оценщик')
-        save(root+'/labels-'+role+'.json',pack(run,role,answers))
-        records[role]=answers
+        const lock=root+'/labels.lock'
+        let fd
+        try {
+            fd=openSync(lock,'wx',0o600)
+            // The web form may have stayed open while another assessor imported a backup.
+            const current=loadRecords()
+            const answers=merge(run,tasks,role,current[role],file)
+            if (['A','B'].includes(role) && answers.length && current[role==='A'?'B':'A'][0]?.alias===answers[0].alias)
+                throw Error('Нужен другой оценщик')
+            save(root+'/labels-'+role+'.json',pack(run,role,answers))
+            Object.assign(records,current,{[role]:answers})
+        } catch(error) {
+            if (error.code==='EEXIST') throw Error('Разметка уже сохраняется. Повторите попытку.')
+            throw error
+        } finally {
+            if (fd!==undefined) {
+                closeSync(fd)
+                unlinkSync(lock)
+            }
+        }
     }
     return {run,works,rows,tasks,all,records,accept}
 }

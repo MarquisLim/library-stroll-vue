@@ -56,8 +56,8 @@ final class ResearchController extends Controller
                 $out = fopen('php://output', 'wb');
                 fwrite($out, "\xEF\xBB\xBF");
                 fputcsv($out, ['run', 'section', 'row', 'field', 'value'], ';', '"', '');
-                foreach (['timings', 'results', 'collections', 'pairs', 'annotations', 'verification', 'development', 'summary'] as $key) {
-                    foreach ($report[$key] as $i => $row) {
+                foreach (['timings', 'results', 'collections', 'pairs', 'annotations', 'verification', 'development', 'summary', 'participants', 'tags', 'availability'] as $key) {
+                    foreach ($report[$key] ?? [] as $i => $row) {
                         foreach (Arr::dot(is_array($row) ? $row : ['value' => $row]) as $field => $value) {
                             if (is_array($value)) continue;
                             $cells = [$key === 'timings' ? 'stage4' : $report['id'], $key, $i, $field, $value];
