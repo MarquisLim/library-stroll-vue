@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.api.dependencies import require_api_key, verify_api_key
@@ -42,6 +42,7 @@ from app.schemas.responses import (
     EmbeddingResponse,
     HealthResponse,
     HealthServiceStatus,
+    IndexInventoryPage,
     IndexResponse,
     RerankResponse,
     SearchResponse,
@@ -480,6 +481,36 @@ async def index_artwork(
     except Exception as exc:
         logger.exception("Indexing failed for artwork %d", body.artwork_id)
         raise HTTPException(status_code=502, detail=str(exc) or type(exc).__name__)
+
+
+@router.get("/api/v1/index/inventory", response_model=IndexInventoryPage, dependencies=[Depends(require_api_key)])
+async def index_inventory(
+    svc: Annotated[ArtworkService, Depends(get_artwork_service)],
+    response: Response,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    cursor: Annotated[str | None, Query(max_length=36)] = None,
+):
+    offset = None
+    if cursor is not None:
+        try:
+            if cursor.isascii() and cursor.isdecimal() and len(cursor) <= 20:
+                offset = int(cursor)
+                if offset >= 2**64:
+                    raise ValueError
+            else:
+                offset = str(UUID(cursor))
+        except ValueError:
+            raise HTTPException(status_code=422, detail="invalid_inventory_cursor") from None
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        async with asyncio.timeout(5):
+            result = await svc.qdrant.inventory(limit, offset)
+    except Exception:
+        logger.warning("Qdrant inventory unavailable")
+        raise HTTPException(status_code=503, detail="qdrant_inventory_failed") from None
+    if result is None:
+        raise HTTPException(status_code=503, detail="qdrant_collection_missing")
+    return result
 
 
 @router.get(

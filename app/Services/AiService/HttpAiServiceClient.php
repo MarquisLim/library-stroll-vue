@@ -134,6 +134,19 @@ class HttpAiServiceClient implements AiServiceClient
         return $data;
     }
 
+    public function indexInventory(int $limit, ?string $cursor): array
+    {
+        $data = $this->client()->connectTimeout(3)->timeout(10)
+            ->get('/api/v1/index/inventory', array_filter(
+                ['limit' => $limit, 'cursor' => $cursor], fn ($value) => $value !== null,
+            ))->throw()->json();
+        if (! is_array($data)) {
+            throw new \UnexpectedValueException('Invalid index inventory response.');
+        }
+
+        return $data;
+    }
+
     public function search(string $query, int $limit = 20, array $filters = []): AiSearchResult
     {
         $trace = AssistantSearchDiagnostics::current();

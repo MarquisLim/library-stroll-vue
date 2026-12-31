@@ -11,6 +11,7 @@ use App\Services\AiService\ArtworkIndexingService;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -33,6 +34,48 @@ class ArtworkIndexInspectionTest extends TestCase
             'ai.prompt_version' => 1,
         ]);
         Queue::fake();
+    }
+
+    public function test_inventory_finds_orphans_and_hidden_points_without_writes_or_leaking_payloads(): void
+    {
+        [$work, $metadata] = $this->indexedFixture();
+        $metadata->update(['status' => 'indexed']);
+        $hidden = Artwork::factory()->create(['is_private' => true]);
+        $page = ['next_cursor' => '9', 'points' => [
+            ['id' => $metadata->qdrant_point_id, 'artwork_id' => $work->id, 'public' => true,
+                'content_hash' => $metadata->content_hash, 'title' => 'not-for-output'],
+            ['id' => '1', 'artwork_id' => $hidden->id, 'public' => true],
+            ['id' => '2', 'artwork_id' => 9999, 'public' => true],
+            ['id' => '3', 'artwork_id' => null, 'public' => false],
+        ]];
+        Http::fake(['*/index/inventory*' => Http::sequence()->push($page)->push($page)]);
+        DB::statement('PRAGMA query_only = ON');
+        try {
+            $this->assertSame(0, Artisan::call('ai:audit-index --from=qdrant --cursor=0'));
+            $output = Artisan::output();
+            $this->assertStringNotContainsString('not-for-output', $output);
+            $this->assertSame(['stored_revision_matches', 'ineligible', 'orphan', 'invalid_artwork_id'],
+                array_column(json_decode($output, true, flags: JSON_THROW_ON_ERROR)['rows'], 'state'));
+            $this->artisan('ai:audit-index --from=qdrant --cursor=9')->assertFailed();
+        } finally {
+            DB::statement('PRAGMA query_only = OFF');
+        }
+        Queue::assertNothingPushed();
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+            && str_contains($request->url(), 'cursor=0') && $request->hasHeader('X-AI-Service-Key', 'inspection-test-key'));
+    }
+
+    public function test_inventory_pages_sql_ids_and_fails_closed_on_remote_errors(): void
+    {
+        [$first, , , $response] = $this->indexedFixture();
+        $this->indexedFixture();
+        Http::fake(['*/index/inspect*' => Http::sequence()->push($response)->pushStatus(503)]);
+        $this->artisan('ai:audit-index --limit=26')->assertExitCode(2);
+        $this->artisan('ai:audit-index --limit=1')
+            ->expectsOutputToContain('"next_cursor": "'.$first->id.'"')->assertSuccessful();
+        $this->artisan('ai:audit-index --limit=1 --cursor='.$first->id)->assertFailed();
+        Http::assertSentCount(2);
+        Queue::assertNothingPushed();
     }
 
     public function test_a_requires_matching_embedding_provenance_in_the_latest_successful_run(): void

@@ -94,6 +94,7 @@ class ArtworkService:
             vector=vector,
             payload={
                 **payload,
+                "embedding_model": settings.ollama_embedding_model,
                 "content_hash": content_hash,
                 "schema_version": settings.metadata_schema_version,
                 "prompt_version": settings.prompt_version,

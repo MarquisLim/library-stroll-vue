@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 
 from qdrant_client import AsyncQdrantClient
@@ -14,7 +15,7 @@ from qdrant_client.models import (
 )
 
 from app.config import settings
-from app.schemas.responses import ArtworkIndexInspection, ArtworkIndexPoint
+from app.schemas.responses import ArtworkIndexInspection, ArtworkIndexPoint, IndexInventoryPage, InventoryPoint
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,28 @@ class QdrantService:
             "distance": getattr(distance, "value", str(distance)) if distance else None,
             "collection_status": getattr(info.status, "value", str(info.status)),
         }
+
+    async def inventory(self, limit: int, offset: int | str | None) -> IndexInventoryPage | None:
+        """Read a bounded page, including orphaned and malformed points. Never fetch vectors."""
+        if not await self._client.collection_exists(self.collection):
+            return None
+        rows, cursor = await self._client.scroll(
+            collection_name=self.collection, limit=limit, offset=offset, with_vectors=False,
+            with_payload=["artwork_id", "is_published", "is_private", "is_blocked", "content_hash"],
+        )
+        points = []
+        for row in rows:
+            payload = row.payload or {}
+            artwork_id = payload.get("artwork_id")
+            revision = payload.get("content_hash")
+            points.append(InventoryPoint(
+                id=str(row.id),
+                artwork_id=artwork_id if type(artwork_id) is int and 0 < artwork_id < 2**63 else None,
+                public=(payload.get("is_published") is True and payload.get("is_private") is False
+                        and payload.get("is_blocked") is False),
+                content_hash=revision if isinstance(revision, str) and re.fullmatch("[a-f0-9]{64}", revision) else None,
+            ))
+        return IndexInventoryPage(points=points, next_cursor=str(cursor) if cursor is not None else None)
 
     async def inspect_artwork(
         self, artwork_id: int, point_id: str | None = None,
@@ -111,7 +134,10 @@ class QdrantService:
 
         if self.collection in existing_names:
             info = await self._client.get_collection(self.collection)
-            existing_dim = info.config.params.vectors.size  # type: ignore[union-attr]
+            vectors = info.config.params.vectors
+            if not isinstance(vectors, VectorParams) or vectors.distance != Distance.COSINE:
+                raise ValueError("Expected a single unnamed Qdrant vector with cosine distance.")
+            existing_dim = vectors.size
             if existing_dim != dimension:
                 raise ValueError(
                     f"Collection '{self.collection}' exists with dimension "

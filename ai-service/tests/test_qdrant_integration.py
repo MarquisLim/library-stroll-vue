@@ -18,6 +18,30 @@ def public_payload(**changes):
             "media_type": "image", **changes}
 
 
+async def test_inventory_pages_include_malformed_points_without_content_or_vectors(vectors):
+    assert await vectors.inventory(1, None) is None
+    await vectors.upsert(7, [1.0, 0.0], public_payload(tags=["hidden"], content_hash="a" * 64))
+    await vectors._client.upsert("audit", [
+        models.PointStruct(id=3, vector=[0.0, 1.0], payload={"artwork_id": True, "content_hash": "secret"}),
+    ])
+    first = await vectors.inventory(1, None)
+    assert first.next_cursor is not None
+    second = await vectors.inventory(1, first.next_cursor)
+    assert second.next_cursor is None
+    points = first.points + second.points
+    assert {p.artwork_id for p in points} == {7, None}
+    assert {p.public for p in points} == {True, False}
+    assert {p.content_hash for p in points} == {"a" * 64, None}
+    assert all(set(p.model_dump()) == {"id", "artwork_id", "public", "content_hash"} for p in points)
+
+
+async def test_refuses_writes_to_incompatible_distance(vectors):
+    await vectors._client.create_collection("audit", vectors_config=models.VectorParams(size=2, distance=models.Distance.DOT))
+    with pytest.raises(ValueError, match="cosine"):
+        await vectors.upsert(7, [1.0, 0.0], public_payload())
+    assert (await vectors._client.count("audit")).count == 0
+
+
 async def test_real_sdk_upsert_search_similar_and_delete(vectors):
     first = await vectors.upsert(1, [1.0, 0.0, 0.0], public_payload())
     await vectors.upsert(2, [0.9, 0.1, 0.0], public_payload())

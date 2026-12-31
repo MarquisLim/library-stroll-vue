@@ -92,6 +92,18 @@ class ArtworkIndexPoint(BaseModel):
     embedding_fingerprint: StrictStr | None = None
 
 
+class InventoryPoint(BaseModel):
+    id: StrictStr
+    artwork_id: StrictInt | None
+    public: StrictBool
+    content_hash: StrictStr | None
+
+
+class IndexInventoryPage(BaseModel):
+    points: list[InventoryPoint] = Field(max_length=100)
+    next_cursor: StrictStr | None
+
+
 class ArtworkIndexInspection(BaseModel):
     artwork_id: int
     collection: str

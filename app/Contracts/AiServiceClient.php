@@ -31,6 +31,8 @@ interface AiServiceClient
 
     public function inspectArtworkIndex(int $artworkId, ?string $pointId = null): array;
 
+    public function indexInventory(int $limit, ?string $cursor): array;
+
     public function search(string $query, int $limit = 20, array $filters = []): AiSearchResult;
 
     public function similar(int $artworkId, int $limit = 20, array $filters = []): AiSearchResult;

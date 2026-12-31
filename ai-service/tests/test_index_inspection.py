@@ -9,6 +9,21 @@ PATH = "/api/v1/artworks/7/index/inspect"
 HEADERS = {"X-AI-Service-Key": "test-key"}
 
 
+def test_inventory_enforces_key_bounds_cursor_and_no_store(test_app, mock_qdrant, mock_ollama, monkeypatch):
+    path = "/api/v1/index/inventory"
+    monkeypatch.setattr(settings, "ai_service_api_key", "test-key")
+    assert test_app.get(path).status_code == 401
+    for params in [{"limit": 101}, {"cursor": "bad"}, {"cursor": str(2**64)}]:
+        assert test_app.get(path, params=params, headers=HEADERS).status_code == 422
+    mock_qdrant.inventory.assert_not_awaited()
+    mock_qdrant.inventory.return_value = {"points": [], "next_cursor": None}
+    response = test_app.get(path, params={"cursor": "0", "limit": 3}, headers=HEADERS)
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+    mock_qdrant.inventory.assert_awaited_once_with(3, 0)
+    assert mock_ollama.mock_calls == []
+
+
 def test_inspection_requires_configured_key(test_app, mock_qdrant, monkeypatch):
     monkeypatch.setattr(settings, "ai_service_api_key", "")
     assert test_app.get(PATH, headers=HEADERS).status_code == 401
