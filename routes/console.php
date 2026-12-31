@@ -26,3 +26,8 @@ Schedule::command('ai:reconcile --limit=25')
     ->withoutOverlapping()
     ->runInBackground()
     ->when(fn () => config('ai.enabled'));
+
+Schedule::command('ai:replay-cleanups --apply --limit=25')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(30)
+    ->when(fn () => config('ai.enabled') && config('ai.cleanup_replay_enabled'));

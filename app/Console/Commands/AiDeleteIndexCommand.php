@@ -19,13 +19,16 @@ class AiDeleteIndexCommand extends Command
             return self::FAILURE;
         }
 
-        $artworkId = (int) $this->argument('id');
+        $artworkId = filter_var($this->argument('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (! $artworkId) {
+            $this->error('Expected a positive artwork ID.');
+
+            return self::INVALID;
+        }
 
         if (($intentId = $this->option('intent')) !== null) {
-            $intent = AiProcessingRun::whereKey((int) $intentId)->where('operation', 'delete_index')
-                ->whereIn('status', ['pending', 'failed'])->first();
-            if (! ctype_digit((string) $intentId) || ! $intent || ($intent->parameters['deleted_artwork_id'] ?? null) !== $artworkId
-                || ($intent->parameters['stage'] ?? null) !== 'publication_cleanup') {
+            $intent = AiProcessingRun::outstandingCleanups()->find((int) $intentId);
+            if (! ctype_digit((string) $intentId) || ! $intent || ($intent->parameters['deleted_artwork_id'] ?? null) !== $artworkId) {
                 $this->error('No pending publication cleanup matches this artwork and intent.');
 
                 return self::FAILURE;

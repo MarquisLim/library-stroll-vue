@@ -268,6 +268,49 @@ class ArtworkIndexVisibilityTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_cleanup_replay_is_bounded_and_deduplicated_even_if_the_queue_is_lost(): void
+    {
+        $this->freezeTime();
+        app(DeleteArtwork::class)->handle($this->indexedArtwork());
+        Queue::fake();
+        $this->artisan('ai:replay-cleanups --apply')->assertSuccessful();
+        Queue::assertNothingPushed();
+        $this->travel(31)->minutes();
+        $this->artisan('ai:replay-cleanups')->expectsOutputToContain('1 candidates, 0 queued')->assertSuccessful();
+        $this->assertArrayNotHasKey('replays', AiProcessingRun::sole()->parameters);
+
+        for ($i = 1; $i <= AiProcessingRun::CLEANUP_REPLAY_LIMIT; $i++) {
+            $this->artisan('ai:replay-cleanups --apply')->assertSuccessful();
+            $this->artisan('ai:replay-cleanups --apply')->assertSuccessful();
+            Queue::assertPushed(DeleteArtworkIndexJob::class, $i);
+            $this->travel(31)->minutes();
+        }
+        $this->artisan('ai:replay-cleanups --apply')->assertSuccessful();
+        Queue::assertPushed(DeleteArtworkIndexJob::class, AiProcessingRun::CLEANUP_REPLAY_LIMIT);
+        Http::assertNothingSent();
+    }
+
+    public function test_replayed_cleanup_rechecks_visibility_and_rejects_a_wrong_deletion_receipt(): void
+    {
+        $artwork = $this->indexedArtwork();
+        $artwork->update(['is_published' => false]);
+        $intent = AiProcessingRun::sole();
+        Http::fake(['ai.test/*' => Http::response(['status' => 'deleted', 'artwork_id' => $artwork->id + 1])]);
+        try {
+            Queue::pushed(DeleteArtworkIndexJob::class)->sole()->handle(app(AiServiceClient::class));
+            $this->fail('Expected deletion confirmation to fail.');
+        } catch (\UnexpectedValueException) {
+            $this->assertSame('failed', $intent->refresh()->status);
+        }
+        Queue::fake();
+        $this->travel(31)->minutes();
+        $this->artisan('ai:replay-cleanups --apply')->assertSuccessful();
+        $artwork->update(['is_published' => true]);
+        Queue::pushed(DeleteArtworkIndexJob::class)->sole()->handle(app(AiServiceClient::class));
+        $this->assertSame('skipped', $intent->refresh()->status);
+        Http::assertSentCount(1);
+    }
+
     public function test_worker_failure_does_not_overwrite_the_visibility_invalidation(): void
     {
         $artwork = $this->indexedArtwork();

@@ -38,6 +38,7 @@ const labels = {
     skipped: 'Пропущено',
 }
 const stages = {
+    publication_cleanup: 'Удаление индекса после изменения доступа',
     analysis: 'Анализ изображения и текста',
     embedding_and_indexing: 'Создание вектора и запись в Qdrant',
     completed: 'Завершено',
@@ -394,6 +395,25 @@ onUnmounted(() => {
                 Статусы Laravel для всех опубликованных работ, включая приватные
                 и заблокированные. Это покрытие каталога, а не процент
                 выполнения задания.
+            </p>
+        </article>
+        <article v-if="data.cleanup.pending || data.cleanup.failed" class="monitor-panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-bold">Удаление индексов после изменения доступа</h2>
+                <span class="badge badge-outline">{{ data.cleanup.automatic ? 'Автоповтор включён' : 'Ручной повтор' }}</span>
+            </div>
+            <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div v-for="[label, count] in [
+                    ['Ожидают', data.cleanup.pending], ['С ошибкой', data.cleanup.failed],
+                    ['Готовы к повтору', data.cleanup.due], ['Лимит повторов исчерпан', data.cleanup.exhausted],
+                ]" :key="label">
+                    <dt class="text-sm text-base-content/70">{{ label }}</dt>
+                    <dd class="text-xl font-semibold">{{ count }}</dd>
+                </div>
+            </dl>
+            <p class="mt-3 text-sm text-base-content/70">
+                Повтор возможен через {{ data.cleanup.grace_minutes }} мин. после последнего изменения записи.
+                Проверить список без отправки можно командой <code>php artisan ai:replay-cleanups</code>.
             </p>
         </article>
         <div class="grid gap-5 xl:grid-cols-3">

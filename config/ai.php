@@ -56,6 +56,7 @@ $settings = [
     'retry_sleep' => (int) env('AI_SERVICE_RETRY_SLEEP', 500),
 
     'queue' => env('AI_PROCESSING_QUEUE', 'ai'),
+    'cleanup_replay_enabled' => env('AI_CLEANUP_REPLAY_ENABLED', false) === true,
 
     'schema_version' => (int) env('AI_METADATA_SCHEMA_VERSION', 1),
 

@@ -59,13 +59,13 @@ class DeleteArtworkIndexJob implements ShouldQueue
         $startedAt = now();
         $intent = null;
         if ($this->intentId !== null) {
-            $intent = AiProcessingRun::whereKey($this->intentId)->where('operation', 'delete_index')
-                ->whereIn('status', ['pending', 'failed'])->first();
+            $intent = AiProcessingRun::outstandingCleanups()->find($this->intentId);
             if (! $intent || ($intent->parameters['deleted_artwork_id'] ?? null) !== $this->artworkId) {
                 return;
             }
             $artwork = Artwork::withoutGlobalScopes()->find($this->artworkId);
-            if (app(ArtworkIndexingService::class)->canIndex($artwork)) {
+            if (app(ArtworkIndexingService::class)->canIndex($artwork)
+                || AiProcessingRun::latestPublicationCleanup($this->artworkId)?->id !== $intent->id) {
                 $intent->update(['status' => 'skipped', 'finished_at' => now()]);
 
                 return;
@@ -75,7 +75,11 @@ class DeleteArtworkIndexJob implements ShouldQueue
         $requestId = $intent?->request_id ?? Str::uuid()->toString();
 
         try {
-            $aiClient->deleteArtworkIndex($this->artworkId);
+            $result = $aiClient->deleteArtworkIndex($this->artworkId);
+            if (($result['status'] ?? null) !== 'deleted'
+                || ($result['artwork_id'] ?? $this->artworkId) !== $this->artworkId) {
+                throw new \UnexpectedValueException('AI service did not confirm index deletion.');
+            }
 
             $this->finishRun($intent, $requestId, $startedAt, [
                 'status' => 'success',
@@ -89,7 +93,7 @@ class DeleteArtworkIndexJob implements ShouldQueue
         } catch (Throwable $e) {
             $this->finishRun($intent, $requestId, $startedAt, [
                 'status' => 'failed',
-                'error' => Str::limit($e->getMessage(), 500),
+                'error' => $e::class.' ('.(int) $e->getCode().')',
             ]);
 
             throw $e;
@@ -142,7 +146,7 @@ class DeleteArtworkIndexJob implements ShouldQueue
         Log::error('DeleteArtworkIndexJob failed permanently.', [
             'artwork_id' => $this->artworkId,
             'attempts' => $this->attempts(),
-            'error' => $exception?->getMessage(),
+            'exception_type' => $exception ? $exception::class : null,
         ]);
     }
 }

@@ -51,8 +51,19 @@ class AiMonitoringService
         }
 
         $history = AiProcessingRun::with(['artwork' => fn ($q) => $q->withoutGlobalScopes()])->latest('id')->limit(20)->get()->map(fn ($run) => $this->run($run));
+        $cleanups = AiProcessingRun::outstandingCleanups()
+            ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return [
+            'cleanup' => [
+                'pending' => (int) ($cleanups['pending'] ?? 0),
+                'failed' => (int) ($cleanups['failed'] ?? 0),
+                'due' => AiProcessingRun::dueCleanups()->count(),
+                'exhausted' => AiProcessingRun::outstandingCleanups()
+                    ->where('parameters->replays', '>=', AiProcessingRun::CLEANUP_REPLAY_LIMIT)->count(),
+                'automatic' => config('ai.enabled') && config('ai.cleanup_replay_enabled'),
+                'grace_minutes' => AiProcessingRun::CLEANUP_GRACE_MINUTES,
+            ],
             'selection' => $selection, 'checked_at' => now()->toISOString(), 'enabled' => (bool) config('ai.enabled'), 'stats' => $stats,
             'artworks' => $artworks, 'active_runs' => $running->take(20)->map(fn ($run) => $this->run($run))->values(), 'history' => $history,
             'settings' => ['queue' => config('ai.queue'), 'queue_connection' => config('queue.default'),
@@ -65,7 +76,7 @@ class AiMonitoringService
     private function run(AiProcessingRun $run): array
     {
         return [
-            'id' => $run->id, 'artwork_id' => $run->artwork_id, 'title' => $run->artwork?->title ?? 'Работа удалена',
+            'id' => $run->id, 'artwork_id' => $run->artwork_id ?? ($run->parameters['deleted_artwork_id'] ?? null), 'title' => $run->artwork?->title ?? 'Работа удалена',
             'operation' => $run->operation, 'status' => $run->status, 'request_id' => $run->request_id,
             'stage' => $run->parameters['stage'] ?? ($run->status === 'success' ? 'completed' : $run->status),
             'reason' => in_array($run->parameters['reason'] ?? null, ['revision_changed', 'artwork_unpublished_or_deleted'], true) ? $run->parameters['reason'] : null,
