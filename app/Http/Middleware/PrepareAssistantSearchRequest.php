@@ -12,6 +12,14 @@ class PrepareAssistantSearchRequest
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->is('assistant/collections', 'assistant/collections/*', 'assistant/evidence')) {
+            // Collection edits can exceed the chat body limit. Keep their responses out of HTTP caches.
+            $response = $next($request);
+            $response->headers->set('Cache-Control', 'private, no-store');
+
+            return $response;
+        }
+
         if (! $request->is('assistant/conversations', 'assistant/conversations/*')
             && (! $request->isMethod('POST') || ! $request->is('assistant/search', 'assistant/answer'))) {
             return $next($request);

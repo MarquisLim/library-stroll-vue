@@ -71,6 +71,31 @@ class CollectionProposalTest extends TestCase
         $this->assertDatabaseCount('collections', 0);
     }
 
+    public function test_draft_list_is_owner_only_and_discard_checks_the_last_seen_version(): void
+    {
+        $url = $this->proposal(2);
+        $draft = CollectionProposal::sole();
+        $list = $this->url.'/drafts';
+        $expired = $draft->replicate();
+        $expired->expires_at = now()->subMinute();
+        $expired->save();
+        $saved = $draft->replicate();
+        $saved->editor = ['saved_id' => 10];
+        $saved->save();
+        $this->getJson($list)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonCount(1, 'drafts')->assertJsonPath('drafts.0.id', $draft->id)
+            ->assertJsonPath('drafts.0.selected', 2)->assertJsonMissingPath('drafts.0.pool')
+            ->assertJsonMissingPath('drafts.0.selection');
+        $this->actingAs(User::factory()->create())->getJson($list)->assertJsonCount(0, 'drafts');
+        $this->deleteJson($url, ['version' => 1])->assertNotFound();
+        $this->actingAs($this->owner)->deleteJson($this->url.'/'.$saved->id, ['version' => 1])->assertConflict();
+        $draft->increment('version');
+        $this->deleteJson($url, ['version' => 1])->assertConflict();
+        $this->deleteJson($url, ['version' => 2])->assertNoContent();
+        $this->getJson($list)->assertJsonCount(0, 'drafts');
+        $this->assertDatabaseCount('collection_proposals', 2);
+    }
+
     public function test_english_budgets_and_expanded_search(): void
     {
         $works = collect(range(1, 100))->map(fn () => $this->image());

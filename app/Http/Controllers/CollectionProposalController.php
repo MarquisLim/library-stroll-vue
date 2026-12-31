@@ -15,6 +15,36 @@ class CollectionProposalController extends Controller
 {
     public function __construct(private ProposalService $service) {}
 
+    public function drafts(Request $request)
+    {
+        $request->validate(['page' => 'sometimes|integer|between:1,10000']);
+        $drafts = CollectionProposal::where('user_id', $request->user()->id)
+            ->where('expires_at', '>', now())->whereNull('editor->saved_id')
+            ->latest('updated_at')->latest('id')
+            ->simplePaginate(6, ['id', 'version', 'criteria', 'selection', 'expires_at']);
+
+        return response()->json([
+            'drafts' => $drafts->getCollection()->map(fn (CollectionProposal $draft) => [
+                'id' => $draft->id, 'version' => $draft->version,
+                'topic' => $draft->criteria['topic'], 'size' => $draft->criteria['size'],
+                'selected' => count($draft->selection), 'expires_at' => $draft->expires_at->toISOString(),
+            ]),
+            'page' => $drafts->currentPage(), 'has_more' => $drafts->hasMorePages(),
+        ]);
+    }
+
+    public function discard(Request $request, string $id)
+    {
+        $data = $request->validate(['version' => 'required|integer|min:1']);
+        DB::transaction(function () use ($request, $id, $data) {
+            $draft = CollectionProposal::owned($request->user(), $id, true);
+            abort_if($draft->version !== (int) $data['version'] || isset($draft->editor['saved_id']), 409);
+            $draft->delete();
+        });
+
+        return response()->noContent();
+    }
+
     public function form(Request $request, ?string $id = null)
     {
         if ($id) {

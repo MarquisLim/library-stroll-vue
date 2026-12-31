@@ -13,6 +13,8 @@ const draft = ref(fields(props.proposal.editor))
 const suggestion = ref(null)
 const replacing = ref(null)
 const busy = ref(false)
+const checkingOut = ref(false)
+const locked = computed(() => busy.value || checkingOut.value)
 const dirty = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -40,7 +42,7 @@ function queue() {
     timer = setTimeout(() => save(), 900)
 }
 async function save(selection = ids.value, applied = false) {
-    if (busy.value) return
+    if (locked.value) return
     clearTimeout(timer)
     error.value = ''
     busy.value = true
@@ -55,7 +57,9 @@ async function save(selection = ids.value, applied = false) {
         notice.value = t('Черновик сохранён', 'Draft saved')
         return true
     } catch (e) {
-        error.value = e.response?.status === 409
+        error.value = e.response?.status === 410
+            ? t('Срок черновика истёк. Скопируйте правки и создайте новую подборку.', 'This draft expired. Copy your edits and start a new draft.')
+            : e.response?.status === 409
             ? t('Состав или версия изменились. Скопируйте правки и обновите страницу.', 'The version changed. Copy edits and reload.')
             : t('Не удалось сохранить. Проверьте поля и повторите действие.', 'Save failed. Check fields and retry.')
     } finally { busy.value = false }
@@ -94,6 +98,7 @@ function apply() {
 
 <template>
     <div class="space-y-5">
+        <div class="space-y-5" :inert="checkingOut">
         <div class="flex flex-wrap items-center gap-2">
             <button v-for="key in ['first','mmr']" :key="key" class="btn btn-sm" :disabled="busy" @click="save(proposal.orders[key])">
                 {{ key === 'first' ? t('По релевантности','By relevance') : t('Разнообразие · MMR','Diversity · MMR') }}
@@ -108,7 +113,7 @@ function apply() {
                      :id="'pick-'+i" tabindex="-1" class="min-w-0 scroll-mt-24 overflow-hidden rounded-2xl border border-base-300 bg-base-100"
                      :draggable="!busy" @dragstart="dragged=i" @dragend="dragged=null" @dragover.prevent @drop.prevent="move(dragged,i)">
                 <template v-if="item">
-                    <img :src="item.image" alt="" draggable="false" class="h-44 w-full object-cover" />
+                    <img :src="item.image" alt="" loading="lazy" decoding="async" draggable="false" class="h-44 w-full object-cover" />
                     <div class="space-y-2 break-words p-4 pb-1">
                         <a :href="item.url" class="font-bold text-primary" target="_blank" rel="noopener">{{ i + 1 }}. {{ item.title || t('Без названия','Untitled') }} ↗</a>
                         <p class="text-sm">{{ item.summary }}</p>
@@ -123,12 +128,24 @@ function apply() {
                     <button class="btn btn-sm btn-ghost text-error" @click="save(ids.filter((_,j)=>j!==i))">{{ t('Удалить','Remove') }}</button>
                     <div v-if="replacing===i" class="max-h-64 w-full overflow-y-auto rounded-xl bg-base-200 p-2">
                         <button v-for="row in proposal.reserve" :key="row.artwork_id" class="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-base-100" @click="replace(row.artwork_id)">
-                            <img :src="row.image" class="h-14 w-14 rounded-lg object-cover" alt="" />{{ row.title }}
+                            <img :src="row.image" loading="lazy" class="h-14 w-14 rounded-lg object-cover" alt="" />{{ row.title }}
                         </button>
                     </div>
                 </fieldset>
             </article>
         </div>
+        <details v-if="proposal.reserve.length && ids.length < proposal.criteria.size" class="rounded-2xl border border-base-300 bg-base-100 p-4">
+            <summary class="cursor-pointer font-semibold">{{ t('Добавить из резерва', 'Add from reserve') }} · {{ proposal.reserve.length }}</summary>
+            <div class="mt-3 grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
+                <button v-for="row in proposal.reserve" :key="row.artwork_id" :disabled="busy"
+                        class="flex min-w-0 items-center gap-3 rounded-xl p-2 text-left hover:bg-base-200"
+                        @click="save([...ids, row.artwork_id])">
+                    <img :src="row.image" loading="lazy" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                    <span class="min-w-0 flex-1 break-words text-sm">{{ row.title || t('Без названия','Untitled') }}</span>
+                    <span class="font-semibold text-primary">{{ t('Добавить', 'Add') }}</span>
+                </button>
+            </div>
+        </details>
         <fieldset :aria-busy="busy" class="grid min-w-0 gap-4 rounded-3xl border border-base-300 bg-base-100 p-5">
             <h3 class="text-xl font-bold">{{ t('Оформление','Collection details') }}</h3>
             <p v-if="proposal.editor?.stale" class="text-sm">{{ t('Состав изменился. Проверьте оформление.', 'Selection changed. Review the details.') }}</p>
@@ -146,7 +163,9 @@ function apply() {
                 <button class="btn btn-primary" :disabled="busy" @click="apply">{{ t('Применить к черновику','Apply to draft') }}</button>
             </div>
         </fieldset>
+        </div>
         <ProposalCheckout v-if="ids.length" :key="proposal.version" :proposal="proposal" :disabled="dirty || busy"
+                          @busy="checkingOut = $event"
                           @conflict="row => emit('updated', row)" />
     </div>
 </template>

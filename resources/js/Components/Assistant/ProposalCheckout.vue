@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import axios from 'axios'
 
 const props = defineProps({ proposal: Object, disabled: Boolean })
-const emit = defineEmits(['conflict'])
+const emit = defineEmits(['conflict', 'busy'])
 const t = (ru, en) => props.proposal.criteria.locale === 'en' ? en : ru
 const target = ref(null)
 const fields = ref([])
@@ -31,6 +31,7 @@ function changeTarget() {
 async function submit(confirm) {
     if (busy.value || props.disabled) return
     busy.value = true
+    emit('busy', true)
     error.value = ''
     const url = '/assistant/collections/' + props.proposal.id
     const params = { target: target.value, fields: fields.value, private: privacy.value, version: props.proposal.version }
@@ -50,11 +51,17 @@ async function submit(confirm) {
             if (data.proposal) emit('conflict', data.proposal)
             preview.value = data.preview || null
             error.value = t('Данные изменились. Проверьте состав и подтвердите заново.', 'Data changed. Review before confirming again.')
+        } else if (status === 410) {
+            reset()
+            error.value = t('Срок черновика истёк. Начните новую подборку.', 'This draft expired. Start a new draft.')
         } else if (status === 404 || status === 422) {
             reset()
             error.value = t('Проверьте название и доступ к коллекции.', 'Check the name and collection access.')
         } else error.value = t('Ответ не получен. Повторите запрос.', 'No response. Retry the request.')
-    } finally { busy.value = false }
+    } finally {
+        busy.value = false
+        emit('busy', false)
+    }
 }
 </script>
 

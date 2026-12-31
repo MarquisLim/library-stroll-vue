@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import ProposalEditor from '@/Components/Assistant/ProposalEditor.vue'
+import ProposalDrafts from '@/Components/Assistant/ProposalDrafts.vue'
 import axios from 'axios'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
@@ -84,10 +85,16 @@ onMounted(() => {
 <template>
     <AppLayout :title="t('Собрать коллекцию', 'Build a collection')">
         <main class="mx-auto max-w-6xl space-y-5 px-4 pb-32 pt-6 sm:px-8 sm:pt-10">
-            <a href="/assistant" class="text-sm font-semibold text-primary">← {{ t('Ассистент', 'Assistant') }}</a>
+            <nav class="flex flex-wrap justify-between gap-3 text-sm font-semibold text-primary">
+                <a href="/assistant">← {{ t('Ассистент', 'Assistant') }}</a>
+                <a v-if="proposalId" :href="base">{{ t('Мои черновики', 'My drafts') }}</a>
+            </nav>
             <header class="space-y-2">
                 <h1 class="text-3xl font-bold tracking-tight">{{ t('Собрать коллекцию', 'Build a collection') }}</h1>
-                <p class="ui-muted text-sm">{{ t('Только изображения · Приватный черновик на 24 часа', 'Images only · Private draft for 24 hours') }}</p>
+                <p v-if="proposal" class="ui-muted text-sm">{{ t('Черновик доступен до', 'Draft available until') }}
+                    <time :datetime="proposal.expires_at">{{ new Date(proposal.expires_at).toLocaleString(form.locale) }}</time>
+                </p>
+                <p v-else class="ui-muted text-sm">{{ t('Только изображения · Приватный черновик на 24 часа', 'Images only · Private draft for 24 hours') }}</p>
             </header>
             <p v-if="error" role="alert" class="rounded-xl bg-error/10 p-4">{{ error }}
                 <button v-if="proposalId && !proposal" class="btn btn-sm" @click="load">{{ t('Повторить', 'Retry') }}</button>
@@ -124,6 +131,7 @@ onMounted(() => {
                     </button>
                 </fieldset>
             </form>
+            <ProposalDrafts v-if="!proposalId" :locale="form.locale" />
             <p v-if="busy" role="status" class="text-sm">{{ t('Обрабатываем запрос…', 'Working…') }}</p>
             <section v-if="proposal" class="space-y-4">
                 <h2 class="text-2xl font-bold">{{ t('Подходят', 'Matches') }} {{ count }} {{ t('из', 'of') }} {{ proposal.criteria.size }}</h2>

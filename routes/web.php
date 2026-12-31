@@ -65,6 +65,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'auth:web',
         Route::post('/assistant/evidence', \App\Http\Controllers\AssistantEvidenceController::class)
             ->middleware('throttle:60,1')->name('assistant.evidence');
         Route::prefix('assistant/collections')->name('assistant.collections.')->group(function () {
+            Route::get('/drafts', [CollectionProposalController::class, 'drafts'])->name('drafts');
+            Route::delete('/{id}', [CollectionProposalController::class, 'discard'])->whereUuid('id')->name('discard');
             Route::get('/{id?}', [CollectionProposalController::class, 'form'])->whereUuid('id')->name('form');
             Route::post('/', [CollectionProposalController::class, 'store'])->name('store');
             Route::post('/{id}/preview', [CollectionProposalController::class, 'checkout'])->whereUuid('id')->name('preview');
