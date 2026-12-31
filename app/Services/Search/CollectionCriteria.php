@@ -19,7 +19,7 @@ final class CollectionCriteria
     public static function parse(array $input): array
     {
         $topic = preg_replace('~^(?:собери(?:те)?|подбери(?:те)?|найди|покажи|collect|find|show me|create|build)\s+~iu', '', $input['topic']);
-        $topic = preg_replace('~^(?:(?:a )?collection of |коллекцию из )?(?:10|20|50)?\s*(?:(?:разных|разные|different|diverse)\s+)?(?:(?:изображений|работ|images|artworks)\s+)?~iu', '', $topic);
+        $topic = preg_replace('~^(?:(?:a )?collection of |коллекцию из )?(?:(?:10|20|50)\s+)?(?:(?:разных|разные|different|diverse)\s+)?(?:(?:изображений|работ|images|artworks)\s+)?~iu', '', $topic);
         [$subject, $negative] = array_pad(preg_split('~\s+(?:без|without|excluding|исключая)\s+~iu', $topic, 2), 2, '');
         $negative = preg_replace('~\s+(?:и|and)\s+(?:объясни|поясни|explain)\b.*$~iu', '', $negative);
         $extra = '';
@@ -27,7 +27,7 @@ final class CollectionCriteria
             [, $extra, $subject] = $parts;
         }
         $split = static function (string ...$strings): array {
-            $parts = preg_split('~[,;\n]+|\s+(?:и|and|без|without)\s+~iu', implode(',', $strings));
+            $parts = preg_split('~[,;\n]+|\s+(?:и|and|без|without|исключая|excluding)\s+~iu', implode(',', $strings));
 
             return array_values(array_unique(array_filter(array_map(AssistantConstraintTerms::normalize(...), $parts), 'strlen')));
         };
@@ -35,6 +35,17 @@ final class CollectionCriteria
         $avoid = $split($negative, $input['excluded'] ?? '');
         if (! $must || count($must) + count($avoid) > 12) {
             throw ValidationException::withMessages(['topic' => 'Уточните тему и укажите до 12 условий. / Specify a subject and up to 12 conditions.']);
+        }
+        foreach ($must as $term) {
+            $requiredForms = self::aliases($term);
+            foreach ($avoid as $excluded) {
+                if (array_intersect($requiredForms, self::aliases($excluded))) {
+                    $message = ($input['locale'] ?? 'ru') === 'en'
+                        ? "“{$term}” and “{$excluded}” conflict. Remove one of the conditions."
+                        : "Условия «{$term}» и «{$excluded}» противоречат друг другу. Уберите одно из них.";
+                    throw ValidationException::withMessages(['conflict' => $message]);
+                }
+            }
         }
 
         return [...$input, 'must' => $must, 'avoid' => $avoid, 'search' => trim($subject)];

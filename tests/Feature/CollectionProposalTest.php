@@ -29,6 +29,22 @@ class CollectionProposalTest extends TestCase
         $this->actingAs($this->owner);
     }
 
+    public function test_criteria_preserve_numeric_subjects_and_reject_conflicting_aliases_before_search(): void
+    {
+        $this->mock(HybridSearchService::class)->shouldNotReceive('search');
+        $this->postJson($this->url, [
+            'topic' => 'Find 2026 posters without people excluding boats', 'interpret' => true,
+        ] + $this->input)->assertOk()->assertJsonPath('search', '2026 posters')
+            ->assertJsonPath('avoid', ['people', 'boats']);
+        foreach ([true, false] as $interpret) {
+            $this->postJson($this->url, [
+                'required' => 'people', 'interpret' => $interpret,
+            ] + $this->input)->assertUnprocessable()->assertJsonValidationErrors('conflict')
+                ->assertJsonFragment(['conflict' => ['Условия «people» и «людей» противоречат друг другу. Уберите одно из них.']]);
+        }
+        $this->assertDatabaseCount('collection_proposals', 0);
+    }
+
     private function image(string $summary = 'Mountain lake. No people.'): Artwork
     {
         $work = Artwork::factory()->for($this->owner)->create();

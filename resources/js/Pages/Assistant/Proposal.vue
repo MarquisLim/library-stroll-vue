@@ -52,9 +52,10 @@ async function run(action) {
     error.value = ''
     try { await action() }
     catch (e) {
-        error.value = e.response?.status === 410 ? t('Срок предложения истёк.', 'This proposal has expired.')
+        error.value = e.response?.data?.errors?.conflict?.[0]
+            || (e.response?.status === 410 ? t('Срок предложения истёк.', 'This proposal has expired.')
             : e.response?.status === 422 ? t('Проверьте тему и условия. До 12 признаков.', 'Check the topic and conditions. Up to 12 terms.')
-            : t('Не удалось выполнить действие. Повторите попытку.', 'The request failed. Please retry.')
+            : t('Не удалось выполнить действие. Повторите попытку.', 'The request failed. Please retry.'))
     } finally { busy.value = false }
 }
 function load() {
@@ -100,7 +101,7 @@ onMounted(() => {
                 <button v-if="proposalId && !proposal" class="btn btn-sm" @click="load">{{ t('Повторить', 'Retry') }}</button>
             </p>
             <form v-if="!proposalId || proposal" class="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-7"
-                  @submit.prevent="submit" @input="interpretation = null">
+                  @submit.prevent="submit" @input="interpretation = null; error = ''">
                 <fieldset :disabled="busy" class="grid min-w-0 gap-4 sm:grid-cols-2">
                     <label class="sm:col-span-2">{{ t('Тема', 'Topic') }}
                         <input v-model="form.topic" class="input mt-1 w-full" required maxlength="500"
