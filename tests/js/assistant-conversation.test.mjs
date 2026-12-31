@@ -211,6 +211,37 @@ test('a late GET after switching or refreshing cannot overwrite current history'
     assert.deepEqual(chat.turns.value.map(turn => turn.sequence), [5])
 })
 
+test('unsent drafts stay with each conversation and disappear when it is deleted', async t => {
+    const { chat } = fixture(t)
+    chat.draft.value = 'Новый запрос'
+    await chat.open(first)
+    chat.draft.value = 'На озере'
+    await chat.open(second)
+    assert.equal(chat.draft.value, '')
+    chat.draft.value = 'В горах'
+    await chat.open(first)
+    assert.equal(chat.draft.value, 'На озере')
+    await chat.remove(first)
+    assert.equal(chat.draft.value, 'Новый запрос')
+    await chat.open(first)
+    assert.equal(chat.draft.value, '')
+    await chat.open(second)
+    assert.equal(chat.draft.value, 'В горах')
+})
+
+test('losing access during pagination clears already displayed history', async t => {
+    const { chat } = fixture(t, { show: async (id, page) => {
+        if (page > 1) throw http(404)
+        return historyPage(id, [saved(2)], true)
+    } })
+    await chat.open(first)
+    chat.draft.value = 'Похожее'
+    await chat.loadHistory(true)
+    assert.deepEqual(chat.turns.value, [])
+    assert.equal(chat.canSend.value, false)
+    assert.equal(chat.historyMore.value, false)
+})
+
 test('409 refreshes actual history without repeating the POST', async t => {
     const { chat, calls } = fixture(t, { send: async () => { throw http(409) } })
     await chat.open(first)

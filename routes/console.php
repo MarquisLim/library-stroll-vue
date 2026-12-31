@@ -31,3 +31,8 @@ Schedule::command('ai:replay-cleanups --apply --limit=25')
     ->everyThirtyMinutes()
     ->withoutOverlapping(30)
     ->when(fn () => config('ai.enabled') && config('ai.cleanup_replay_enabled'));
+
+Schedule::command('ai:prune-assistant --apply')
+    ->hourly()
+    ->withoutOverlapping(60)
+    ->when(fn () => config('ai.assistant_history.retention_days') > 0 || config('ai.prune_expired_proposals'));

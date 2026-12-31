@@ -32,6 +32,9 @@ function historyTurn(turn) {
 export function useAssistantConversation(client = api, queryLimit = assistantQueryLimit) {
     const debug = ref(false)
     const draft = ref('')
+    // Unsent text stays in this component only, never in browser storage or the URL.
+    const drafts = new Map()
+    const quota = ref(null)
     const activeId = ref(null)
     const rows = ref([])
     const conversations = ref([])
@@ -68,6 +71,7 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             if (listRequest.value !== operation) return false
             const items = data.conversations.filter(item => validId(item.id))
             conversations.value = mergeById(more ? conversations.value : [], items)
+            quota.value = data.quota ?? null
             listPage.value = page
             listMore.value = data.pagination.has_more
             return true
@@ -98,7 +102,7 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             if (!current()) return false
             if (data.conversation.id !== id) throw new Error('Unexpected conversation')
             const incoming = data.turns.filter(turn => validId(turn.id) && Number.isSafeInteger(turn.sequence)).map(historyTurn)
-            // Overlapping older pages can include a turn already refreshed or received from POST.
+            // Replace older copies so revoked sources disappear even on overlapping pages.
             rows.value = sortTurns(mergeById(more ? rows.value : [], incoming))
             historyPage.value = page
             historyMore.value = data.pagination.has_more
@@ -109,7 +113,17 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             }
             return true
         } catch (error) {
-            if (current()) historyError.value = error?.response?.status === 404 ? 'Диалог больше недоступен.' : assistantError(error)
+            if (current()) {
+                const status = error?.response?.status
+                if ([401, 403, 404, 419].includes(status)) {
+                    rows.value = []
+                    historyMore.value = false
+                    historyPage.value = 0
+                    if (status === 404) conversations.value = conversations.value.filter(item => item.id !== id)
+                    else conversations.value = []
+                }
+                historyError.value = status === 404 ? 'Диалог больше недоступен.' : assistantError(error)
+            }
             return false
         } finally {
             if (current()) historyRequest.value = null
@@ -135,9 +149,12 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
         cancel()
         historyRequest.value?.abort()
         historyRequest.value = null
+        if (draft.value) drafts.set(activeId.value, draft.value)
+        else drafts.delete(activeId.value)
         activeId.value = id
         rows.value = []
-        draft.value = ''
+        draft.value = drafts.get(id) ?? ''
+        drafts.delete(id)
         historyPage.value = 0
         historyMore.value = false
         historyError.value = ''
@@ -153,7 +170,7 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
     }
 
     function restoreDraft() {
-        if (!notice.value || notice.value.saved || notice.value.refreshRequired) return
+        if (!notice.value || notice.value.saved || notice.value.refreshRequired || draft.value) return
         draft.value = notice.value.query
         recoveries.value.delete(activeId.value)
     }
@@ -192,9 +209,12 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             const code = error?.response?.status
             const uncertain = !code || code >= 500
             reload = code === 409
+            const message = code === 409 && !operation.id
+                ? 'Достигнут лимит диалогов. Удалите один из старых диалогов или продолжите существующий.'
+                : assistantError(error)
             recordRecovery(operation, uncertain
                 ? `${assistantError(error)} ${operation.id ? 'Ход мог сохраниться. Обновите историю' : 'Диалог мог создаться. Обновите список истории'} перед повторной отправкой.`
-                : assistantError(error), uncertain || reload)
+                : message, uncertain || reload)
         } finally {
             if (current()) post.value = null
         }
@@ -211,6 +231,7 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
             await client.remove(id, operation.signal)
             if (deletion.value !== operation) return false
             if (activeId.value === id) open()
+            drafts.delete(id)
             recoveries.value.delete(id)
             conversations.value = conversations.value.filter(item => item.id !== id)
             void loadList()
@@ -232,6 +253,6 @@ export function useAssistantConversation(client = api, queryLimit = assistantQue
         post.value = null
     })
 
-    return { debug, draft, activeId, turns, conversations, listMore, listError, listRequest, historyMore, historyError,
+    return { debug, draft, activeId, turns, conversations, quota, listMore, listError, listRequest, historyMore, historyError,
         historyRequest, pending, canSend, notice, deletion, deleteError, loadList, loadHistory, open, refresh, send, cancel, restoreDraft, remove }
 }

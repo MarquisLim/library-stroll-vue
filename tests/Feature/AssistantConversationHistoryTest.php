@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Artwork;
 use App\Models\AssistantConversation;
 use App\Models\AssistantTurn;
+use App\Models\CollectionProposal;
 use App\Models\User;
 use App\Services\Search\AssistantConversationHistory;
 use App\Services\Search\HybridSearchService;
@@ -60,6 +61,35 @@ class AssistantConversationHistoryTest extends TestCase
         $this->assertDatabaseHas('assistant_conversations', ['id' => $id, 'user_id' => $owner->id]);
         $this->assertDatabaseCount('assistant_turns', 0);
         $this->getJson(self::URL.'/'.$id)->assertOk()->assertJsonPath('turns', []);
+    }
+
+    public function test_retention_is_opt_in_bounded_and_keeps_active_conversations_and_proposals(): void
+    {
+        $this->freezeTime();
+        $owner = User::factory()->create();
+        $history = app(AssistantConversationHistory::class);
+        $old = $history->create($owner);
+        $history->appendTurn($owner, $old->id, self::QUERY, 'no_results', 10, []);
+        $active = $history->create($owner);
+        $this->travel(31)->days();
+        $history->appendTurn($owner, $active->id, self::QUERY, 'no_results', 10, []);
+        foreach ([-2, -1, 1] as $offset) {
+            CollectionProposal::create(['user_id' => $owner->id, 'criteria' => [], 'pool' => [], 'selection' => [],
+                'metrics' => [], 'expires_at' => now()->addDays($offset)]);
+        }
+        config(['ai.assistant_history.retention_days' => 0, 'ai.prune_expired_proposals' => false]);
+        $this->artisan('ai:prune-assistant --apply')->assertSuccessful();
+        config(['ai.assistant_history.retention_days' => 30, 'ai.prune_expired_proposals' => true]);
+        $this->artisan('ai:prune-assistant')->expectsOutputToContain('1 conversations')->assertSuccessful();
+        $this->assertDatabaseCount('assistant_turns', 2);
+        $this->assertDatabaseCount('collection_proposals', 3);
+        $this->artisan('ai:prune-assistant --apply --limit=1')->assertSuccessful();
+        $this->assertDatabaseCount('collection_proposals', 2);
+        $this->assertSame($active->id, AssistantTurn::sole()->conversation_id);
+        $this->actingAs($owner)->getJson(self::URL)->assertOk()
+            ->assertJsonPath('quota.used', 1)->assertJsonPath('quota.retention_days', 30);
+        $this->artisan('ai:prune-assistant --apply')->assertSuccessful();
+        $this->assertTrue(CollectionProposal::sole()->expires_at->isFuture());
     }
 
     public function test_guest_cannot_use_any_history_route(): void

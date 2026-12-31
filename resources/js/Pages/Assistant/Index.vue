@@ -93,7 +93,9 @@ function fitViewport() {
 }
 
 onMounted(() => {
-    if (props.debugAvailable) debug.value = sessionStorage.getItem('assistant-search-debug') === '1'
+    if (props.debugAvailable) {
+        try { debug.value = sessionStorage.getItem('assistant-search-debug') === '1' } catch { /* Storage can be disabled. */ }
+    }
     viewport = window.visualViewport
     viewport?.addEventListener('resize', fitViewport)
     fitViewport()
@@ -108,7 +110,7 @@ onMounted(() => {
 watch(debugEnabled, enabled => {
     local.debug = history.debug = enabled
     if (!props.debugAvailable) return
-    sessionStorage.setItem('assistant-search-debug', enabled ? '1' : '0')
+    try { sessionStorage.setItem('assistant-search-debug', enabled ? '1' : '0') } catch { /* Keep in memory. */ }
     if (history.activeId && !history.pending) void refreshHistory()
 })
 onUnmounted(() => {
@@ -217,7 +219,7 @@ async function deleteConversation() {
 }
 
 const sidebarProps = computed(() => ({
-    conversations: history.conversations, activeId: history.activeId,
+    conversations: history.conversations, activeId: history.activeId, quota: history.quota,
     loading: !!history.listRequest, hasMore: history.listMore, error: history.listError,
 }))
 </script>
@@ -307,7 +309,7 @@ const sidebarProps = computed(() => ({
                             <p role="status">{{ history.notice.saved ? 'В истории найден похожий запрос. Проверьте его перед повторной отправкой.' : history.notice.message }}</p>
                             <div v-if="!history.notice.saved" class="mt-1 flex flex-wrap gap-x-2">
                                 <button type="button" class="btn btn-ghost min-h-10 px-2 text-xs text-primary" :disabled="!!history.historyRequest || !!history.listRequest" @click="refreshHistory">{{ history.activeId ? 'Обновить историю' : 'Обновить список' }}</button>
-                                <button v-if="!history.notice.refreshRequired" type="button" class="btn btn-ghost min-h-10 px-2 text-xs text-primary" @click="history.restoreDraft(); composer?.focus()">Вернуть запрос в поле</button>
+                                <button v-if="!history.notice.refreshRequired" type="button" :disabled="!!draft" class="btn btn-ghost min-h-10 px-2 text-xs text-primary" @click="history.restoreDraft(); composer?.focus()">Вернуть запрос в поле</button>
                             </div>
                         </div>
                         <a class="btn btn-sm btn-ghost mb-1 text-primary" :href="collectionLink(draft || turns.at(-1)?.reply?.appliedQuery || turns.at(-1)?.query || '')">

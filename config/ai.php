@@ -36,6 +36,9 @@ $settings = [
     'assistant_debug_enabled' => (bool) env('AI_ASSISTANT_DEBUG_ENABLED', false),
     'assistant_llm_timeout' => (float) env('AI_ASSISTANT_LLM_TIMEOUT', 15),
     'assistant_history' => [
+        'retention_days' => filter_var(env('AI_ASSISTANT_HISTORY_RETENTION_DAYS', 0), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 3650],
+        ]) ?: 0,
         'max_conversations' => min(200, max(1, (int) env('AI_ASSISTANT_HISTORY_MAX_CONVERSATIONS', 20))),
         'max_turns' => min(1000, max(1, (int) env('AI_ASSISTANT_HISTORY_MAX_TURNS', 100))),
         'max_query_chars' => min(500, max(1, (int) env('AI_ASSISTANT_HISTORY_MAX_QUERY_CHARS', 500))),
@@ -57,6 +60,7 @@ $settings = [
 
     'queue' => env('AI_PROCESSING_QUEUE', 'ai'),
     'cleanup_replay_enabled' => env('AI_CLEANUP_REPLAY_ENABLED', false) === true,
+    'prune_expired_proposals' => env('AI_PRUNE_EXPIRED_PROPOSALS', false) === true,
 
     'schema_version' => (int) env('AI_METADATA_SCHEMA_VERSION', 1),
 

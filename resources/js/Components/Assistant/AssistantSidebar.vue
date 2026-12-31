@@ -5,6 +5,7 @@ import { groupConversations } from '../../composables/assistantHistoryGroups.js'
 
 const props = defineProps({
     conversations: { type: Array, required: true },
+    quota: Object,
     activeId: { type: String, default: null },
     loading: Boolean,
     hasMore: Boolean,
@@ -26,6 +27,13 @@ const groups = computed(() => groupConversations(props.conversations))
         <button type="button" class="btn btn-primary min-h-11 justify-start gap-2 rounded-xl" @click="$emit('new')">
             <PlusIcon class="h-5 w-5" aria-hidden="true" /> Новый диалог
         </button>
+
+        <div v-if="quota" class="mt-3 space-y-1 px-1 text-xs leading-relaxed text-base-content/70">
+            <p class="flex justify-between gap-2"><span>Сохранено диалогов</span><b class="tabular-nums">{{ quota.used }} из {{ quota.limit }}</b></p>
+            <progress class="progress progress-primary h-1.5 w-full" :value="quota.used" :max="quota.limit" aria-label="Использовано диалогов" />
+            <p v-if="quota.used >= quota.limit" role="status" class="font-semibold text-base-content">Чтобы начать новый диалог, удалите один из старых.</p>
+            <p v-if="quota.retention_days">Диалоги удаляются после {{ quota.retention_days }} дн. без новых сообщений.</p>
+        </div>
 
         <div class="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-y-contain px-1 py-1">
             <p v-if="!conversations.length && !loading && !error" class="px-2 py-3 text-sm text-base-content/70">Сохранённых диалогов пока нет.</p>

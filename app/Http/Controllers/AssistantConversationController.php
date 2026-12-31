@@ -43,6 +43,11 @@ class AssistantConversationController extends Controller
 
         return response()->json([
             'conversations' => $conversations->getCollection()->map($this->conversationData(...))->all(),
+            'quota' => [
+                'used' => $request->user()->assistantConversations()->useWritePdo()->count(),
+                'limit' => config('ai.assistant_history.max_conversations'),
+                'retention_days' => config('ai.assistant_history.retention_days'),
+            ],
             'pagination' => $this->paginationData($conversations),
         ]);
     }
