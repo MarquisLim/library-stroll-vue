@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useProposalVerification } from '@/composables/useProposalVerification'
 import ProposalEditor from '@/Components/Assistant/ProposalEditor.vue'
 import ProposalDrafts from '@/Components/Assistant/ProposalDrafts.vue'
 import axios from 'axios'
@@ -16,35 +17,7 @@ const t = (ru, en) => form.locale === 'en' ? en : ru
 const interpreted = computed(() => interpretation.value || proposal.value?.criteria)
 const count = computed(() => proposal.value?.selected.filter(Boolean).length || 0)
 
-const checking = ref(null)
-const observed = ref({})
-let visionRequest
-function cancelVision() {
-    visionRequest?.abort()
-    checking.value = null
-}
-onBeforeUnmount(cancelVision)
-async function verify(item) {
-    const id = item.artwork_id
-    const version = proposal.value.version
-    cancelVision()
-    const request = new AbortController()
-    visionRequest = request
-    checking.value = id
-    delete observed.value[id]
-    try {
-        const { data } = await axios.post(base + '/' + props.proposalId + '/verify', { artwork: id, version }, { signal: request.signal })
-        if (!request.signal.aborted && proposal.value.version === version) observed.value[id] = data
-    } catch (e) {
-        if (!request.signal.aborted) {
-            if ([404,409,410].includes(e.response?.status)) {
-                observed.value = {}
-                proposal.value = null
-                await load()
-            } else observed.value[id] = { error: true }
-        }
-    } finally { if (!request.signal.aborted) checking.value = null }
-}
+const { checking, observed, editing, cancelVision, verify } = useProposalVerification(proposal, load)
 
 async function run(action) {
     if (busy.value) return
@@ -102,7 +75,7 @@ onMounted(() => {
             </p>
             <form v-if="!proposalId || proposal" class="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-7"
                   @submit.prevent="submit" @input="interpretation = null; error = ''">
-                <fieldset :disabled="busy" class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <fieldset :disabled="busy || editing" class="grid min-w-0 gap-4 sm:grid-cols-2">
                     <label class="sm:col-span-2">{{ t('Тема', 'Topic') }}
                         <input v-model="form.topic" class="input mt-1 w-full" required maxlength="500"
                             :placeholder="t('Собери 10 разных горных озёр без людей', 'Collect 10 different mountain lakes without people')" />
@@ -148,7 +121,8 @@ onMounted(() => {
                     {{ t('Открыть сохранённую коллекцию', 'Open saved collection') }}
                 </a>
                 <p v-else-if="proposal.outdated" role="alert">{{ t('Правила проверки изменились. Проверьте условия и повторите подбор.', 'Verification rules changed. Review the conditions and run again.') }}</p>
-                <ProposalEditor v-else-if="proposal.metrics.confirmed" :key="proposal.id" :proposal="proposal" @updated="proposal = $event" />
+                <ProposalEditor v-else-if="proposal.metrics.confirmed" :key="proposal.id" :proposal="proposal"
+                                @pending="editing = $event" @updated="proposal = $event" />
                 <details v-if="proposal.possible.length" class="rounded-2xl bg-base-100 p-5">
                     <summary class="cursor-pointer font-semibold">{{ t('Возможные совпадения вне подборки', 'Unverified works outside selection') }} · {{ proposal.possible.length }}</summary>
                     <div v-for="item in proposal.possible" :key="item.artwork_id" class="mt-3 text-sm">
@@ -156,7 +130,7 @@ onMounted(() => {
                         {{ item.checks.filter(c => c.state === 'unknown').map(c => (c.kind === 'avoid' ? '− ' : '') + c.term).join(', ') }}
                         <div class="mt-2">
                             <button v-if="checking === item.artwork_id" class="btn btn-sm" @click="cancelVision">{{ t('Отменить','Cancel') }}</button>
-                            <button v-else class="btn btn-sm btn-outline" :disabled="!!checking" @click="verify(item)">{{ t('Проверить по изображению','Check image') }}</button>
+                            <button v-else class="btn btn-sm btn-outline" :disabled="!!checking || editing" @click="verify(item)">{{ t('Проверить по изображению','Check image') }}</button>
                             <p v-if="observed[item.artwork_id]?.error" role="alert">{{ t('Проверка недоступна. Повторите позже (до трёх запросов в минуту).','Check unavailable. Retry later (three per minute).') }}</p>
                             <div v-else-if="observed[item.artwork_id]" class="mt-2 break-words rounded-xl bg-base-200 p-3">
                                 <b>{{ t('Вывод модели · отдельно от данных каталога','Model observation · separate from catalog data') }}</b>
