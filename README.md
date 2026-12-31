@@ -4,6 +4,7 @@ LibraryStroll — каталог изображений и видео со Ст�
 
 **[Руководство по проекту](docs/ru/project-guide.md)** включает схемы архитектуры, устройство поиска и редакторов, правила доступа, запуск, диагностику и выпуск.
 
+- [Обновление 31.12.2026](docs/ru/2026-12-31-project-update.md) — изменения, отдельные коммиты, результаты проверок и ограничения.
 - [План улучшений и этапы A–E](docs/ru/LibraryStroll_Roadmap.md) · [Отдельный план AI 5.x](docs/ru/ai-roadmap-v5.md).
 - [Исследование LS5](docs/ru/stage-5-review.md) · [Инструкция оценщику](docs/ru/stage-5-assessor.md) · [Демонстрация](docs/ru/stage-5-defense.md).
 - [Демонстрационный каталог без AI-обработки](docs/ru/demo-content.md) · [Каталог документации](docs/ru/documentation-catalog.md).
