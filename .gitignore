@@ -28,5 +28,7 @@ public_html
 /docker/.env
 /docker/backups/
 /research-review/
-/ai-service/**/__pycache__/
+__pycache__/
+*.pyc
+*.pyo
 /ai-service/.pytest_cache/
